@@ -15,7 +15,7 @@ class DicePool:
 
 
 @dataclass(frozen=True)
-class TestRoll:
+class RollResult:
     """A resolved test: the kept d20 face and the final total with bonus."""
 
     kept_face: int
@@ -41,7 +41,7 @@ def dice_pool(attribute: int, dice_modifier: int = 0) -> DicePool:
     return DicePool(count=base - modifier, keep_highest=False)
 
 
-def roll_test(rng: Random, attribute: int, bonus: int, dice_modifier: int = 0) -> TestRoll:
+def roll_test(rng: Random, attribute: int, bonus: int, dice_modifier: int = 0) -> RollResult:
     """Roll a d20 test and return the kept face and the total.
 
     >>> roll_test(Random(1), attribute=2, bonus=5).total >= 6
@@ -50,7 +50,7 @@ def roll_test(rng: Random, attribute: int, bonus: int, dice_modifier: int = 0) -
     pool = dice_pool(attribute, dice_modifier)
     faces = [rng.randint(1, D20_SIDES) for _ in range(pool.count)]
     kept = max(faces) if pool.keep_highest else min(faces)
-    return TestRoll(kept_face=kept, total=kept + bonus)
+    return RollResult(kept_face=kept, total=kept + bonus)
 
 
 def roll_dice_sum(rng: Random, count: int, sides: int) -> int:
