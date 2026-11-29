@@ -24,7 +24,7 @@ def test_table_sets_rulebook_beside_model() -> None:
         ("0,206", "0,071"),
         ("33,8 p.p.", "5,4 p.p."),
     ]
-    assert board.caption == "Medido em 9.932 combates simulados que o modelo não viu no treino."
+    assert board.caption == "Medido em 9.932 encontros que o modelo não viu no treino."
 
 
 def test_missing_reference_set_shows_dashes() -> None:

@@ -52,7 +52,9 @@ def build_scoreboard(metrics: Mapping[str, Any]) -> Scoreboard:
         ),
     )
     count = f"{int(metrics['test_encounters']):,}".replace(",", ".")
-    caption = f"Medido em {count} combates simulados que o modelo não viu no treino."
+    # test_encounters counts distinct feature vectors (the split groups repeated encounters),
+    # not combats, so the caption says encounters.
+    caption = f"Medido em {count} encontros que o modelo não viu no treino."
     return Scoreboard(COLUMN_TITLES, rows, caption)
 
 
