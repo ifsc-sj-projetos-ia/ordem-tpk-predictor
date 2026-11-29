@@ -215,12 +215,16 @@ def main() -> None:
     st.header("Encontro")
     lineup = threat_lineup(context.catalog, threat_form(context))
     rules = context.settings.character_rules
-    problems = form_problems(context.catalog, rules, choices, lineup)
+    max_threats = context.settings.max_threats
+    problems = form_problems(context.catalog, rules, choices, lineup, max_threats)
     for problem in problems:
         st.warning(problem)
     if not problems:
         show_risk(
-            context, encounter_from_form(context.catalog, rules, choices, lineup), status, seed
+            context,
+            encounter_from_form(context.catalog, rules, choices, lineup, max_threats),
+            status,
+            seed,
         )
 
 

@@ -57,28 +57,37 @@ def test_lineup_rejects_negative_count() -> None:
 
 
 def test_problems_name_each_missing_side() -> None:
-    assert form_problems(CATALOG, CHARACTER_RULES, [], ()) == [
+    assert form_problems(CATALOG, CHARACTER_RULES, [], (), 12) == [
         "Adicione pelo menos um agente.",
         "Adicione pelo menos uma ameaça.",
     ]
-    assert form_problems(CATALOG, CHARACTER_RULES, [CHOICE], ("zombie",)) == []
+    assert form_problems(CATALOG, CHARACTER_RULES, [CHOICE], ("zombie",), 12) == []
 
 
 def test_agent_problems_carry_agent_number() -> None:
     illegal = replace(CHOICE, nex=5)
-    (problem,) = form_problems(CATALOG, CHARACTER_RULES, [CHOICE, illegal], ("zombie",))
+    (problem,) = form_problems(CATALOG, CHARACTER_RULES, [CHOICE, illegal], ("zombie",), 12)
     assert problem.startswith("Agente 2: Os atributos somam 10")
 
 
+def test_too_many_threats_is_a_problem() -> None:
+    # Regression: per-threat counts were capped, but their total was not.
+    (problem,) = form_problems(CATALOG, CHARACTER_RULES, [CHOICE], ("zombie",) * 13, 12)
+    assert problem == (
+        "O encontro tem 13 ameaças; o limite é 12 (o máximo que o modelo viu no treino)."
+    )
+    assert form_problems(CATALOG, CHARACTER_RULES, [CHOICE], ("zombie",) * 12, 12) == []
+
+
 def test_encounter_from_valid_form() -> None:
-    spec = encounter_from_form(CATALOG, CHARACTER_RULES, [CHOICE, CHOICE], ("zombie",))
+    spec = encounter_from_form(CATALOG, CHARACTER_RULES, [CHOICE, CHOICE], ("zombie",), 12)
     assert spec.party == (AGENT, replace(AGENT, name="agent2"))
     assert spec.threat_ids == ("zombie",)
 
 
 def test_encounter_from_invalid_form_raises() -> None:
     with pytest.raises(ValueError, match="demo form is incomplete or illegal"):
-        encounter_from_form(CATALOG, CHARACTER_RULES, [CHOICE], ())
+        encounter_from_form(CATALOG, CHARACTER_RULES, [CHOICE], (), 12)
 
 
 @pytest.mark.parametrize(

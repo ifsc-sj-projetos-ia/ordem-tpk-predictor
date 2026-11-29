@@ -94,11 +94,14 @@ def form_problems(
     rules: CharacterRules,
     choices: Sequence[AgentChoice],
     threat_ids: Sequence[str],
+    max_threats: int,
 ) -> list[str]:
     """Why the whole form cannot be assessed yet, in Portuguese; empty when it can.
 
-    Agent problems are prefixed with the agent's number, as the form shows them.
-    ``form_problems(catalog, rules, [], ("zombie",)) == ["Adicione pelo menos um agente."]``
+    Agent problems are prefixed with the agent's number, as the form shows them. More than
+    ``max_threats`` threats (sampling.max_threats) is refused: the training set never had
+    more, and simulation time grows with every threat.
+    ``form_problems(catalog, rules, [], ("zombie",), 12) == ["Adicione pelo menos um agente."]``
     """
     problems = [
         f"Agente {number}: {problem}"
@@ -109,6 +112,11 @@ def form_problems(
         problems.append("Adicione pelo menos um agente.")
     if not threat_ids:
         problems.append("Adicione pelo menos uma ameaça.")
+    if len(threat_ids) > max_threats:
+        problems.append(
+            f"O encontro tem {len(threat_ids)} ameaças; o limite é {max_threats} "
+            "(o máximo que o modelo viu no treino)."
+        )
     return problems
 
 
@@ -117,13 +125,14 @@ def encounter_from_form(
     rules: CharacterRules,
     choices: Sequence[AgentChoice],
     threat_ids: Sequence[str],
+    max_threats: int,
 ) -> EncounterSpec:
     """The EncounterSpec of a valid form; ValueError listing ``form_problems`` otherwise.
 
     Agents are named agent1, agent2... like sampled encounters.
-    ``encounter_from_form(catalog, rules, [choice], ("zombie",)).threat_ids == ("zombie",)``
+    ``encounter_from_form(catalog, rules, [choice], ("zombie",), 12).threat_ids == ("zombie",)``
     """
-    problems = form_problems(catalog, rules, choices, threat_ids)
+    problems = form_problems(catalog, rules, choices, threat_ids, max_threats)
     if problems:
         raise ValueError(
             f"demo form is incomplete or illegal; expected no problems, got {problems}"
