@@ -4,6 +4,7 @@ import pytest
 
 from ordem_tpk.rules.agents import ProtectionSpec, StatOverrides
 from ordem_tpk.sheets.legality import (
+    attack_training_problems,
     build_from_sheet,
     grade_raise_count_problems,
     override_problems,
@@ -165,3 +166,21 @@ def test_too_many_raised_skills_make_the_sheet_illegal() -> None:
     sheet = replace(SHEET, nex=35, attributes=attributes, grades=VETERAN_ALL)
     fields = [field for field, _ in sheet_field_problems(CATALOG, SETTINGS, sheet)]
     assert "grades" in fields
+
+
+@pytest.mark.parametrize(
+    ("class_name", "grades", "problems"),
+    [
+        ("combatant", {"melee": "trained"}, 0),
+        ("combatant", {"ranged": "veteran"}, 0),
+        ("combatant", {"fortitude": "trained"}, 1),
+        ("combatant", {"melee": "untrained"}, 1),
+        ("occultist", {}, 0),
+    ],
+)
+def test_combatant_is_always_trained_in_an_attack_skill(
+    class_name: str, grades: dict[str, str], problems: int
+) -> None:
+    # Regression: only the demo form knew this rule (rulebook p. 25); sheets passed without it.
+    sheet = replace(SHEET, class_name=class_name, grades=grades)
+    assert len(attack_training_problems(sheet)) == problems

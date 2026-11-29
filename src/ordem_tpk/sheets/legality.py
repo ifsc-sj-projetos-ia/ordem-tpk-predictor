@@ -17,7 +17,12 @@ from ordem_tpk.demo.labels import (
     WEAPON_LABELS,
 )
 from ordem_tpk.demo.labels import label as pt_label
-from ordem_tpk.demo.party_form import ATTACK_GRADES, attack_grade_bonus, attribute_problems
+from ordem_tpk.demo.party_form import (
+    ALWAYS_TRAINED_IN_ATTACK,
+    ATTACK_GRADES,
+    attack_grade_bonus,
+    attribute_problems,
+)
 from ordem_tpk.rules.agents import AgentBuild, StatOverrides
 from ordem_tpk.sheets.sheet import AgentSheet, SheetOverrides
 
@@ -59,7 +64,8 @@ def sheet_field_problems(
         (
             "grades",
             skill_grade_problems(rules, sheet.grades, sheet.nex)
-            + grade_raise_count_problems(rules, sheet.grades, sheet.attributes),
+            + grade_raise_count_problems(rules, sheet.grades, sheet.attributes)
+            + attack_training_problems(sheet),
         ),
         (
             "weapon",
@@ -98,6 +104,19 @@ def skill_grade_problems(rules: CharacterRules, grades: Mapping[str, str], nex: 
     for skill, grade in grades.items():
         problems += _grade_problem(rules, skill, grade, nex)
     return problems
+
+
+def attack_training_problems(sheet: AgentSheet) -> list[str]:
+    """A combatant without a trained attack skill, in Portuguese (rulebook p. 25).
+
+    ``attack_training_problems(combatant_with_no_grades) == ["Combatente é sempre ..."]``
+    """
+    if sheet.class_name not in ALWAYS_TRAINED_IN_ATTACK:
+        return []
+    if any(sheet.grades.get(skill, "untrained") != "untrained" for skill in ("melee", "ranged")):
+        return []
+    class_label = pt_label(CLASS_LABELS, sheet.class_name)
+    return [f"{class_label} é sempre treinado em Luta ou Pontaria (livro p. 25)."]
 
 
 def grade_raise_count_problems(
