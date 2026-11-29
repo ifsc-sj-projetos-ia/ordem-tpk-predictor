@@ -1,8 +1,9 @@
 """Train every candidate model for every label, score them, and assemble the predictor.
 
 One grouped split serves both labels, so all models are compared on the same unseen
-encounters. The predictor keeps the main models fitted on the training side only: the
-reported test metrics are then exactly the metrics of the shipped models.
+encounters (distinct feature vectors, see ``splitting``). The predictor keeps the main
+models fitted on the training side only: the reported test metrics are then exactly the
+metrics of the shipped models.
 """
 
 from collections.abc import Mapping
@@ -10,7 +11,7 @@ from dataclasses import dataclass, field, replace
 
 import pandas as pd
 
-from ordem_tpk.dataset.schema import LABEL_COLUMNS
+from ordem_tpk.dataset.schema import FEATURE_COLUMNS, LABEL_COLUMNS
 from ordem_tpk.model.columns import feature_matrix, require_columns
 from ordem_tpk.model.estimators import (
     HyperparameterGrid,
@@ -30,7 +31,7 @@ from ordem_tpk.model.evaluation import (
 )
 from ordem_tpk.model.explanation import BoostingExplainer, global_importance
 from ordem_tpk.model.predictor import TpkPredictor
-from ordem_tpk.model.splitting import GROUP_COLUMN, grouped_folds, split_by_encounter
+from ordem_tpk.model.splitting import encounter_groups, grouped_folds, split_by_encounter
 
 MAIN_MODEL_NAME = "boosting_calibrated"
 REFERENCE_PROBABILITY_COLUMNS: Mapping[str, str] = {
@@ -161,7 +162,7 @@ def report_label(
 def train_surrogate(
     frame: pd.DataFrame, config: TrainingConfig, reference: pd.DataFrame | None = None
 ) -> TrainedSurrogate:
-    """Split by encounter, train and score every model per label, build the predictor.
+    """Split by feature vector, train and score every model per label, build the predictor.
 
     ``reference`` holds one row per encounter with the feature columns plus
     ``p_tpk_mc`` and ``p_any_death_mc``.
@@ -169,7 +170,7 @@ def train_surrogate(
     >>> trained = train_surrogate(combats, TrainingConfig(), reference)  # doctest: +SKIP
     >>> trained.predictor.save(Path("models/tpk_predictor.joblib"))  # doctest: +SKIP
     """
-    require_columns(frame, [GROUP_COLUMN, *LABEL_COLUMNS])
+    require_columns(frame, [*FEATURE_COLUMNS, *LABEL_COLUMNS])
     if reference is not None:
         require_columns(reference, list(REFERENCE_PROBABILITY_COLUMNS.values()))
     split = split_by_encounter(
@@ -178,8 +179,8 @@ def train_surrogate(
     train, test = frame.iloc[split.train], frame.iloc[split.test]
     models = {label: fit_label_models(train, label, config) for label in LABEL_COLUMNS}
     report = TrainingReport(
-        train_encounters=train[GROUP_COLUMN].nunique(),
-        test_encounters=test[GROUP_COLUMN].nunique(),
+        train_encounters=encounter_groups(train).nunique(),
+        test_encounters=encounter_groups(test).nunique(),
         labels={label: report_label(models[label], test, reference, label) for label in models},
     )
     predictor = TpkPredictor(models["tpk"].main, models["any_agent_death"].main)

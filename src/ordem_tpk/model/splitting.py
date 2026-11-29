@@ -1,10 +1,12 @@
 """Train/test and cross-validation splits that keep every encounter on one side.
 
-The dataset holds several simulated combats per encounter, all with identical features
-and labels drawn from the same TPK probability. A plain row split would put copies of
-an encounter on both sides, so the test score would measure memorisation of encounters
-the model already saw, not generalisation to new ones. Splits therefore group rows by
-``encounter_id``.
+An encounter here is a feature vector, not an ``encounter_id``. The dataset writes one
+combat per sampled encounter, but the sampler can draw the same party against the same
+threats more than once, and those rows are indistinguishable to the model. A plain row
+split would put copies of one encounter on both sides, so the test score would measure
+memorisation of encounters the model already saw, not generalisation to new ones. Splits
+therefore group rows by a stable hash of their feature columns, which also keeps several
+combats of one encounter together when a dataset holds them.
 
 They are also stratified on the label (``StratifiedGroupKFold``): TPK is a minority
 outcome, and an unlucky grouped split could leave a fold with almost no positives,
@@ -18,7 +20,7 @@ import numpy.typing as npt
 import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold
 
-GROUP_COLUMN = "encounter_id"
+from ordem_tpk.model.columns import feature_matrix
 
 type RowIndex = npt.NDArray[np.intp]
 type FoldIndices = list[tuple[RowIndex, RowIndex]]
@@ -32,6 +34,19 @@ class GroupSplit:
     test: RowIndex
 
 
+def encounter_groups(frame: pd.DataFrame) -> pd.Series:
+    """One group key per row, equal exactly when the feature vectors are equal.
+
+    The hash is pandas' fixed-key SipHash over the values, so the same rows give the same
+    keys on any machine and in any process.
+
+    >>> keys = encounter_groups(pd.concat([frame.head(1)] * 2))  # doctest: +SKIP
+    >>> keys.iloc[0] == keys.iloc[1]  # doctest: +SKIP
+    True
+    """
+    return pd.util.hash_pandas_object(feature_matrix(frame), index=False)
+
+
 def grouped_folds(frame: pd.DataFrame, *, label: str, n_folds: int, seed: int) -> FoldIndices:
     """Stratified folds over whole encounters, as (train, validation) positional indices.
 
@@ -41,12 +56,8 @@ def grouped_folds(frame: pd.DataFrame, *, label: str, n_folds: int, seed: int) -
     >>> len(folds)  # doctest: +SKIP
     3
     """
-    if GROUP_COLUMN not in frame.columns:
-        raise ValueError(
-            f"grouped split needs a {GROUP_COLUMN!r} column, got {list(frame.columns)}"
-        )
     splitter = StratifiedGroupKFold(n_splits=n_folds, shuffle=True, random_state=seed)
-    splits = splitter.split(frame, frame[label], groups=frame[GROUP_COLUMN])
+    splits = splitter.split(frame, frame[label], groups=encounter_groups(frame))
     return [(np.asarray(train), np.asarray(held_out)) for train, held_out in splits]
 
 
