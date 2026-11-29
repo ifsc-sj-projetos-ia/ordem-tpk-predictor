@@ -9,12 +9,14 @@ from ordem_tpk.dataset.characters import (
     sample_attack_grade,
     sample_attributes,
     sample_protection,
+    usable_weapons,
     weapon_strength,
 )
-from ordem_tpk.rules.agents import AgentBuild
+from ordem_tpk.rules.agents import AgentBuild, ClassRules, WeaponSpec
 from tests.tiny_catalog import (
     CHARACTER_RULES,
     COMBATANT,
+    KNIFE,
     LIGHT,
     OCCULTIST,
     SHOTGUN,
@@ -26,6 +28,12 @@ from tests.tiny_catalog import (
 )
 
 SEEDS = range(300)
+# Made-up stronger weapons of categories II-IV, so rank limits have something to forbid.
+RIFLE = WeaponSpec("rifle", 2, 10, 19, 3, "firing", "ballistic", "tactical_weapons", 2)
+SNIPER = WeaponSpec("sniper", 3, 10, 19, 3, "firing", "ballistic", "tactical_weapons", 3)
+CANNON = WeaponSpec("cannon", 6, 10, 19, 3, "firing", "ballistic", "tactical_weapons", 4)
+BLADE = WeaponSpec("blade", 4, 8, 19, 3, "melee", "slashing", "tactical_weapons", 2)
+ARSENAL = {w.name: w for w in (KNIFE, SPEAR, SWORD, SHOTGUN, RIFLE, SNIPER, CANNON, BLADE)}
 STRENGTH_FOCUS = {"agility": 1, "strength": 3, "intellect": 2, "presence": 1, "vigor": 2}
 AGILITY_FOCUS = {"agility": 3, "strength": 1, "intellect": 2, "presence": 1, "vigor": 2}
 
@@ -67,29 +75,58 @@ def test_attribute_increases_by_nex(nex: int, increases: int) -> None:
         assert max(attributes.values()) <= 5
 
 
+def usable(class_rules: ClassRules = COMBATANT, nex: int = 20) -> list[WeaponSpec]:
+    return usable_weapons(tiny_catalog(), tiny_settings(), class_rules, nex)
+
+
 def test_weapon_follows_attack_attribute() -> None:
-    catalog, settings = tiny_catalog(), tiny_settings(weapon_choice_top=1)
-    assert choose_weapon(Random(1), catalog, settings, COMBATANT, STRENGTH_FOCUS) == SWORD
-    assert choose_weapon(Random(1), catalog, settings, COMBATANT, AGILITY_FOCUS) == SHOTGUN
+    assert choose_weapon(Random(1), usable(), 1, STRENGTH_FOCUS) == SWORD
+    assert choose_weapon(Random(1), usable(), 1, AGILITY_FOCUS) == SHOTGUN
 
 
 def test_tied_attributes_pick_either_kind() -> None:
-    catalog, settings = tiny_catalog(), tiny_settings()
     tied = STRENGTH_FOCUS | {"agility": 3}
-    kinds = {choose_weapon(Random(s), catalog, settings, OCCULTIST, tied).kind for s in SEEDS}
+    kinds = {choose_weapon(Random(s), usable(OCCULTIST), 2, tied).kind for s in SEEDS}
     assert kinds == {"melee", "firing"}
 
 
 def test_weapon_falls_back_when_no_kind_fits() -> None:
-    catalog = replace(tiny_catalog(), weapons={"spear": SPEAR})
-    weapon = choose_weapon(Random(1), catalog, tiny_settings(), OCCULTIST, AGILITY_FOCUS)
-    assert weapon == SPEAR
+    assert choose_weapon(Random(1), [SPEAR], 2, AGILITY_FOCUS) == SPEAR
 
 
 def test_class_without_usable_weapon_is_rejected() -> None:
     catalog = replace(tiny_catalog(), weapons={"sword": SWORD})
-    with pytest.raises(ValueError, match="'occultist' has no usable weapon"):
-        choose_weapon(Random(1), catalog, tiny_settings(), OCCULTIST, AGILITY_FOCUS)
+    with pytest.raises(ValueError, match="'occultist' has no usable weapon at NEX 20"):
+        usable_weapons(catalog, tiny_settings(), OCCULTIST, 20)
+
+
+def test_usable_weapons_are_proficient_and_never_excluded() -> None:
+    assert [weapon.name for weapon in usable(OCCULTIST)] == ["bow", "knife", "pistol", "spear"]
+
+
+def test_below_every_rank_step_only_category_zero_is_usable() -> None:
+    settings = tiny_settings(item_limits_by_nex=((15, {1: 3}),))
+    weapons = usable_weapons(tiny_catalog(), settings, COMBATANT, 10)
+    assert {weapon.category for weapon in weapons} == {0}
+
+
+@pytest.mark.parametrize(
+    ("nex", "categories"),
+    [(5, {0, 1}), (10, {0, 1}), (15, {0, 1, 2}), (30, {0, 1, 2, 3}), (99, {0, 1, 2, 3, 4})],
+)
+def test_rank_limits_weapon_categories(nex: int, categories: set[int]) -> None:
+    catalog = replace(tiny_catalog(), weapons=ARSENAL)
+    weapons = usable_weapons(catalog, tiny_settings(), COMBATANT, nex)
+    assert {weapon.category for weapon in weapons} == categories
+
+
+def test_low_nex_builds_never_carry_a_disallowed_category() -> None:
+    catalog, settings = replace(tiny_catalog(), weapons=ARSENAL), tiny_settings()
+    for seed in SEEDS:
+        recruit = sample_agent_build(Random(seed), catalog, settings, "a", nex=10)
+        operator = sample_agent_build(Random(seed), catalog, settings, "a", nex=25)
+        assert recruit.weapon.category <= 1
+        assert operator.weapon.category <= 2
 
 
 def test_sampled_weapons_are_proficient_and_never_excluded() -> None:

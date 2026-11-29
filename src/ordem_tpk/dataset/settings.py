@@ -25,11 +25,19 @@ class CharacterRules:
     grade_raise_at_nex: tuple[int, ...]
 
 
+# Item category -> how many items of it a rank may take per mission (rulebook p. 52).
+CategoryLimits = Mapping[int, int]
+# Categories a rank limits; 0 is unlimited (rulebook p. 52).
+LIMITED_CATEGORIES = range(1, 5)
+
+
 @dataclass(frozen=True)
 class SamplingSettings:
     """Everything the encounter sampler draws from besides the catalog."""
 
     party_size_weights: Mapping[int, float]
+    # (lowest NEX, limits) steps, ascending: the rank assumed from that NEX up (docs/adr/0005).
+    item_limits_by_nex: tuple[tuple[int, CategoryLimits], ...]
     max_nex: int
     nex_offset_probability: float
     challenge_ratio_range: tuple[float, float]
@@ -78,6 +86,7 @@ def parse_sampling_settings(
         )
     return SamplingSettings(
         party_size_weights=_party_size_weights(sampling["party_size_weights"]),
+        item_limits_by_nex=_item_limits_by_nex(sampling["item_limits_by_nex"]),
         max_nex=_at_least_one(sampling, "max_nex"),
         nex_offset_probability=_probability(sampling["nex_offset_probability"]),
         challenge_ratio_range=(low, high),
@@ -101,6 +110,40 @@ def _party_size_weights(raw: Mapping[Any, Any]) -> dict[int, float]:
             f"party_size_weights must map sizes >= 1 to positive weights, got {dict(raw)!r}"
         )
     return weights
+
+
+def _item_limits_by_nex(raw: Mapping[Any, Any]) -> tuple[tuple[int, CategoryLimits], ...]:
+    steps = tuple(
+        (int(nex), _category_limits(limits)) for nex, limits in sorted(raw.items(), key=_int_key)
+    )
+    if not steps:
+        raise ValueError(
+            f"item_limits_by_nex must map NEX to {{category: count}}, got {dict(raw)!r}"
+        )
+    return steps
+
+
+def _int_key(item: tuple[Any, Any]) -> int:
+    return int(item[0])
+
+
+def _category_limits(raw: Mapping[Any, Any]) -> dict[int, int]:
+    limits = {int(category): int(count) for category, count in raw.items()}
+    if any(category not in LIMITED_CATEGORIES or count < 0 for category, count in limits.items()):
+        raise ValueError(f"item limits must map categories 1-4 to counts >= 0, got {dict(raw)!r}")
+    return limits
+
+
+def item_limits_at(settings: SamplingSettings, nex: int) -> CategoryLimits:
+    """The item limits of the rank assumed at ``nex``; below every step, no limited item.
+
+    ``item_limits_at(settings, nex=5) == {1: 2}`` (a recruit, rulebook p. 52)
+    """
+    limits: CategoryLimits = {}
+    for lowest_nex, step_limits in settings.item_limits_by_nex:
+        if nex >= lowest_nex:
+            limits = step_limits
+    return limits
 
 
 def _at_least_one(section: Mapping[str, Any], key: str) -> int:

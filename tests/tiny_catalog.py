@@ -93,6 +93,14 @@ CHARACTER_RULES = CharacterRules(
 )
 
 
+ITEM_LIMITS_BY_NEX = (
+    (5, {1: 2}),
+    (15, {1: 3, 2: 1}),
+    (30, {1: 3, 2: 2, 3: 1}),
+    (55, {1: 3, 2: 3, 3: 2, 4: 1}),
+)
+
+
 def tiny_settings(**overrides: Any) -> SamplingSettings:
     """Sampling settings mirroring configs/encounters.yaml, tunable per test.
 
@@ -101,6 +109,7 @@ def tiny_settings(**overrides: Any) -> SamplingSettings:
     """
     fields: dict[str, Any] = {
         "party_size_weights": {1: 1.0, 2: 2.0, 3: 4.0, 4: 4.0},
+        "item_limits_by_nex": ITEM_LIMITS_BY_NEX,
         "max_nex": 50,
         "nex_offset_probability": 0.2,
         "challenge_ratio_range": (0.25, 2.25),

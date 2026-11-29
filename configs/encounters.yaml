@@ -34,6 +34,16 @@ sampling:
   lower_attribute_to_zero_probability: 0.25
   # Agents pick uniformly among this many of their best weapons for their attack attribute.
   weapon_choice_top: 3
+  # Items per category a rank (patente) may take per mission, rulebook p. 52 (Table 3.1);
+  # category 0 is unlimited. ASSUMPTION (docs/adr/0005): the book ties rank to prestige points,
+  # not NEX. We assume one mission per NEX level (p. 170) worth 10 PP (case solved, p. 52), so
+  # NEX level k (NEX 5 = level 0) has 10k PP: recruit, operator at 20 PP, special agent at 50,
+  # operations officer at 100; elite (200 PP) is never reached by NEX 99.
+  item_limits_by_nex:
+    5: {1: 2}  # recruit: 2 x I
+    15: {1: 3, 2: 1}  # operator: 3 x I, 1 x II
+    30: {1: 3, 2: 2, 3: 1}  # special agent
+    55: {1: 3, 2: 3, 3: 2, 4: 1}  # operations officer
   # Never sampled as the agent's weapon: unarmed damage is non-lethal (rulebook p. 57).
   excluded_weapons: [unarmed]
   # Chance of being trained in the attack skill. Combatants always are (rulebook p. 25).

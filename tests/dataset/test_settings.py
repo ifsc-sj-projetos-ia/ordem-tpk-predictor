@@ -4,8 +4,12 @@ from typing import Any
 import pytest
 import yaml
 
-from ordem_tpk.dataset.settings import parse_character_rules, parse_sampling_settings
-from tests.tiny_catalog import CHARACTER_RULES
+from ordem_tpk.dataset.settings import (
+    item_limits_at,
+    parse_character_rules,
+    parse_sampling_settings,
+)
+from tests.tiny_catalog import CHARACTER_RULES, ITEM_LIMITS_BY_NEX, tiny_settings
 
 CONFIGS = Path(__file__).parents[2] / "configs"
 
@@ -29,6 +33,28 @@ def test_repo_configs_parse() -> None:
     assert settings.character_rules == CHARACTER_RULES
 
 
+def test_repo_item_limits_follow_the_rank_table() -> None:
+    settings = parse_sampling_settings(sampling_section(), load_config("rules.yaml"))
+    assert settings.item_limits_by_nex == ITEM_LIMITS_BY_NEX
+
+
+def test_item_limit_steps_are_sorted_by_nex() -> None:
+    section = sampling_section(item_limits_by_nex={"30": {3: 1}, 5: {1: 2}})
+    settings = parse_sampling_settings(section, load_config("rules.yaml"))
+    assert [nex for nex, _ in settings.item_limits_by_nex] == [5, 30]
+
+
+@pytest.mark.parametrize(
+    ("nex", "limits"), [(5, {1: 2}), (25, {1: 3, 2: 1}), (99, {1: 3, 2: 3, 3: 2, 4: 1})]
+)
+def test_item_limits_at_takes_the_highest_step_reached(nex: int, limits: dict[int, int]) -> None:
+    assert item_limits_at(tiny_settings(), nex) == limits
+
+
+def test_item_limits_below_every_step_are_empty() -> None:
+    assert item_limits_at(tiny_settings(item_limits_by_nex=((15, {1: 3}),)), 10) == {}
+
+
 def test_character_rules_follow_rules_yaml() -> None:
     rules = parse_character_rules(load_config("rules.yaml"))
     assert rules.grade_bonuses == (5, 10, 15)
@@ -44,6 +70,10 @@ def test_character_rules_follow_rules_yaml() -> None:
         ({"party_size_weights": {0: 1}}, "sizes >= 1"),
         ({"party_size_weights": {2: 0}}, "positive weights"),
         ({"party_size_weights": {}}, "got {}"),
+        ({"item_limits_by_nex": {}}, r"item_limits_by_nex must map NEX to \{category: count\}"),
+        ({"item_limits_by_nex": {5: {0: 1}}}, "categories 1-4 to counts >= 0, got {0: 1}"),
+        ({"item_limits_by_nex": {5: {5: 1}}}, "categories 1-4"),
+        ({"item_limits_by_nex": {5: {1: -1}}}, "counts >= 0"),
         ({"max_nex": 0}, "max_nex must be an int >= 1, got 0"),
         ({"max_threats": -1}, "max_threats"),
         ({"weapon_choice_top": 0}, "weapon_choice_top"),

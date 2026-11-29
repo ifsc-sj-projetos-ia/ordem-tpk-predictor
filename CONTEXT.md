@@ -35,6 +35,7 @@ commit em que é usado pela primeira vez.
 | Luta | `melee` | Perícia de ataque corpo a corpo (Força) |
 | Pontaria | `ranged` | Perícia de ataque à distância (Agilidade) |
 | Fortitude, Reflexos, Vontade | `fortitude`, `reflexes`, `will` | Perícias de resistência |
+| Patente | `rank` | Posição na Ordem; limita itens por categoria (`item_limits_by_nex`, ADR 0005) |
 | Ataque especial | `special_attack` | Poder do combatente: PE por +5 em ataque ou dano |
 
 ## Combate

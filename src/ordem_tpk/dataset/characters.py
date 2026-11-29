@@ -4,10 +4,11 @@ Legality follows configs/rules.yaml (rulebook p. 11, 13-14, 26); the remaining c
 the "sensible player" heuristics set in the ``sampling:`` section of configs/encounters.yaml.
 """
 
+from collections.abc import Mapping, Sequence
 from random import Random
 
 from ordem_tpk.catalog.model import Catalog
-from ordem_tpk.dataset.settings import CharacterRules, SamplingSettings
+from ordem_tpk.dataset.settings import CharacterRules, SamplingSettings, item_limits_at
 from ordem_tpk.rules.agents import AgentBuild, ClassRules, ProtectionSpec, WeaponSpec
 
 STRENGTH, AGILITY = "strength", "agility"
@@ -24,7 +25,8 @@ def sample_agent_build(
     attributes = sample_attributes(
         rng, settings.character_rules, settings.lower_attribute_to_zero_probability, nex
     )
-    weapon = choose_weapon(rng, catalog, settings, class_rules, attributes)
+    usable = usable_weapons(catalog, settings, class_rules, nex)
+    weapon = choose_weapon(rng, usable, settings.weapon_choice_top, attributes)
     skill = "melee" if weapon.kind == "melee" else "ranged"
     grade = sample_attack_grade(rng, settings, class_rules.name, nex)
     protection = sample_protection(rng, catalog, settings, class_rules)
@@ -66,37 +68,48 @@ def _creation_attributes(
     return attributes
 
 
-def choose_weapon(
-    rng: Random,
-    catalog: Catalog,
-    settings: SamplingSettings,
-    class_rules: ClassRules,
-    attributes: dict[str, int],
-) -> WeaponSpec:
-    """A proficient weapon that suits the agent: melee for Strength, ranged for Agility.
+def usable_weapons(
+    catalog: Catalog, settings: SamplingSettings, class_rules: ClassRules, nex: int
+) -> list[WeaponSpec]:
+    """Weapons the class is proficient in, not excluded, and allowed to the rank at ``nex``.
 
-    Picks uniformly among the ``weapon_choice_top`` strongest that fit; a tie between Strength
-    and Agility is broken at random.
-    ``choose_weapon(rng, catalog, settings, combatant, {"strength": 3, ...}).kind == "melee"``
+    Category 0 is never limited; any other needs a slot in the rank's item limits
+    (rulebook p. 52, rank assumed from NEX per docs/adr/0005).
+    ``[w.name for w in usable_weapons(catalog, settings, occultist, nex=5)] -> ["bow", ...]``
     """
-    proficient = [
+    limits = item_limits_at(settings, nex)
+    usable = [
         weapon
         for _, weapon in sorted(catalog.weapons.items())
         if weapon.proficiency in class_rules.proficiencies
         and weapon.name not in settings.excluded_weapons
+        and (weapon.category == 0 or limits.get(weapon.category, 0) >= 1)
     ]
-    if not proficient:
+    if not usable:
         raise ValueError(
-            f"class {class_rules.name!r} has no usable weapon; proficiencies "
-            f"{sorted(class_rules.proficiencies)}, excluded {sorted(settings.excluded_weapons)}"
+            f"class {class_rules.name!r} has no usable weapon at NEX {nex}; proficiencies "
+            f"{sorted(class_rules.proficiencies)}, excluded {sorted(settings.excluded_weapons)}, "
+            f"item limits {dict(limits)}"
         )
+    return usable
+
+
+def choose_weapon(
+    rng: Random, usable: Sequence[WeaponSpec], choice_top: int, attributes: Mapping[str, int]
+) -> WeaponSpec:
+    """A usable weapon that suits the agent: melee for Strength, ranged for Agility.
+
+    Picks uniformly among the ``choice_top`` strongest that fit; a tie between Strength
+    and Agility is broken at random.
+    ``choose_weapon(rng, usable, 3, {"strength": 3, "agility": 1, ...}).kind == "melee"``
+    """
     wants_melee = _attack_attribute(rng, attributes) == STRENGTH
-    fitting = [weapon for weapon in proficient if (weapon.kind == "melee") == wants_melee]
-    ranked = sorted(fitting or proficient, key=weapon_strength, reverse=True)
-    return rng.choice(ranked[: settings.weapon_choice_top])
+    fitting = [weapon for weapon in usable if (weapon.kind == "melee") == wants_melee]
+    ranked = sorted(fitting or usable, key=weapon_strength, reverse=True)
+    return rng.choice(ranked[:choice_top])
 
 
-def _attack_attribute(rng: Random, attributes: dict[str, int]) -> str:
+def _attack_attribute(rng: Random, attributes: Mapping[str, int]) -> str:
     if attributes[STRENGTH] != attributes[AGILITY]:
         return max((STRENGTH, AGILITY), key=lambda name: attributes[name])
     return rng.choice((STRENGTH, AGILITY))
