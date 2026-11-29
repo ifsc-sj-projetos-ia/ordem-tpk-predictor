@@ -1,7 +1,13 @@
+import numpy as np
 import pytest
 
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS, LABEL_COLUMNS
-from ordem_tpk.model.training import MAIN_MODEL_NAME, TrainedSurrogate, train_surrogate
+from ordem_tpk.model.training import (
+    MAIN_MODEL_NAME,
+    REFERENCE_PROBABILITY_COLUMNS,
+    TrainedSurrogate,
+    train_surrogate,
+)
 from tests.model.conftest import SMALL_CONFIG
 from tests.model.synthetic import synthetic_dataset, synthetic_reference
 
@@ -62,3 +68,16 @@ def test_reference_without_monte_carlo_columns_is_rejected() -> None:
 def test_synthetic_labels_nest_like_the_simulator() -> None:
     combats = synthetic_dataset(n_encounters=50, combats_per_encounter=2, seed=55)
     assert (combats["tpk"] <= combats["any_agent_death"]).all()
+
+
+@pytest.mark.parametrize("label", LABEL_COLUMNS)
+def test_main_model_is_scored_through_the_shipped_predictor(
+    small_training: TrainedSurrogate, label: str
+) -> None:
+    # Regression: the report scored the raw calibrated model, while the demo serves clipped,
+    # nested probabilities from TpkPredictor.probabilities.
+    reference = synthetic_reference(n_encounters=60, seed=32)
+    served = small_training.predictor.probabilities(reference)[label]
+    expected = reference[REFERENCE_PROBABILITY_COLUMNS[label]]
+    error = small_training.report.labels[label].reference_error[MAIN_MODEL_NAME]
+    assert error == pytest.approx(float(np.abs(served - expected).mean()))

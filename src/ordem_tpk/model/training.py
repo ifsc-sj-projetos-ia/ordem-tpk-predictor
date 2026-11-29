@@ -2,13 +2,16 @@
 
 One grouped split serves both labels, so all models are compared on the same unseen
 encounters (distinct feature vectors, see ``splitting``). The predictor keeps the main
-models fitted on the training side only: the reported test metrics are then exactly the
-metrics of the shipped models.
+models fitted on the training side only, and the main model's rows are scored through
+``TpkPredictor.probabilities`` (clipped and nested): the reported metrics are then exactly
+the metrics of what the demo serves.
 """
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 
+import numpy as np
+import numpy.typing as npt
 import pandas as pd
 
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS, LABEL_COLUMNS, RISK_DIRECTION_BY_LABEL
@@ -89,10 +92,13 @@ class TrainedSurrogate:
 
 @dataclass(frozen=True)
 class LabelModels:
-    """Fitted candidates for one label, the main model among them."""
+    """Fitted models for one label: the main model and the comparison candidates."""
 
     main: MainModel
     candidates: dict[str, ProbabilisticClassifier]
+
+
+type ModelProbabilities = dict[str, npt.NDArray[np.float64]]
 
 
 def fit_label_models(train: pd.DataFrame, label: str, config: TrainingConfig) -> LabelModels:
@@ -118,50 +124,73 @@ def fit_label_models(train: pd.DataFrame, label: str, config: TrainingConfig) ->
     }
     for model in candidates.values():
         model.fit(features, labels)
-    return LabelModels(main=main, candidates={**candidates, MAIN_MODEL_NAME: main.calibrated})
+    return LabelModels(main=main, candidates=candidates)
 
 
-def score_on_test(models: LabelModels, test: pd.DataFrame, label: str) -> LabelReport:
-    """Test metrics of every candidate and the main model's SHAP ranking on ``test``.
+def model_probabilities(
+    models: LabelModels, predictor: TpkPredictor, frame: pd.DataFrame, label: str
+) -> ModelProbabilities:
+    """Positive-class probabilities of every model; the main one through the predictor.
 
-    >>> score_on_test(models, test, "tpk").test_metrics["rulebook"].roc_auc  # doctest: +SKIP
-    0.71
+    >>> model_probabilities(models, predictor, test, "tpk")[MAIN_MODEL_NAME]  # doctest: +SKIP
     """
-    features = feature_matrix(test)
+    features = feature_matrix(frame)
+    return {
+        **{
+            name: positive_probability(model, features) for name, model in models.candidates.items()
+        },
+        MAIN_MODEL_NAME: predictor.probabilities(frame)[label],
+    }
+
+
+def score_on_test(
+    models: LabelModels, predictor: TpkPredictor, test: pd.DataFrame, label: str
+) -> LabelReport:
+    """Test metrics of every model and the main model's SHAP ranking on ``test``.
+
+    >>> score_on_test(models, predictor, test, "tpk").test_metrics["rulebook"]  # doctest: +SKIP
+    """
     metrics = {
-        name: evaluate_probabilities(test[label], positive_probability(model, features))
-        for name, model in models.candidates.items()
+        name: evaluate_probabilities(test[label], probabilities)
+        for name, probabilities in model_probabilities(models, predictor, test, label).items()
     }
     return LabelReport(
         test_metrics=metrics,
         reference_error={},
         best_params=dict(models.main.best_params),
-        global_importance=global_importance(BoostingExplainer(models.main.booster), features),
+        global_importance=global_importance(
+            BoostingExplainer(models.main.booster), feature_matrix(test)
+        ),
     )
 
 
-def reference_errors(models: LabelModels, reference: pd.DataFrame, label: str) -> dict[str, float]:
-    """Mean absolute gap to the Monte Carlo probability, per candidate.
+def reference_errors(
+    models: LabelModels, predictor: TpkPredictor, reference: pd.DataFrame, label: str
+) -> dict[str, float]:
+    """Mean absolute gap to the Monte Carlo probability, per model.
 
-    >>> reference_errors(models, reference, "tpk")["rulebook"]  # doctest: +SKIP
+    >>> reference_errors(models, predictor, reference, "tpk")["rulebook"]  # doctest: +SKIP
     0.12
     """
     expected = reference[REFERENCE_PROBABILITY_COLUMNS[label]]
-    features = feature_matrix(reference)
     return {
-        name: reference_mean_absolute_error(positive_probability(model, features), expected)
-        for name, model in models.candidates.items()
+        name: reference_mean_absolute_error(probabilities, expected)
+        for name, probabilities in model_probabilities(models, predictor, reference, label).items()
     }
 
 
 def report_label(
-    models: LabelModels, test: pd.DataFrame, reference: pd.DataFrame | None, label: str
+    models: LabelModels,
+    predictor: TpkPredictor,
+    test: pd.DataFrame,
+    reference: pd.DataFrame | None,
+    label: str,
 ) -> LabelReport:
     """Score one label on the test side and, when given, on the Monte Carlo reference."""
-    report = score_on_test(models, test, label)
+    report = score_on_test(models, predictor, test, label)
     if reference is None:
         return report
-    return replace(report, reference_error=reference_errors(models, reference, label))
+    return replace(report, reference_error=reference_errors(models, predictor, reference, label))
 
 
 def train_surrogate(
@@ -183,10 +212,13 @@ def train_surrogate(
     )
     train, test = frame.iloc[split.train], frame.iloc[split.test]
     models = {label: fit_label_models(train, label, config) for label in LABEL_COLUMNS}
+    predictor = TpkPredictor(models["tpk"].main, models["any_agent_death"].main)
     report = TrainingReport(
         train_encounters=encounter_groups(train).nunique(),
         test_encounters=encounter_groups(test).nunique(),
-        labels={label: report_label(models[label], test, reference, label) for label in models},
+        labels={
+            label: report_label(models[label], predictor, test, reference, label)
+            for label in models
+        },
     )
-    predictor = TpkPredictor(models["tpk"].main, models["any_agent_death"].main)
     return TrainedSurrogate(predictor=predictor, report=report)
