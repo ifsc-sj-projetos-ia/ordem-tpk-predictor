@@ -106,16 +106,24 @@ def wilson_interval(successes: int, trials: int, z: float = Z_95) -> tuple[float
     return max(0.0, center - half_width), min(1.0, center + half_width)
 
 
+def rate_with_interval(rate: float, simulations: int) -> str:
+    """A Monte Carlo rate followed by its 95% Wilson interval.
+
+    ``rate`` is a count over ``simulations``, so the count is recovered by rounding.
+    >>> rate_with_interval(0.12, 1000)
+    '12,0% (10,1–14,2%)'
+    """
+    low, high = wilson_interval(round(rate * simulations), simulations)
+    return f"{format_probability(rate)} ({format_decimal(low * 100, 1)}–{format_probability(high)})"
+
+
 def monte_carlo_text(rate: float, simulations: int) -> str:
     """RF01.g: a Monte Carlo rate with its 95% Wilson interval and N.
 
-    ``rate`` is a count over ``simulations``, so the count is recovered by rounding.
     >>> monte_carlo_text(0.12, 1000)
     '12,0% (10,1–14,2%), 1.000 simulações'
     """
-    low, high = wilson_interval(round(rate * simulations), simulations)
-    interval = f"{format_decimal(low * 100, 1)}–{format_probability(high)}"
-    return f"{format_probability(rate)} ({interval}), {format_count(simulations)} simulações"
+    return f"{rate_with_interval(rate, simulations)}, {format_count(simulations)} simulações"
 
 
 @dataclass(frozen=True)

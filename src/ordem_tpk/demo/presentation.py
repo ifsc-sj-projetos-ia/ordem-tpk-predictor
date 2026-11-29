@@ -1,6 +1,7 @@
 """Numbers for the demo screen: the model-vs-simulation table and the timing caption."""
 
-from ordem_tpk.demo.formatting import format_decimal, format_probability
+from ordem_tpk.demo.formatting import format_count, format_decimal, format_probability
+from ordem_tpk.demo.messages import rate_with_interval
 from ordem_tpk.demo.risk import RiskEstimate
 from ordem_tpk.demo.simulation import MonteCarloEstimate
 
@@ -12,6 +13,8 @@ def comparison_table(
 ) -> dict[str, list[str]]:
     """Columns for the side-by-side table; the model column shows a dash when there is none.
 
+    Monte Carlo cells carry their 95% interval (RF01.g); the header carries N.
+
     ``comparison_table(prediction, estimate)["Simulação Monte Carlo"]``
     """
     model_column = (
@@ -22,9 +25,9 @@ def comparison_table(
     return {
         "Medida": ["P(TPK)", "P(pelo menos uma morte)"],
         "Modelo": model_column,
-        f"Simulação Monte Carlo ({simulated.simulations})": [
-            format_probability(simulated.p_tpk),
-            format_probability(simulated.p_any_death),
+        f"Simulação Monte Carlo ({format_count(simulated.simulations)}, IC 95%)": [
+            rate_with_interval(simulated.p_tpk, simulated.simulations),
+            rate_with_interval(simulated.p_any_death, simulated.simulations),
         ],
     }
 

@@ -13,6 +13,7 @@ from ordem_tpk.demo.messages import (
     monte_carlo_leads,
     monte_carlo_text,
     per_hundred,
+    rate_with_interval,
     rulebook_sum_text,
     tpk_frequency_text,
     verdict_for,
@@ -84,6 +85,10 @@ def test_wilson_stays_inside_unit_interval() -> None:
 def test_wilson_rejects_impossible_counts(successes: int, trials: int) -> None:
     with pytest.raises(ValueError, match="need trials >= 1"):
         wilson_interval(successes, trials)
+
+
+def test_rate_with_interval() -> None:
+    assert rate_with_interval(0.0, 1000) == "0,0% (0,0–0,4%)"
 
 
 def test_monte_carlo_text_has_interval_and_n() -> None:

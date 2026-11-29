@@ -10,7 +10,7 @@ def test_table_sets_model_beside_simulation() -> None:
     assert table == {
         "Medida": ["P(TPK)", "P(pelo menos uma morte)"],
         "Modelo": ["25,0%", "40,0%"],
-        "Simulação Monte Carlo (1000)": ["30,0%", "45,0%"],
+        "Simulação Monte Carlo (1.000, IC 95%)": ["30,0% (27,2–32,9%)", "45,0% (41,9–48,1%)"],
     }
 
 
