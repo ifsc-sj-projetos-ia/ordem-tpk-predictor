@@ -1,0 +1,103 @@
+"""The demo's single entry point: encounter features in, TPK and death risk out.
+
+Holds the calibrated main model of each label plus the TPK booster that SHAP explains.
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Self
+
+import numpy as np
+import numpy.typing as npt
+import pandas as pd
+
+from ordem_tpk.dataset.schema import FEATURE_COLUMNS
+from ordem_tpk.model.artifact_files import dump_object, load_object
+from ordem_tpk.model.estimators import MainModel, feature_matrix, positive_probability
+from ordem_tpk.model.explanation import BoostingExplainer, FeatureContribution, top_contributions
+
+DEFAULT_TOP_FACTORS = 3
+
+
+@dataclass(frozen=True)
+class Prediction:
+    """Risk of one encounter and the features that drive its TPK risk (SHAP, log-odds)."""
+
+    p_tpk: float
+    p_any_death: float
+    top_factors: list[FeatureContribution]
+
+
+def encounter_frame(features: Mapping[str, float]) -> pd.DataFrame:
+    """One-row frame in contract order, rejecting missing or unknown feature keys.
+
+    >>> encounter_frame({"party_size": 4})  # doctest: +SKIP
+    ValueError: features missing [...]
+    """
+    missing = sorted(set(FEATURE_COLUMNS) - set(features))
+    extra = sorted(set(features) - set(FEATURE_COLUMNS))
+    if missing or extra:
+        raise ValueError(
+            f"features missing {missing} and unexpected {extra}; "
+            f"expected exactly the keys {list(FEATURE_COLUMNS)}"
+        )
+    return pd.DataFrame([{column: float(features[column]) for column in FEATURE_COLUMNS}])
+
+
+class TpkPredictor:
+    """Trained surrogate for TPK and any-agent-death probability.
+
+    >>> predictor = TpkPredictor.load(Path("models/tpk_predictor.joblib"))  # doctest: +SKIP
+    >>> predictor.predict(features).p_tpk  # doctest: +SKIP
+    0.27
+    """
+
+    def __init__(
+        self, tpk: MainModel, any_death: MainModel, top_k: int = DEFAULT_TOP_FACTORS
+    ) -> None:
+        self.tpk = tpk
+        self.any_death = any_death
+        self.top_k = top_k
+        self._explainer: BoostingExplainer | None = None
+
+    def __getstate__(self) -> dict[str, object]:
+        # The SHAP explainer is rebuilt on demand rather than pickled with the models.
+        return {**self.__dict__, "_explainer": None}
+
+    @property
+    def explainer(self) -> BoostingExplainer:
+        """Tree SHAP over the TPK booster, built on first use."""
+        if self._explainer is None:
+            self._explainer = BoostingExplainer(self.tpk.booster)
+        return self._explainer
+
+    def probabilities(self, frame: pd.DataFrame) -> dict[str, npt.NDArray[np.float64]]:
+        """Calibrated probabilities per label for every row of ``frame``."""
+        features = feature_matrix(frame)
+        return {
+            "tpk": positive_probability(self.tpk.calibrated, features),
+            "any_agent_death": positive_probability(self.any_death.calibrated, features),
+        }
+
+    def predict(self, features: Mapping[str, float]) -> Prediction:
+        """Risk of one encounter given every contract feature by name."""
+        encounter = encounter_frame(features)
+        risk = self.probabilities(encounter)
+        return Prediction(
+            p_tpk=float(risk["tpk"][0]),
+            p_any_death=float(risk["any_agent_death"][0]),
+            top_factors=top_contributions(self.explainer, encounter, self.top_k),
+        )
+
+    def save(self, path: Path) -> None:
+        """Write the predictor to a joblib file."""
+        dump_object(self, path)
+
+    @classmethod
+    def load(cls, path: Path) -> Self:
+        """Read a predictor written by :meth:`save`; only load files this project wrote."""
+        loaded = load_object(path)
+        if not isinstance(loaded, cls):
+            raise TypeError(f"{path} holds a {type(loaded).__name__}, expected {cls.__name__}")
+        return loaded

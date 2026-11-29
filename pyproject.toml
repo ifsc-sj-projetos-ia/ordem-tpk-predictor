@@ -68,6 +68,7 @@ branch = true
 omit = [
     "src/ordem_tpk/catalog/files.py",
     "src/ordem_tpk/dataset/parquet.py",
+    "src/ordem_tpk/model/artifact_files.py",
 ]
 
 [[tool.mypy.overrides]]
