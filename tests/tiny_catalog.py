@@ -1,0 +1,77 @@
+"""A small in-memory catalog for tests and benchmarks, so nothing reads livro/ or configs/."""
+
+from ordem_tpk.catalog.model import Catalog
+from ordem_tpk.rules.agents import ClassRules, ProtectionSpec, WeaponSpec
+from ordem_tpk.rules.being import Attack, CheckBonus
+from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
+from ordem_tpk.rules.threats import ThreatSpec
+
+NEX_LEVELS = (5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 99)
+
+COMBATANT = ClassRules(
+    "combatant", 20, 4, frozenset({"simple_weapons", "tactical_weapons", "light_protection"})
+)
+SPECIALIST = ClassRules("specialist", 16, 3, frozenset({"simple_weapons", "light_protection"}))
+OCCULTIST = ClassRules("occultist", 12, 2, frozenset({"simple_weapons"}))
+
+KNIFE = WeaponSpec("knife", 1, 4, 19, 2, "melee", "slashing", "simple_weapons")
+SPEAR = WeaponSpec("spear", 1, 6, 20, 2, "melee", "piercing", "simple_weapons")
+PISTOL = WeaponSpec("pistol", 1, 12, 18, 2, "firing", "ballistic", "simple_weapons")
+BOW = WeaponSpec("bow", 1, 6, 20, 3, "firing", "piercing", "simple_weapons")
+SWORD = WeaponSpec("sword", 1, 8, 19, 2, "melee", "slashing", "tactical_weapons")
+SHOTGUN = WeaponSpec("shotgun", 4, 6, 20, 3, "firing", "ballistic", "tactical_weapons")
+UNARMED = WeaponSpec("unarmed", 1, 3, 20, 2, "melee", "impact", "simple_weapons")
+
+LIGHT = ProtectionSpec("light", 5, "light_protection")
+
+ZOMBIE = ThreatSpec(
+    "zombie",
+    20,
+    15,
+    40,
+    CheckBonus(1, 0),
+    CheckBonus(2, 5),
+    (Attack("claws", 1, CheckBonus(2, 5), (DamageComponent(1, 8, 3, "slashing"),)),),
+    DamageDefenses(),
+)
+CAIMAN = ThreatSpec(
+    "caiman",
+    40,
+    18,
+    70,
+    CheckBonus(2, 5),
+    CheckBonus(3, 5),
+    (
+        Attack("claws", 2, CheckBonus(2, 5), (DamageComponent(1, 6, 4, "slashing"),)),
+        Attack("bite", 1, CheckBonus(3, 10), (DamageComponent(2, 8, 6, "piercing"),)),
+    ),
+    DamageDefenses(resistances={"ballistic": 5}),
+)
+GHOST = ThreatSpec(
+    "ghost",
+    30,
+    16,
+    30,
+    CheckBonus(3, 5),
+    CheckBonus(1, 0),
+    (Attack("touch", 1, CheckBonus(3, 5), (DamageComponent(2, 6, 0, "death"),)),),
+    DamageDefenses(immunities=frozenset({"ballistic", "slashing", "piercing", "impact"})),
+)
+
+
+def tiny_catalog() -> Catalog:
+    """Three classes, a handful of weapons, two sampleable threats and one excluded.
+
+    >>> sorted(tiny_catalog().sampleable_threats)
+    ['caiman', 'zombie']
+    """
+    weapons = (KNIFE, SPEAR, PISTOL, BOW, SWORD, SHOTGUN, UNARMED)
+    return Catalog(
+        nex_levels=NEX_LEVELS,
+        classes={rules.name: rules for rules in (COMBATANT, SPECIALIST, OCCULTIST)},
+        weapons={weapon.name: weapon for weapon in weapons},
+        protections={"light": LIGHT},
+        threats={spec.threat_id: spec for spec in (ZOMBIE, CAIMAN, GHOST)},
+        excluded_threats=frozenset({"ghost"}),
+        encounter_balance={"easy": 0.5, "balanced": 1.0, "hard": 1.5},
+    )
