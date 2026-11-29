@@ -1,0 +1,8 @@
+#!/bin/sh
+# Verifies the staged tree only: unstaged edits are stashed so they can't mask a failure.
+git stash push --keep-index --include-untracked --quiet --message pre-commit-verify
+stashed=$?
+make verify
+status=$?
+[ "$stashed" -eq 0 ] && git stash list | grep -q pre-commit-verify && git stash pop --quiet
+exit $status

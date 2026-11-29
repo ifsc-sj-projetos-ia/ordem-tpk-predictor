@@ -1,0 +1,22 @@
+#!/bin/sh
+# Specification of the commit message format (see CLAUDE.md "Git Conventions").
+msg_file="$1"
+types="feat|fix|refactor|test|docs|chore|build|ci|perf|style|data"
+credit='co-authored-by|generated with|claude|anthropic|copilot|chatgpt|openai'
+subject=$(head -n 1 "$msg_file")
+
+if ! printf '%s' "$subject" | grep -Eq "^($types): [^ ].+"; then
+    echo "commit-msg: subject must be 'type: description'." >&2
+    echo "  types: $(printf '%s' "$types" | tr '|' ' ')" >&2
+    echo "  got:   '$subject'" >&2
+    exit 1
+fi
+
+# The human is the author: no tool or model credit anywhere in the message.
+# The CLAUDE.md filename is a legitimate subject, so it is stripped before matching.
+offending=$(grep -v '^#' "$msg_file" | sed 's/CLAUDE\.md//g' | grep -Ein "$credit")
+if [ -n "$offending" ]; then
+    echo "commit-msg: message credits a tool or model; the human is the author." >&2
+    echo "$offending" >&2
+    exit 1
+fi
