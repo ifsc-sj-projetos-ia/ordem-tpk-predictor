@@ -38,11 +38,13 @@ REFERENCE_PROBABILITY_COLUMNS: Mapping[str, str] = {
     "tpk": "p_tpk_mc",
     "any_agent_death": "p_any_death_mc",
 }
-# Four configurations: enough to avoid a bad learning rate or tree size, cheap enough
-# to retrain on a machine during the presentation if needed.
+# Eight configurations: enough to avoid a bad learning rate, tree size or number of
+# rounds (early stopping is off, so max_iter sets capacity), cheap enough to retrain on a
+# machine during the presentation if needed.
 DEFAULT_BOOSTING_GRID: HyperparameterGrid = {
     "learning_rate": [0.05, 0.1],
     "max_leaf_nodes": [15, 31],
+    "max_iter": [100, 300],
 }
 
 

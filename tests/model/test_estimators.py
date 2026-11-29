@@ -68,6 +68,11 @@ def test_constraints_follow_risk_direction() -> None:
     assert (constraints["challenge_to_nex_ratio"], constraints["party_size"]) == (1, -1)
 
 
+def test_boosting_never_stops_early_on_an_ungrouped_holdout() -> None:
+    # "auto" would switch early stopping on above 10,000 rows with a random holdout.
+    assert build_boosting(seed=0).early_stopping is False
+
+
 def ratio_sweep(base: pd.DataFrame) -> pd.DataFrame:
     sweep = pd.concat([base.iloc[[0]]] * 20, ignore_index=True)
     sweep["challenge_to_nex_ratio"] = np.linspace(0.2, 2.0, 20)

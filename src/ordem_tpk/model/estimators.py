@@ -117,11 +117,18 @@ def build_boosting(seed: int) -> HistGradientBoostingClassifier:
     The same directions serve ``any_agent_death``: whatever makes a TPK likelier also
     makes losing one agent likelier.
 
+    Early stopping is off: scikit-learn's ``"auto"`` turns it on above 10,000 rows and
+    then holds out a random, ungrouped slice, so copies of one encounter would sit on
+    both sides of it. Capacity comes from the grid (``max_iter`` among it) instead.
+
     >>> build_boosting(seed=0).monotonic_cst[:2]
     [-1, -1]
     """
     return HistGradientBoostingClassifier(
-        max_iter=200, monotonic_cst=monotonic_constraints(), random_state=seed
+        max_iter=200,
+        early_stopping=False,
+        monotonic_cst=monotonic_constraints(),
+        random_state=seed,
     )
 
 
