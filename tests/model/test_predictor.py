@@ -1,3 +1,4 @@
+import math
 from pathlib import Path
 
 import pytest
@@ -42,6 +43,13 @@ def test_missing_and_extra_keys_are_named(small_predictor: TpkPredictor) -> None
     del features["nex_min"]
     features["rounds"] = 3.0
     with pytest.raises(ValueError, match=r"missing \['nex_min'\] and unexpected \['rounds'\]"):
+        small_predictor.predict(features)
+
+
+@pytest.mark.parametrize("value", [math.nan, math.inf, -math.inf])
+def test_non_finite_values_are_named(small_predictor: TpkPredictor, value: float) -> None:
+    features = features_of(0) | {"party_hit_points_min": value}
+    with pytest.raises(ValueError, match=rf"'party_hit_points_min': -?{value!r}.*not finite"):
         small_predictor.predict(features)
 
 

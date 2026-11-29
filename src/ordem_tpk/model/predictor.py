@@ -3,6 +3,7 @@
 Holds the calibrated main model of each label plus the TPK booster that SHAP explains.
 """
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,7 +32,7 @@ class Prediction:
 
 
 def encounter_frame(features: Mapping[str, float]) -> pd.DataFrame:
-    """One-row frame in contract order, rejecting missing or unknown feature keys.
+    """One-row frame in contract order, rejecting missing or unknown keys and NaN or inf.
 
     >>> encounter_frame({"party_size": 4})  # doctest: +SKIP
     ValueError: features missing [...]
@@ -43,7 +44,11 @@ def encounter_frame(features: Mapping[str, float]) -> pd.DataFrame:
             f"features missing {missing} and unexpected {extra}; "
             f"expected exactly the keys {list(FEATURE_COLUMNS)}"
         )
-    return pd.DataFrame([{column: float(features[column]) for column in FEATURE_COLUMNS}])
+    values = {column: float(features[column]) for column in FEATURE_COLUMNS}
+    non_finite = {column: value for column, value in values.items() if not math.isfinite(value)}
+    if non_finite:
+        raise ValueError(f"features {non_finite} are not finite; expected a finite number each")
+    return pd.DataFrame([values])
 
 
 class TpkPredictor:
