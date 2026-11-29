@@ -66,3 +66,23 @@ commit em que é usado pela primeira vez.
 | Balístico, corte, impacto, perfuração | `ballistic`, `slashing`, `impact`, `piercing` |
 | Fogo, frio, eletricidade, químico, mental | `fire`, `cold`, `electricity`, `chemical`, `mental` |
 | Sangue, Morte, Conhecimento, Energia, Medo | `blood`, `death`, `knowledge`, `energy`, `fear` |
+
+## Fora do simulador
+
+Mecânicas que o simulador não modela; a demo as lista no aviso fixo (RF01.e).
+
+| Termo no livro | Nome no código | Significado |
+|---|---|---|
+| Ritual | `ritual` | Efeito paranormal conjurado com PE; nem agentes nem ameaças os usam na simulação |
+| Poder de classe, trilha | `class_power` | Habilidades que a classe e a trilha ganham com o NEX |
+| Posicionamento, cobertura, fuga | `positioning` | Onde cada ser está na cena; a simulação não tem mapa |
+| Reação defensiva (esquiva, bloqueio) | `defensive_reaction` | Reação que reduz um ataque recebido |
+| Habilidade especial (de criatura) | `special_ability` | Poder da ficha da criatura além dos ataques |
+
+## Demo
+
+| Termo na tela | Nome no código | Significado |
+|---|---|---|
+| Tranquilo, tenso, perigoso, mortal | `calm`, `tense`, `dangerous`, `deadly` | Veredito por P(TPK): < 5%, 5–15%, 15–35%, > 35% (RF01.b) |
+| Fora do que o modelo viu no treino | `outside_training` | Encontro fora da região que o sorteador do dataset cobre (RF02.f) |
+| Resposta principal | `monte_carlo_leads` | Qual número a tela destaca: o modelo, ou a simulação quando o modelo não serve |
