@@ -1,0 +1,684 @@
+# Ready-made parties (RF03), built by the project: never the publisher's ready-made characters.
+# Same format as an adventure sheet file (RF02), so the GM can start from one and edit it.
+# Every sheet is legal by configs/rules.yaml and the rank item limits in configs/encounters.yaml
+# (tests/sheets/test_preset_files.py checks it). Compositions: balanced (a combatant, two
+# specialists and an occultist), combatants only, and fragile (three occultists and a
+# specialist); each at NEX 5, 10, 20 and 35. At NEX 20 the attack attribute takes the +1
+# increase (rulebook p. 26); at NEX 35 the attack skill is veteran (first grade raise, p. 26).
+parties:
+- id: balanced_nex5
+  label: Equilibrada, NEX 5%
+  agents:
+  - name: Helena
+    class: combatant
+    nex: 5
+    attributes:
+      agility: 2
+      strength: 3
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: trained
+      fortitude: trained
+    weapon: katana
+    protection: light
+  - name: Caio
+    class: specialist
+    nex: 5
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 2
+      presence: 1
+      vigor: 2
+    grades:
+      ranged: trained
+      initiative: trained
+    weapon: hunting_rifle
+    protection: light
+  - name: Rui
+    class: specialist
+    nex: 5
+    attributes:
+      agility: 2
+      strength: 3
+      intellect: 2
+      presence: 1
+      vigor: 1
+    grades:
+      melee: trained
+      initiative: trained
+    weapon: machete
+    protection: light
+  - name: Lívia
+    class: occultist
+    nex: 5
+    attributes:
+      agility: 2
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+- id: balanced_nex10
+  label: Equilibrada, NEX 10%
+  agents:
+  - name: Helena
+    class: combatant
+    nex: 10
+    attributes:
+      agility: 2
+      strength: 3
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: trained
+      fortitude: trained
+    weapon: katana
+    protection: light
+  - name: Caio
+    class: specialist
+    nex: 10
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 2
+      presence: 1
+      vigor: 2
+    grades:
+      ranged: trained
+      initiative: trained
+    weapon: hunting_rifle
+    protection: light
+  - name: Rui
+    class: specialist
+    nex: 10
+    attributes:
+      agility: 2
+      strength: 3
+      intellect: 2
+      presence: 1
+      vigor: 1
+    grades:
+      melee: trained
+      initiative: trained
+    weapon: machete
+    protection: light
+  - name: Lívia
+    class: occultist
+    nex: 10
+    attributes:
+      agility: 2
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+- id: balanced_nex20
+  label: Equilibrada, NEX 20%
+  agents:
+  - name: Helena
+    class: combatant
+    nex: 20
+    attributes:
+      agility: 2
+      strength: 4
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: trained
+      fortitude: trained
+    weapon: chainsaw
+    protection: light
+  - name: Caio
+    class: specialist
+    nex: 20
+    attributes:
+      agility: 4
+      strength: 1
+      intellect: 2
+      presence: 1
+      vigor: 2
+    grades:
+      ranged: trained
+      initiative: trained
+    weapon: hunting_rifle
+    protection: light
+  - name: Rui
+    class: specialist
+    nex: 20
+    attributes:
+      agility: 2
+      strength: 4
+      intellect: 2
+      presence: 1
+      vigor: 1
+    grades:
+      melee: trained
+      initiative: trained
+    weapon: machete
+    protection: light
+  - name: Lívia
+    class: occultist
+    nex: 20
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+- id: balanced_nex35
+  label: Equilibrada, NEX 35%
+  agents:
+  - name: Helena
+    class: combatant
+    nex: 35
+    attributes:
+      agility: 2
+      strength: 4
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: veteran
+      fortitude: trained
+    weapon: chainsaw
+    protection: light
+  - name: Caio
+    class: specialist
+    nex: 35
+    attributes:
+      agility: 4
+      strength: 1
+      intellect: 2
+      presence: 1
+      vigor: 2
+    grades:
+      ranged: veteran
+      initiative: trained
+    weapon: hunting_rifle
+    protection: light
+  - name: Rui
+    class: specialist
+    nex: 35
+    attributes:
+      agility: 2
+      strength: 4
+      intellect: 2
+      presence: 1
+      vigor: 1
+    grades:
+      melee: veteran
+      initiative: trained
+    weapon: machete
+    protection: light
+  - name: Lívia
+    class: occultist
+    nex: 35
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: veteran
+    weapon: pistol
+- id: combatants_nex5
+  label: Só combatentes, NEX 5%
+  agents:
+  - name: Bruno
+    class: combatant
+    nex: 5
+    attributes:
+      agility: 2
+      strength: 3
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: trained
+      fortitude: trained
+    weapon: katana
+    protection: light
+  - name: Tati
+    class: combatant
+    nex: 5
+    attributes:
+      agility: 2
+      strength: 3
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: trained
+      fortitude: trained
+    weapon: katana
+    protection: light
+  - name: Diego
+    class: combatant
+    nex: 5
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 1
+      presence: 1
+      vigor: 3
+    grades:
+      ranged: trained
+      fortitude: trained
+    weapon: shotgun
+    protection: light
+  - name: Marta
+    class: combatant
+    nex: 5
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 1
+      presence: 1
+      vigor: 3
+    grades:
+      ranged: trained
+      fortitude: trained
+    weapon: shotgun
+    protection: light
+- id: combatants_nex10
+  label: Só combatentes, NEX 10%
+  agents:
+  - name: Bruno
+    class: combatant
+    nex: 10
+    attributes:
+      agility: 2
+      strength: 3
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: trained
+      fortitude: trained
+    weapon: katana
+    protection: light
+  - name: Tati
+    class: combatant
+    nex: 10
+    attributes:
+      agility: 2
+      strength: 3
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: trained
+      fortitude: trained
+    weapon: katana
+    protection: light
+  - name: Diego
+    class: combatant
+    nex: 10
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 1
+      presence: 1
+      vigor: 3
+    grades:
+      ranged: trained
+      fortitude: trained
+    weapon: shotgun
+    protection: light
+  - name: Marta
+    class: combatant
+    nex: 10
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 1
+      presence: 1
+      vigor: 3
+    grades:
+      ranged: trained
+      fortitude: trained
+    weapon: shotgun
+    protection: light
+- id: combatants_nex20
+  label: Só combatentes, NEX 20%
+  agents:
+  - name: Bruno
+    class: combatant
+    nex: 20
+    attributes:
+      agility: 2
+      strength: 4
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: trained
+      fortitude: trained
+    weapon: chainsaw
+    protection: light
+  - name: Tati
+    class: combatant
+    nex: 20
+    attributes:
+      agility: 2
+      strength: 4
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: trained
+      fortitude: trained
+    weapon: chainsaw
+    protection: light
+  - name: Diego
+    class: combatant
+    nex: 20
+    attributes:
+      agility: 4
+      strength: 1
+      intellect: 1
+      presence: 1
+      vigor: 3
+    grades:
+      ranged: trained
+      fortitude: trained
+    weapon: assault_rifle
+    protection: light
+  - name: Marta
+    class: combatant
+    nex: 20
+    attributes:
+      agility: 4
+      strength: 1
+      intellect: 1
+      presence: 1
+      vigor: 3
+    grades:
+      ranged: trained
+      fortitude: trained
+    weapon: assault_rifle
+    protection: light
+- id: combatants_nex35
+  label: Só combatentes, NEX 35%
+  agents:
+  - name: Bruno
+    class: combatant
+    nex: 35
+    attributes:
+      agility: 2
+      strength: 4
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: veteran
+      fortitude: trained
+    weapon: chainsaw
+    protection: light
+  - name: Tati
+    class: combatant
+    nex: 35
+    attributes:
+      agility: 2
+      strength: 4
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: veteran
+      fortitude: trained
+    weapon: chainsaw
+    protection: light
+  - name: Diego
+    class: combatant
+    nex: 35
+    attributes:
+      agility: 4
+      strength: 1
+      intellect: 1
+      presence: 1
+      vigor: 3
+    grades:
+      ranged: veteran
+      fortitude: trained
+    weapon: sniper_rifle
+    protection: light
+  - name: Marta
+    class: combatant
+    nex: 35
+    attributes:
+      agility: 4
+      strength: 1
+      intellect: 1
+      presence: 1
+      vigor: 3
+    grades:
+      ranged: veteran
+      fortitude: trained
+    weapon: sniper_rifle
+    protection: light
+- id: fragile_nex5
+  label: Frágil (três ocultistas), NEX 5%
+  agents:
+  - name: Íris
+    class: occultist
+    nex: 5
+    attributes:
+      agility: 2
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+  - name: Otto
+    class: occultist
+    nex: 5
+    attributes:
+      agility: 2
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+  - name: Nara
+    class: occultist
+    nex: 5
+    attributes:
+      agility: 2
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+  - name: Pedro
+    class: specialist
+    nex: 5
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 2
+      presence: 1
+      vigor: 2
+    grades:
+      ranged: trained
+      initiative: trained
+    weapon: hunting_rifle
+    protection: light
+- id: fragile_nex10
+  label: Frágil (três ocultistas), NEX 10%
+  agents:
+  - name: Íris
+    class: occultist
+    nex: 10
+    attributes:
+      agility: 2
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+  - name: Otto
+    class: occultist
+    nex: 10
+    attributes:
+      agility: 2
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+  - name: Nara
+    class: occultist
+    nex: 10
+    attributes:
+      agility: 2
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+  - name: Pedro
+    class: specialist
+    nex: 10
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 2
+      presence: 1
+      vigor: 2
+    grades:
+      ranged: trained
+      initiative: trained
+    weapon: hunting_rifle
+    protection: light
+- id: fragile_nex20
+  label: Frágil (três ocultistas), NEX 20%
+  agents:
+  - name: Íris
+    class: occultist
+    nex: 20
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+  - name: Otto
+    class: occultist
+    nex: 20
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+  - name: Nara
+    class: occultist
+    nex: 20
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+  - name: Pedro
+    class: specialist
+    nex: 20
+    attributes:
+      agility: 4
+      strength: 1
+      intellect: 2
+      presence: 1
+      vigor: 2
+    grades:
+      ranged: trained
+      initiative: trained
+    weapon: hunting_rifle
+    protection: light
+- id: fragile_nex35
+  label: Frágil (três ocultistas), NEX 35%
+  agents:
+  - name: Íris
+    class: occultist
+    nex: 35
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: veteran
+    weapon: pistol
+  - name: Otto
+    class: occultist
+    nex: 35
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: veteran
+    weapon: pistol
+  - name: Nara
+    class: occultist
+    nex: 35
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      ranged: veteran
+    weapon: pistol
+  - name: Pedro
+    class: specialist
+    nex: 35
+    attributes:
+      agility: 4
+      strength: 1
+      intellect: 2
+      presence: 1
+      vigor: 2
+    grades:
+      ranged: veteran
+      initiative: trained
+    weapon: hunting_rifle
+    protection: light

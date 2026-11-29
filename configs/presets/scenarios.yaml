@@ -1,0 +1,32 @@
+# Ready-made threat scenarios (RF03). Every scenario sums VD 60, so the rulebook p. 177 rule
+# rates each one the same against the same party; the matrix shows where the simulation
+# disagrees (RF03.b). Against four agents the ratio is 3.0 at NEX 5, 1.5 at NEX 10, 0.75 at
+# NEX 20 and about 0.43 at NEX 35.
+# "generic" uses only generic_vd_* threats (configs/generic_threats.yaml, publishable);
+# "real" uses only real threat ids, whose stat blocks stay in the local catalog (docs/adr/0001).
+# No excluded threat (configs/encounters.yaml) appears here.
+scenarios:
+- id: weak_horde
+  label: Horda fraca
+  description: Seis ameaças de VD 10 que atacam juntas; muitos ataques fracos.
+  threats:
+    generic: {generic_vd_10: 6}
+    real: {guard_dog: 3, bandit: 3}
+- id: single_boss
+  label: Chefe único
+  description: Uma única ameaça de VD 60; poucos ataques, mas fortes.
+  threats:
+    generic: {generic_vd_60: 1}
+    real: {blood_lady: 1}
+- id: armed_humans
+  label: Humanos armados
+  description: Três ameaças de VD 20; no catálogo real, capangas e um policial.
+  threats:
+    generic: {generic_vd_20: 3}
+    real: {thug: 2, police_officer: 1}
+- id: mixed
+  label: Misto
+  description: Uma ameaça de VD 40 com duas de VD 10 de apoio.
+  threats:
+    generic: {generic_vd_40: 1, generic_vd_10: 2}
+    real: {flesh_aberration: 1, bandit: 2}

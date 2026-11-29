@@ -5,9 +5,33 @@ from typing import Any
 
 import yaml
 
+from ordem_tpk.sheets.presets import (
+    PartyPreset,
+    ScenarioPreset,
+    parse_party_presets,
+    parse_scenario_presets,
+)
 from ordem_tpk.sheets.training_region import parse_training_region
 
+PARTY_PRESETS = Path("configs/presets/parties.yaml")
+SCENARIO_PRESETS = Path("configs/presets/scenarios.yaml")
 TRAINING_REGION = Path("configs/training_region.yaml")
+
+
+def load_party_presets(repo_root: Path) -> tuple[PartyPreset, ...]:
+    """The ready-made parties under ``repo_root``.
+
+    ``load_party_presets(Path("."))[0].label``
+    """
+    return parse_party_presets(_read_yaml(repo_root / PARTY_PRESETS))
+
+
+def load_scenario_presets(repo_root: Path) -> tuple[ScenarioPreset, ...]:
+    """The ready-made scenarios under ``repo_root``.
+
+    ``load_scenario_presets(Path("."))[0].threats["generic"]``
+    """
+    return parse_scenario_presets(_read_yaml(repo_root / SCENARIO_PRESETS))
 
 
 def load_training_region(repo_root: Path) -> dict[str, tuple[float, float]]:
