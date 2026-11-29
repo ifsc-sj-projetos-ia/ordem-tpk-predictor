@@ -1,6 +1,9 @@
 """A small in-memory catalog for tests and benchmarks, so nothing reads livro/ or configs/."""
 
+from typing import Any
+
 from ordem_tpk.catalog.model import Catalog
+from ordem_tpk.dataset.settings import CharacterRules, SamplingSettings
 from ordem_tpk.rules.agents import ClassRules, ProtectionSpec, WeaponSpec
 from ordem_tpk.rules.being import Attack, CheckBonus
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
@@ -75,3 +78,40 @@ def tiny_catalog() -> Catalog:
         excluded_threats=frozenset({"ghost"}),
         encounter_balance={"easy": 0.5, "balanced": 1.0, "hard": 1.5},
     )
+
+
+CHARACTER_RULES = CharacterRules(
+    attribute_names=("agility", "strength", "intellect", "presence", "vigor"),
+    start_value=1,
+    points_to_distribute=4,
+    may_lower_one_to_zero=True,
+    max_at_creation=3,
+    increase_at_nex=(20, 50, 80, 95),
+    max_value=5,
+    grade_bonuses=(5, 10, 15),
+    grade_raise_at_nex=(35, 70),
+)
+
+
+def tiny_settings(**overrides: Any) -> SamplingSettings:
+    """Sampling settings mirroring configs/encounters.yaml, tunable per test.
+
+    >>> tiny_settings(max_nex=20).max_nex
+    20
+    """
+    fields: dict[str, Any] = {
+        "party_size_weights": {1: 1.0, 2: 2.0, 3: 4.0, 4: 4.0},
+        "max_nex": 50,
+        "nex_offset_probability": 0.2,
+        "challenge_ratio_range": (0.25, 2.25),
+        "max_threats": 12,
+        "lower_attribute_to_zero_probability": 0.25,
+        "weapon_choice_top": 2,
+        "excluded_weapons": frozenset({"unarmed"}),
+        "attack_training_probability": {"combatant": 1.0, "specialist": 0.7, "occultist": 0.4},
+        "protection": "light",
+        "protection_probability": {"combatant": 0.8, "specialist": 0.5},
+        "character_rules": CHARACTER_RULES,
+    }
+    fields.update(overrides)
+    return SamplingSettings(**fields)

@@ -1,0 +1,56 @@
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from ordem_tpk.dataset.settings import parse_character_rules, parse_sampling_settings
+from tests.tiny_catalog import CHARACTER_RULES
+
+CONFIGS = Path(__file__).parents[2] / "configs"
+
+
+def load_config(name: str) -> dict[str, Any]:
+    loaded: dict[str, Any] = yaml.safe_load((CONFIGS / name).read_text())
+    return loaded
+
+
+def sampling_section(**overrides: Any) -> dict[str, Any]:
+    section: dict[str, Any] = load_config("encounters.yaml")["sampling"]
+    return section | overrides
+
+
+def test_repo_configs_parse() -> None:
+    settings = parse_sampling_settings(sampling_section(), load_config("rules.yaml"))
+    assert settings.challenge_ratio_range == (0.25, 2.25)
+    assert settings.party_size_weights[3] == 4.0
+    assert settings.excluded_weapons == frozenset({"unarmed"})
+    assert settings.attack_training_probability["combatant"] == 1.0
+    assert settings.character_rules == CHARACTER_RULES
+
+
+def test_character_rules_follow_rules_yaml() -> None:
+    rules = parse_character_rules(load_config("rules.yaml"))
+    assert rules.grade_bonuses == (5, 10, 15)
+    assert rules.grade_raise_at_nex == (35, 70)
+    assert rules.increase_at_nex == (20, 50, 80, 95)
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"challenge_ratio_range": [1.5, 0.5]}, "0 < low <= high"),
+        ({"challenge_ratio_range": [0, 0.5]}, "0 < low <= high"),
+        ({"party_size_weights": {0: 1}}, "sizes >= 1"),
+        ({"party_size_weights": {2: 0}}, "positive weights"),
+        ({"party_size_weights": {}}, "got {}"),
+        ({"max_nex": 0}, "max_nex must be an int >= 1, got 0"),
+        ({"max_threats": -1}, "max_threats"),
+        ({"weapon_choice_top": 0}, "weapon_choice_top"),
+        ({"nex_offset_probability": 1.5}, r"\[0, 1\], got 1.5"),
+        ({"protection_probability": {"combatant": -0.1}}, "got -0.1"),
+    ],
+)
+def test_invalid_sampling_settings_are_rejected(overrides: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        parse_sampling_settings(sampling_section(**overrides), load_config("rules.yaml"))

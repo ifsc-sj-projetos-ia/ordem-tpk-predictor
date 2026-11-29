@@ -47,6 +47,9 @@ commit em que é usado pela primeira vez.
 | Morrendo | `dying` | Em 0 PV; morre ao iniciar 3 turnos assim na cena |
 | Dano massivo | `massive_damage` | Dano ≥ metade dos PV de uma vez exige Fortitude |
 | Proteção | `protection` | Armadura: soma Defesa |
+| Proteção leve | `light` | Proteção de +5 Defesa, exige proficiência em proteção leve |
+| Proficiência | `proficiency` | Categoria de arma ou proteção que a classe usa sem penalidade |
+| Ataque desarmado | `unarmed` | Golpe sem arma, 1d3 de dano não letal |
 | RD (resistência a dano) | `resistance` | Reduz o dano de um tipo |
 | Arma de disparo/fogo | `firing` | Não soma Força ao dano |
 | Arremesso | `thrown` | Soma Força ao dano |

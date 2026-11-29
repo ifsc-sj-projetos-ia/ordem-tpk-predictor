@@ -13,3 +13,31 @@ excluded_threats:
   cult_leader: challenge value comes from GM-chosen rituals
   bee_swarm: no attacks; automatic damage needs its own rule
   rat_swarm: no attacks; automatic damage needs its own rule
+
+# How the dataset generator draws random encounters (src/ordem_tpk/dataset/sampling.py).
+# Character legality (attribute points, grades) comes from configs/rules.yaml; these are only
+# the sampling choices the rulebook leaves to players and GM.
+sampling:
+  # Relative weight of each party size; 3-4 agents is the usual table.
+  party_size_weights: {1: 1, 2: 2, 3: 4, 4: 4, 5: 2}
+  # Highest party NEX drawn. Class powers and rituals are out of the simulator's scope, so
+  # high-NEX agents are underpowered here; staying low keeps the dataset closer to real play.
+  max_nex: 50
+  # Chance that one agent sits one NEX level above or below the party's NEX.
+  nex_offset_probability: 0.2
+  # Target summed VD / summed NEX, drawn uniformly. Spans easy (0.5) to well past hard (1.5,
+  # rulebook p. 177) so TPKs are frequent enough to learn from.
+  challenge_ratio_range: [0.25, 2.25]
+  # Upper bound on threats per encounter, to keep simulation time bounded.
+  max_threats: 12
+  # Chance an agent lowers one attribute to 0 for an extra point (rulebook p. 14).
+  lower_attribute_to_zero_probability: 0.25
+  # Agents pick uniformly among this many of their best weapons for their attack attribute.
+  weapon_choice_top: 3
+  # Never sampled as the agent's weapon: unarmed damage is non-lethal (rulebook p. 57).
+  excluded_weapons: [unarmed]
+  # Chance of being trained in the attack skill. Combatants always are (rulebook p. 25).
+  attack_training_probability: {combatant: 1.0, specialist: 0.7, occultist: 0.4}
+  # Protection worn by agents proficient in it, and the chance each class wears it.
+  protection: light
+  protection_probability: {combatant: 0.8, specialist: 0.5, occultist: 0.0}
