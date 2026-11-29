@@ -12,7 +12,7 @@ from pathlib import Path
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.demo.encounter_form import assess_encounter
 from ordem_tpk.demo.files import load_demo_context
-from ordem_tpk.demo.presentation import format_probability
+from ordem_tpk.demo.formatting import format_probability
 from ordem_tpk.demo.simulation import estimate_by_simulation
 from ordem_tpk.demo.sources import MODEL_FILE, DemoContext, catalog_source
 from ordem_tpk.presentation.checks import Check, exit_status, report_line, run_checks
@@ -63,7 +63,9 @@ class PresentationChecks:
         script = self.script()
         rules = self.context.settings.character_rules
         for encounter in script.encounters:
-            encounter_spec(self.context.catalog, rules, encounter)
+            encounter_spec(
+                self.context.catalog, rules, encounter, self.context.settings.max_threats
+            )
         kind = catalog_kind(self.context.source.is_real)
         return f"{len(script.encounters)} encontros do roteiro resolvidos (catálogo {kind})"
 
@@ -88,8 +90,9 @@ class PresentationChecks:
 
     def _first_spec(self) -> EncounterSpec:
         encounter = self.script().encounters[0]
+        settings = self.context.settings
         return encounter_spec(
-            self.context.catalog, self.context.settings.character_rules, encounter
+            self.context.catalog, settings.character_rules, encounter, settings.max_threats
         )
 
     def all(self) -> list[tuple[str, Check]]:

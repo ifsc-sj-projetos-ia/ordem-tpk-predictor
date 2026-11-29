@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.demo.encounter_form import EncounterAssessment
+from ordem_tpk.demo.formatting import format_probability
 from ordem_tpk.demo.labels import BALANCE_LABELS, label
-from ordem_tpk.demo.presentation import format_probability
 from ordem_tpk.demo.risk import RiskEstimate
 from ordem_tpk.demo.simulation import MonteCarloEstimate
 from ordem_tpk.presentation.cards import Card, agent_card, threat_cards

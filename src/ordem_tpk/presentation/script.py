@@ -72,14 +72,14 @@ def parse_presentation_script(text: str, kind: str) -> PresentationScript:
 
 
 def encounter_spec(
-    catalog: Catalog, rules: CharacterRules, encounter: ScriptedEncounter
+    catalog: Catalog, rules: CharacterRules, encounter: ScriptedEncounter, max_threats: int
 ) -> EncounterSpec:
     """The simulator's encounter; ValueError when an agent is illegal or a threat unknown.
 
-    ``encounter_spec(context.catalog, context.settings.character_rules, script.encounters[0])``
+    ``encounter_spec(context.catalog, rules, script.encounters[0], settings.max_threats)``
     """
     lineup = threat_lineup(catalog, dict(encounter.threats))
-    return encounter_from_form(catalog, rules, encounter.party, lineup)
+    return encounter_from_form(catalog, rules, encounter.party, lineup, max_threats)
 
 
 def _encounter(entry: object) -> ScriptedEncounter:

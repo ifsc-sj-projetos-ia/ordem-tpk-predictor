@@ -120,7 +120,9 @@ def render_encounter(
     step = steps[index]
     number = step.encounter if step.encounter is not None else 0
     encounter = script.encounters[number]
-    spec = encounter_spec(context.catalog, context.settings.character_rules, encounter)
+    spec = encounter_spec(
+        context.catalog, context.settings.character_rules, encounter, context.settings.max_threats
+    )
     results = encounter_results(context, script, step, spec)
     view = build_view(context.catalog, encounter, spec, context.display_names, results)
     heading = f"Encontro {number + 1} de {len(script.encounters)}: {encounter.title}"

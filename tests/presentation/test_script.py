@@ -33,6 +33,8 @@ encounters:
       threats: {{zombie: 2}}
 """
 
+MAX_THREATS = 12
+
 
 def load_yaml(name: str) -> Any:
     return yaml.safe_load((ROOT / "configs" / name).read_text(encoding="utf-8"))
@@ -58,7 +60,7 @@ def test_parses_settings_and_encounters() -> None:
 
 def test_builds_the_simulator_encounter() -> None:
     encounter = parse_presentation_script(TINY, "generic").encounters[0]
-    spec = encounter_spec(tiny_catalog(), CHARACTER_RULES, encounter)
+    spec = encounter_spec(tiny_catalog(), CHARACTER_RULES, encounter, MAX_THREATS)
     assert spec.threat_ids == ("zombie", "zombie")
     assert [build.name for build in spec.party] == ["agent1"]
 
@@ -97,7 +99,7 @@ def test_illegal_agent_is_rejected_when_building() -> None:
     text = TINY.replace("attack_grade: trained", "attack_grade: expert")
     encounter = parse_presentation_script(text, "generic").encounters[0]
     with pytest.raises(ValueError, match="illegal"):
-        encounter_spec(tiny_catalog(), CHARACTER_RULES, encounter)
+        encounter_spec(tiny_catalog(), CHARACTER_RULES, encounter, MAX_THREATS)
 
 
 def test_shipped_generic_script_resolves_against_generic_catalog() -> None:
@@ -109,7 +111,7 @@ def test_shipped_generic_script_resolves_against_generic_catalog() -> None:
     keys = [encounter.key for encounter in script.encounters]
     assert keys == ["balanced_but_deadly", "clearly_easy", "near_certain_tpk"]
     for encounter in script.encounters:
-        assert encounter_spec(catalog, character_rules, encounter).party
+        assert encounter_spec(catalog, character_rules, encounter, MAX_THREATS).party
 
 
 def test_shipped_real_script_names_only_sampleable_ids() -> None:

@@ -7,7 +7,7 @@ in parallel (demo/messages.py); the two can be unified once both land.
 import math
 from dataclasses import dataclass
 
-from ordem_tpk.demo.presentation import format_probability
+from ordem_tpk.demo.formatting import format_probability
 
 # z for a two-sided 95% interval.
 WILSON_Z_95 = 1.959964
