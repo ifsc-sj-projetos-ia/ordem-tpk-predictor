@@ -1,0 +1,4 @@
+# Streamlit settings for the demo (make demo runs from the repo root, where this is read).
+[browser]
+# The demo runs on machines and offline; send no usage statistics.
+gatherUsageStats = false
