@@ -1,0 +1,76 @@
+"""Combat state of a being (agent or threat): attacks, defenses and wound status."""
+
+from dataclasses import dataclass, field
+from enum import Enum
+
+from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
+
+
+class Side(Enum):
+    PARTY = "party"
+    THREATS = "threats"
+
+
+class Status(Enum):
+    ACTIVE = "active"
+    DYING = "dying"
+    DEAD = "dead"
+
+
+@dataclass(frozen=True)
+class CheckBonus:
+    """A skill check as dice count plus flat bonus, e.g. ``2O+5`` -> ``CheckBonus(2, 5)``."""
+
+    dice: int
+    bonus: int
+
+
+@dataclass(frozen=True)
+class Attack:
+    """One attack option of a standard Agredir action (docs/adr/0002).
+
+    >>> claws = Attack("claws", 2, CheckBonus(2, 5), (DamageComponent(1, 6, 5, "slashing"),))
+    >>> claws.count
+    2
+    """
+
+    name: str
+    count: int
+    check: CheckBonus
+    damage: tuple[DamageComponent, ...]
+    threat_range: int = 20
+    multiplier: int = 2
+
+
+@dataclass
+class Being:
+    """A combatant's stats plus its mutable wound state during one simulated combat.
+
+    >>> zombie = Being("zombie", Side.THREATS, 17, 45, (), CheckBonus(2, 5), CheckBonus(2, 5))
+    >>> (zombie.hit_points, zombie.is_active)
+    (45, True)
+    """
+
+    name: str
+    side: Side
+    defense: int
+    max_hit_points: int
+    attacks: tuple[Attack, ...]
+    initiative: CheckBonus
+    fortitude: CheckBonus
+    defenses: DamageDefenses = field(default_factory=DamageDefenses)
+    hit_points: int = field(init=False)
+    status: Status = field(init=False, default=Status.ACTIVE)
+    dying_turns: int = field(init=False, default=0)
+
+    def __post_init__(self) -> None:
+        if self.max_hit_points <= 0:
+            raise ValueError(
+                f"max_hit_points must be a positive int, got {self.max_hit_points!r} "
+                f"for being {self.name!r}"
+            )
+        self.hit_points = self.max_hit_points
+
+    @property
+    def is_active(self) -> bool:
+        return self.status is Status.ACTIVE
