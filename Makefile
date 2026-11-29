@@ -1,4 +1,4 @@
-.PHONY: verify format hooks rulebook-text data reference demo train demo-check
+.PHONY: verify format hooks rulebook-text data reference demo train demo-check experiments
 
 # Dataset sizes; override on the command line, e.g. `make data N=10000`.
 N ?= 50000
@@ -50,3 +50,9 @@ train:
 # Monte Carlo and the presentation script, in under 60 s; prints OK/FALHA per item.
 demo-check:
 	uv run python scripts/demo_check.py
+
+# Experiment log (docs/requisitos.md RF17): learning curve, ablation and seed stability on
+# the dataset above. Writes reports/experiments/summary.md and summary.json.
+experiments:
+	uv run python scripts/run_experiments.py --data $(TRAIN_DATA) --reference $(REFERENCE_DATA) \
+		--out reports/experiments
