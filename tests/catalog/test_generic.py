@@ -1,5 +1,7 @@
 """Generic threats follow the VD trends of the real ones and round-trip through the schema."""
 
+from dataclasses import replace
+
 import pytest
 
 from ordem_tpk.catalog.generic import (
@@ -75,6 +77,15 @@ def test_trends_follow_linear_traits() -> None:
     assert trends["defense"].at(100) == pytest.approx(22.0)
     assert trends["hit_points"].at(100) == pytest.approx(100.0)
     assert trends["physical_resistance"].at(80) == pytest.approx(2.0)
+
+
+def test_dice_trends_skip_printed_dice_below_one() -> None:
+    # Regression: a printed -2O save used to pull the fortitude dice line down as if it were
+    # a smaller keep-highest pool, while it actually rolls 4d20 keeping the lowest.
+    weak_save = replace(made_up_threat(80), fortitude=CheckBonus(-2, 8))
+    trends = fit_trends([*made_up_catalog(), weak_save])
+    assert trends["fortitude_dice"].at(80) == pytest.approx(2.0)
+    assert trends["fortitude_bonus"].at(80) == pytest.approx(8.0)
 
 
 def test_damage_attack_matches_target() -> None:

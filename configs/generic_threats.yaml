@@ -12,7 +12,7 @@ creatures:
   defense: 15
   saves:
     fortitude:
-      dice: 1
+      dice: 2
       bonus: 2
   hit_points: 14
   resistances:
