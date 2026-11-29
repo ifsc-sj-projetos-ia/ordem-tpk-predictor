@@ -109,6 +109,8 @@ make hooks       # ativa os hooks do git
 | `make train` | Treina os modelos e grava `models/tpk_predictor.joblib`, `reports/metrics.json` e as figuras |
 | `make experiments` | Curva de aprendizado, ablação e estabilidade (`reports/experiments/`); são 14 treinos completos do boosting, uns 20 s cada numa CPU de 12 núcleos livre |
 | `make reproduce-small` | Pipeline inteiro em escala pequena, só com as ameaças genéricas |
+| `make data-generic reference-generic train-generic` | O mesmo pipeline só com as ameaças genéricas: grava `models/tpk_predictor_generic.joblib` e `reports/generic/` |
+| `make serve` | Sobe a API e a interface React construída em <http://127.0.0.1:8000> |
 | `make demo` | Abre a demo para o mestre em <http://localhost:8501> |
 | `make demo-check` | Confere em menos de 60 s que a demo abre nesta máquina |
 
@@ -162,6 +164,43 @@ encontro (ameaças e quantidades) e vê:
 Atributos, arma e proteção são validados pelas regras de criação; os erros aparecem em
 português na tela. Tudo roda em CPU, num único núcleo.
 
+### Um modelo por catálogo
+
+Cada catálogo de ameaças tem o seu modelo: `models/tpk_predictor.joblib` (catálogo real, só
+local) e `models/tpk_predictor_generic.joblib` (catálogo genérico). A demo e a API carregam o
+modelo do catálogo ativo; se só existir o do outro catálogo, tratam o modelo como ausente e
+seguem com o Monte Carlo, com um aviso. O modelo do catálogo real erra muito nas ameaças
+genéricas (num encontro, 16,5% contra 69,6% do Monte Carlo), por isso nunca é usado no lugar
+do outro. Os modelos não são versionados; antes da apresentação, gere os dois:
+
+```sh
+make data reference train                            # catálogo real (precisa de livro/)
+make data-generic reference-generic train-generic    # catálogo genérico, ~1 min em 12 núcleos
+make demo-check                                      # confere o modelo do catálogo ativo
+```
+
+Métricas do modelo genérico (50.000 combates, 300 encontros de referência × 500 simulações):
+
+```text
+label           model                ROC-AUC  PR-AUC   Brier log loss MAE vs MC
+tpk             rulebook               0.827   0.776   0.184    0.556     0.315
+tpk             logistic               0.969   0.969   0.071    0.227     0.047
+tpk             random_forest          0.968   0.968   0.071    0.226     0.046
+tpk             boosting_calibrated    0.970   0.967   0.070    0.223     0.036
+any_agent_death rulebook               0.806   0.838   0.176    0.545     0.292
+any_agent_death logistic               0.964   0.979   0.073    0.235     0.035
+any_agent_death random_forest          0.962   0.977   0.075    0.244     0.038
+any_agent_death boosting_calibrated    0.964   0.978   0.073    0.235     0.030
+```
+
+### API e interface React
+
+`make serve` (ou `uv run python -m ordem_tpk.api`) sobe a API do [contrato](docs/api.md) e a
+interface já construída (`web/dist`) em <http://127.0.0.1:8000>; na máquina da demo basta o uv, sem
+Node. Medido num único núcleo (`taskset -c 0`, WSL2, catálogo genérico, 2026-11-29), pela rede
+local: `/api/encounter/predict` em ~15 ms (mediana; máximo 58 ms) e
+`/api/encounter/simulate` com 1.000 simulações em 0,15 a 0,26 s.
+
 ### Rodar localmente
 
 Não precisa de permissão de administrador: o uv instala no diretório do usuário e baixa o
@@ -174,8 +213,7 @@ uv sync
 make demo        # ou: uv run streamlit run app/streamlit_app.py
 ```
 
-Abra <http://localhost:8501>. Sem `models/tpk_predictor.joblib` (gerado por
-`scripts/train_model.py`), a demo avisa e segue só com a simulação Monte Carlo. A barra
+Abra <http://localhost:8501>. Sem o modelo do catálogo ativo (veja acima), a demo avisa e segue só com a simulação Monte Carlo. A barra
 lateral mostra qual catálogo de ameaças está ativo: `livro/creatures.yaml` se existir na
 máquina, senão `configs/generic_threats.yaml`.
 
