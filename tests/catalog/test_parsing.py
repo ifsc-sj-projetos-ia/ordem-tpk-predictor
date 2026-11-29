@@ -175,6 +175,25 @@ def test_fortitude_falls_back_to_vigor_without_saves() -> None:
     assert parse_threats({"creatures": [entry]})["made_up"].fortitude == CheckBonus(4, 0)
 
 
+def test_printed_minus_two_dice_read_as_attribute_zero() -> None:
+    # Regression: stat blocks print attribute 0 as -2O (rulebook p. 14, p. 257, p. 268); it
+    # used to reach the dice as a negative pool.
+    entry = creature(
+        initiative={"dice": -2, "bonus": 1}, saves={"fortitude": {"dice": -2, "bonus": 0}}
+    )
+    entry["attacks"][0]["test"] = {"dice": -2, "bonus": 4}
+    spec = parse_threats({"creatures": [entry]})["made_up"]
+    assert (spec.initiative, spec.fortitude) == (CheckBonus(0, 1), CheckBonus(0, 0))
+    assert spec.attacks[0].check == CheckBonus(0, 4)
+
+
+@pytest.mark.parametrize("dice", [-1, -3])
+def test_other_negative_dice_are_rejected(dice: int) -> None:
+    entry = creature(initiative={"dice": dice, "bonus": 0})
+    with pytest.raises(ValueError, match=rf"initiative.dice must be an int >= 0.*got {dice}"):
+        parse_threats({"creatures": [entry]})
+
+
 def test_missing_critical_uses_rulebook_default() -> None:
     entry = creature()
     del entry["attacks"][0]["critical"]

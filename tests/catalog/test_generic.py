@@ -79,12 +79,12 @@ def test_trends_follow_linear_traits() -> None:
     assert trends["physical_resistance"].at(80) == pytest.approx(2.0)
 
 
-def test_dice_trends_skip_printed_dice_below_one() -> None:
-    # Regression: a printed -2O save used to pull the fortitude dice line down as if it were
-    # a smaller keep-highest pool, while it actually rolls 4d20 keeping the lowest.
-    weak_save = replace(made_up_threat(80), fortitude=CheckBonus(-2, 8))
+def test_dice_trends_keep_attribute_zero_saves() -> None:
+    # Regression: saves printed -2O (attribute 0, rulebook p. 14) used to be left out of the
+    # dice fit; parsed as 0 they pull the line down like any other weak save.
+    weak_save = replace(made_up_threat(80), fortitude=CheckBonus(0, 8))
     trends = fit_trends([*made_up_catalog(), weak_save])
-    assert trends["fortitude_dice"].at(80) == pytest.approx(2.0)
+    assert trends["fortitude_dice"].at(80) == pytest.approx(1.6, abs=0.01)
     assert trends["fortitude_bonus"].at(80) == pytest.approx(8.0)
 
 

@@ -25,29 +25,29 @@ class RollResult:
 def dice_pool(attribute: int, dice_modifier: int = 0) -> DicePool:
     """Resolve how many d20 a test rolls.
 
-    One die per attribute point, keep the highest (rulebook p. 9). A penalty that would leave
-    fewer than 1 die rolls that many dice as a bonus instead and keeps the lowest (p. 11).
-    Attribute 0 rolls 2d20 and keeps the lowest (p. 14), which equals 1 die with a -1 die
-    penalty under the p. 11 rule.
+    One die per attribute point, keep the highest (rulebook p. 9). Attribute 0 rolls 2d20 and
+    keeps the lowest (p. 14), which equals 1 die with a -1 die penalty. A penalty that would
+    leave fewer than 1 die rolls that many dice as a bonus instead and keeps the lowest (p. 11).
 
-    Stat blocks also print negative dice, such as a "-2O" save (p. 257, p. 268). The rulebook
-    gives no explicit rule for them, so this extends p. 14 the same way: any attribute below
-    1 is 1 die with a ``1 - attribute`` die penalty. One formula covers every case: with
-    ``n = attribute + dice_modifier``, roll ``n`` and keep the highest when ``n >= 1``,
-    otherwise roll ``2 - n`` and keep the lowest. So -1O rolls 3d20 and -2O rolls 4d20, both
-    keeping the lowest; each step down stays strictly worse than the one above.
+    Attributes go from 0 up (p. 14); the "-2O" printed in stat blocks is how the book writes
+    an attribute of 0 and is normalised when the catalog is parsed (catalog.parsing), so a
+    negative attribute here is a bug and raises.
 
     >>> dice_pool(3)
     DicePool(count=3, keep_highest=True)
     >>> dice_pool(0)
     DicePool(count=2, keep_highest=False)
-    >>> dice_pool(-2)
-    DicePool(count=4, keep_highest=False)
     """
-    count = attribute + dice_modifier
-    if count >= 1:
-        return DicePool(count=count, keep_highest=True)
-    return DicePool(count=2 - count, keep_highest=False)
+    if attribute < 0:
+        raise ValueError(
+            f"attribute must be an int >= 0 (rulebook p. 14), got {attribute!r}; printed -2O "
+            "dice mean attribute 0 and are normalised by catalog.parsing.parse_check"
+        )
+    base = max(attribute, 1)
+    modifier = dice_modifier - (1 if attribute == 0 else 0)
+    if base + modifier >= 1:
+        return DicePool(count=base + modifier, keep_highest=True)
+    return DicePool(count=base - modifier, keep_highest=False)
 
 
 def roll_test(rng: Random, attribute: int, bonus: int, dice_modifier: int = 0) -> RollResult:

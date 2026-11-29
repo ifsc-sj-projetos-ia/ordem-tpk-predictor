@@ -79,23 +79,17 @@ def _physical_resistance(spec: ThreatSpec) -> float:
     return sum(resistances.get(kind, 0) for kind in PHYSICAL_DAMAGE_TYPES) / 4
 
 
-def _positive_dice(check: CheckBonus) -> float | None:
-    # A printed dice count below 1 (e.g. -2O) rolls several dice keeping the lowest
-    # (rules.dice.dice_pool), not a smaller keep-highest pool, so it does not sit on the same
-    # line as positive counts. It is left out of the fit; generic threats always roll >= 1 die.
-    return check.dice if check.dice >= 1 else None
-
-
-# Each stat block trait the generic threats reproduce, read from one real threat. ``None``
-# means the threat has no value on that trait's scale and is left out of its fit.
-THREAT_TRAITS: Mapping[str, Callable[[ThreatSpec], float | None]] = {
+# Each stat block trait the generic threats reproduce, read from one real threat. Test dice
+# are attribute values (rulebook p. 9, p. 14); a printed -2O is parsed as attribute 0, the
+# step just below 1 on the same scale, so it stays in the fit.
+THREAT_TRAITS: Mapping[str, Callable[[ThreatSpec], float]] = {
     "defense": lambda spec: spec.defense,
     "hit_points": lambda spec: spec.hit_points,
-    "initiative_dice": lambda spec: _positive_dice(spec.initiative),
+    "initiative_dice": lambda spec: spec.initiative.dice,
     "initiative_bonus": lambda spec: spec.initiative.bonus,
-    "fortitude_dice": lambda spec: _positive_dice(spec.fortitude),
+    "fortitude_dice": lambda spec: spec.fortitude.dice,
     "fortitude_bonus": lambda spec: spec.fortitude.bonus,
-    "attack_dice": lambda spec: _positive_dice(strongest_attack(spec).check),
+    "attack_dice": lambda spec: strongest_attack(spec).check.dice,
     "attack_bonus": lambda spec: strongest_attack(spec).check.bonus,
     "attack_count": lambda spec: strongest_attack(spec).count,
     "damage_per_action": lambda spec: _reference_damage(strongest_attack(spec)),
@@ -104,7 +98,7 @@ THREAT_TRAITS: Mapping[str, Callable[[ThreatSpec], float | None]] = {
 
 
 def fit_trends(threats: Iterable[ThreatSpec]) -> dict[str, Trend]:
-    """One VD trend per trait in ``THREAT_TRAITS``, skipping threats without a value for it.
+    """One VD trend per trait in ``THREAT_TRAITS``.
 
     ``fit_trends(catalog.sampleable_threats.values())["defense"].at(40)``
     """
@@ -113,10 +107,9 @@ def fit_trends(threats: Iterable[ThreatSpec]) -> dict[str, Trend]:
 
 
 def _trait_points(
-    specs: Sequence[ThreatSpec], read: Callable[[ThreatSpec], float | None]
+    specs: Sequence[ThreatSpec], read: Callable[[ThreatSpec], float]
 ) -> list[tuple[float, float]]:
-    values = ((spec.challenge_value, read(spec)) for spec in specs)
-    return [(vd, value) for vd, value in values if value is not None]
+    return [(spec.challenge_value, read(spec)) for spec in specs]
 
 
 def fit_damage_attack(check: CheckBonus, count: int, target_damage: float) -> Attack:

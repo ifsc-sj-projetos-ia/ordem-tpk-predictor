@@ -27,6 +27,12 @@ PROTECTION_PROFICIENCY = {
     "shield": "heavy_protection",
 }
 
+# Stat blocks print an attribute of 0 as "-2O" (2d20 keep the lowest, rulebook p. 14): every
+# printed -2O sits beside a 0 in the same block's attribute line, e.g. Fortitude/Vontade -2O
+# with VIG 0 / PRE 0 (p. 268), Vontade -2O with PRE 0 (p. 257), a swarm's Fortitude -2O with
+# VIG 0. So -2 dice parse as attribute 0; any other negative count is rejected.
+PRINTED_ZERO_ATTRIBUTE_DICE = -2
+
 # No threat range listed = 20; no multiplier listed = x2 (rulebook p. 82).
 DEFAULT_CRITICAL = {"threat_range": 20, "multiplier": 2}
 
@@ -201,15 +207,27 @@ def _threat_int(fields: Mapping[str, Any], key: str, where: str) -> int:
 
 
 def parse_check(value: object, where: str) -> CheckBonus:
-    """A ``{dice, bonus}`` test as a CheckBonus.
+    """A ``{dice, bonus}`` test as a CheckBonus, with printed -2O read as attribute 0.
 
-    ``parse_check({"dice": 2, "bonus": 5}, "initiative") == CheckBonus(2, 5)``
+    ``parse_check({"dice": -2, "bonus": 0}, "will") == CheckBonus(0, 0)``
     """
     fields = require_mapping(value, where)
     return CheckBonus(
-        require_int(require_key(fields, "dice", where), f"{where}.dice"),
+        _parse_test_dice(require_key(fields, "dice", where), f"{where}.dice"),
         require_int(require_key(fields, "bonus", where), f"{where}.bonus"),
     )
+
+
+def _parse_test_dice(value: object, where: str) -> int:
+    dice = require_int(value, where)
+    if dice == PRINTED_ZERO_ATTRIBUTE_DICE:
+        return 0
+    if dice < 0:
+        raise ValueError(
+            f"{where} must be an int >= 0 or the printed {PRINTED_ZERO_ATTRIBUTE_DICE} "
+            f"(attribute 0, rulebook p. 14), got {dice!r}"
+        )
+    return dice
 
 
 def _parse_fortitude(fields: Mapping[str, Any], where: str) -> CheckBonus:

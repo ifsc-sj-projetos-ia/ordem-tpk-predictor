@@ -16,10 +16,6 @@ from tests.fakes import ScriptedRandom
         (1, -2, DicePool(3, keep_highest=False)),  # p. 11: below 1 die flips to lowest
         (2, -1, DicePool(1, keep_highest=True)),
         (0, -1, DicePool(3, keep_highest=False)),
-        (-1, 0, DicePool(3, keep_highest=False)),  # printed -1O: 1 die with a -2 die penalty
-        (-2, 0, DicePool(4, keep_highest=False)),  # printed -2O: 1 die with a -3 die penalty
-        (-2, 1, DicePool(3, keep_highest=False)),
-        (-2, 4, DicePool(2, keep_highest=True)),
     ],
 )
 def test_dice_pool_follows_rulebook(attribute: int, modifier: int, expected: DicePool) -> None:
@@ -37,10 +33,12 @@ def test_roll_test_with_zero_attribute_keeps_lowest_face() -> None:
     assert roll.kept_face == 4
 
 
-def test_roll_test_with_negative_printed_dice_keeps_lowest_of_four() -> None:
-    # Regression: -2O used to roll a single die kept high, better than attribute 0.
-    roll = roll_test(ScriptedRandom([18, 15, 3, 12]), attribute=-2, bonus=0)
-    assert roll.kept_face == 3
+@pytest.mark.parametrize("attribute", [-1, -2])
+def test_dice_pool_rejects_negative_attribute(attribute: int) -> None:
+    # Regression: printed -2O was read as 4d20 keep lowest; it is attribute 0 (p. 14) and the
+    # catalog parser normalises it, so a negative attribute reaching the dice is a bug.
+    with pytest.raises(ValueError, match=rf"attribute must be an int >= 0.*got {attribute}"):
+        dice_pool(attribute)
 
 
 def test_roll_dice_sum_adds_every_die() -> None:
