@@ -1,0 +1,62 @@
+"""The closing evidence: the trained model against the rulebook rule, from reports/metrics.json.
+
+Reads the parsed JSON document that scripts/train_model.py writes. Row names describe what
+each number means for the GM; the metric's usual name stays in parentheses for readers who know it.
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from ordem_tpk.presentation.wording import decimal_text
+
+RULEBOOK_KEY = "rulebook"
+MAIN_MODEL_KEY = "boosting_calibrated"
+COLUMN_TITLES = ("Medida (rótulo TPK)", "Regra do livro (p. 177)", "Modelo treinado")
+NOT_AVAILABLE = "—"
+
+
+@dataclass(frozen=True)
+class Scoreboard:
+    """Rows of the closing table and the sentence saying what it was measured on."""
+
+    columns: tuple[str, ...]
+    rows: tuple[tuple[str, str, str], ...]
+    caption: str
+
+
+def build_scoreboard(metrics: Mapping[str, Any]) -> Scoreboard:
+    """The rulebook-versus-model table of the TPK label; KeyError if the report lacks it.
+
+    ``build_scoreboard(json.loads(Path("reports/metrics.json").read_text())).rows[0]``
+    """
+    label_report = metrics["labels"]["tpk"]
+    tests = label_report["test_metrics"]
+    errors = label_report.get("reference_error", {})
+    rulebook, model = tests[RULEBOOK_KEY], tests[MAIN_MODEL_KEY]
+    rows = (
+        (
+            "Separa encontros perigosos de seguros (AUC; 1 é perfeito)",
+            decimal_text(rulebook["roc_auc"]),
+            decimal_text(model["roc_auc"]),
+        ),
+        (
+            "Erro das probabilidades (Brier; 0 é perfeito)",
+            decimal_text(rulebook["brier"], 3),
+            decimal_text(model["brier"], 3),
+        ),
+        (
+            "Erro médio contra o simulador (em pontos percentuais)",
+            _points(errors.get(RULEBOOK_KEY)),
+            _points(errors.get(MAIN_MODEL_KEY)),
+        ),
+    )
+    count = f"{int(metrics['test_encounters']):,}".replace(",", ".")
+    caption = f"Medido em {count} combates simulados que o modelo não viu no treino."
+    return Scoreboard(COLUMN_TITLES, rows, caption)
+
+
+def _points(error: float | None) -> str:
+    if error is None:
+        return NOT_AVAILABLE
+    return f"{decimal_text(error * 100, 1)} p.p."
