@@ -1,0 +1,92 @@
+import pytest
+
+from ordem_tpk.rules.attack import (
+    best_attack,
+    critical_probability,
+    expected_damage,
+    hit_probability,
+    resolve_attack,
+)
+from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side, Status
+from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
+from tests.fakes import ScriptedRandom
+
+ZOMBIE_CLAWS = Attack("claws", 2, CheckBonus(2, 5), (DamageComponent(1, 6, 5, "slashing"),))
+BITE = Attack("bite", 1, CheckBonus(2, 5), (DamageComponent(2, 10, 5, "piercing"),))
+
+
+def make_target(defense: int = 17, max_hit_points: int = 100, side: Side = Side.THREATS) -> Being:
+    return Being("target", side, defense, max_hit_points, (), CheckBonus(1, 0), CheckBonus(5, 20))
+
+
+@pytest.mark.parametrize(
+    ("check", "defense", "expected"),
+    [
+        (CheckBonus(1, 5), 17, 0.45),  # needs 12+ on 1d20
+        (CheckBonus(2, 5), 17, 1 - (11 / 20) ** 2),  # needs 12+ on best of 2d20
+        (CheckBonus(0, 0), 11, (10 / 20) ** 2),  # attribute 0: worst of 2d20
+        (CheckBonus(1, 20), 10, 1.0),  # any face hits
+        (CheckBonus(1, 0), 25, 0.0),  # no face hits
+    ],
+)
+def test_hit_probability_matches_hand_calculation(
+    check: CheckBonus, defense: int, expected: float
+) -> None:
+    assert hit_probability(check, defense) == pytest.approx(expected)
+
+
+def test_critical_needs_threat_range_face() -> None:
+    sword = Attack("sword", 1, CheckBonus(1, 0), (), threat_range=19)
+    assert critical_probability(sword, 10) == pytest.approx(0.10)
+
+
+def test_critical_also_needs_to_hit() -> None:
+    # Threat range 18, but only a 20 reaches Defense 25 with +5.
+    pistol = Attack("pistol", 1, CheckBonus(1, 5), (), threat_range=18)
+    assert critical_probability(pistol, 25) == pytest.approx(0.05)
+
+
+def test_expected_damage_counts_hits_criticals_and_attacks() -> None:
+    # Per claw vs Defense 17: hit 0.6975 * 8.5 avg + crit 0.0975 * 3.5 extra die. Two claws.
+    p_hit = 1 - (11 / 20) ** 2
+    p_crit = 1 - (19 / 20) ** 2
+    expected = 2 * (p_hit * 8.5 + p_crit * 3.5)
+    assert expected_damage(ZOMBIE_CLAWS, 17, DamageDefenses()) == pytest.approx(expected)
+
+
+def test_expected_damage_respects_resistance() -> None:
+    resisted = expected_damage(ZOMBIE_CLAWS, 17, DamageDefenses(resistances={"slashing": 20}))
+    plain = expected_damage(ZOMBIE_CLAWS, 17, DamageDefenses())
+    assert resisted < plain
+
+
+def test_best_attack_picks_highest_expected_damage() -> None:
+    attacker = Being(
+        "caiman", Side.THREATS, 15, 50, (ZOMBIE_CLAWS, BITE), CheckBonus(1, 0), CheckBonus(1, 0)
+    )
+    assert best_attack(attacker, make_target(defense=25)) is BITE
+
+
+def test_best_attack_rejects_being_without_attacks() -> None:
+    with pytest.raises(ValueError, match="no attack options"):
+        best_attack(make_target(), make_target())
+
+
+def test_resolve_attack_hits_misses_and_crits() -> None:
+    # Claw 1: faces 14,3 -> 19 hits, damage die 4 -> 9. Claw 2: faces 20,1 -> crit, dice 2,6 -> 13.
+    target = make_target()
+    resolve_attack(ScriptedRandom([14, 3, 4, 20, 1, 2, 6]), ZOMBIE_CLAWS, target)
+    assert target.hit_points == 100 - 9 - 13
+
+
+def test_resolve_attack_skips_damage_on_miss() -> None:
+    target = make_target()
+    resolve_attack(ScriptedRandom([5, 6, 2, 11]), ZOMBIE_CLAWS, target)
+    assert target.hit_points == 100
+
+
+def test_resolve_attack_stops_once_target_is_down() -> None:
+    target = make_target(max_hit_points=5)
+    script = ScriptedRandom([15, 15, 6])
+    resolve_attack(script, ZOMBIE_CLAWS, target)
+    assert (target.status, script.remaining) == (Status.DEAD, 0)

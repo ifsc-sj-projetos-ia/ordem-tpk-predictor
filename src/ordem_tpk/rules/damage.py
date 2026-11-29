@@ -54,8 +54,17 @@ def damage_taken(amount: int, damage_type: str, defenses: DamageDefenses) -> int
     >>> damage_taken(8, "slashing", DamageDefenses(resistances={"slashing": 5}))
     3
     """
+    return int(average_damage_taken(amount, damage_type, defenses))
+
+
+def average_damage_taken(amount: float, damage_type: str, defenses: DamageDefenses) -> float:
+    """Same rule as ``damage_taken`` for a fractional amount, such as an average roll.
+
+    >>> average_damage_taken(8.5, "slashing", DamageDefenses(resistances={"slashing": 5}))
+    3.5
+    """
     if damage_type in defenses.immunities:
-        return 0
+        return 0.0
     if damage_type in defenses.vulnerabilities:
         amount *= 2
-    return max(amount - defenses.resistances.get(damage_type, 0), 0)
+    return max(amount - defenses.resistances.get(damage_type, 0), 0.0)
