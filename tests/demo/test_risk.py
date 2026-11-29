@@ -3,7 +3,12 @@ from pathlib import Path
 
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
 from ordem_tpk.demo.labels import FEATURE_LABELS
-from ordem_tpk.demo.risk import RiskPredictor, describe_factor, load_predictor
+from ordem_tpk.demo.risk import (
+    RiskPredictor,
+    describe_factor,
+    load_predictor,
+    predict_or_notice,
+)
 from ordem_tpk.model.predictor import Prediction
 
 
@@ -12,6 +17,13 @@ class FakePredictor:
 
     def predict(self, features: Mapping[str, float]) -> Prediction:
         return Prediction(0.25, 0.5, [("challenge_to_nex_ratio", 1.2)])
+
+
+class BrokenPredictor:
+    """Loads fine but fails at predict time, like a model built by other library versions."""
+
+    def predict(self, features: Mapping[str, float]) -> Prediction:
+        raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
 
 
 def load_fake(path: Path) -> RiskPredictor:
@@ -54,3 +66,19 @@ def test_load_failure_degrades_to_notice(tmp_path: Path) -> None:
 def test_factor_sentences_state_direction() -> None:
     assert describe_factor("party_size", -0.4) == "Tamanho do grupo reduz o risco de TPK (-0.40)"
     assert describe_factor("nex_sum", 0.31).startswith("Soma de NEX aumenta")
+
+
+def test_prediction_passes_through() -> None:
+    outcome = predict_or_notice(FakePredictor(), {})
+    assert outcome.notice is None
+    assert outcome.estimate is not None
+    assert outcome.estimate.p_tpk == 0.25
+
+
+def test_prediction_failure_becomes_notice() -> None:
+    # Regression: an exception in predictor.predict used to crash the whole page.
+    outcome = predict_or_notice(BrokenPredictor(), {})
+    assert outcome.estimate is None
+    assert outcome.notice is not None
+    assert "AttributeError" in outcome.notice
+    assert "Monte Carlo" in outcome.notice

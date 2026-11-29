@@ -62,6 +62,31 @@ def load_predictor(path: Path, load: Callable[[Path], RiskPredictor]) -> Predict
         )
 
 
+@dataclass(frozen=True)
+class PredictionOutcome:
+    """The model's estimate, or None with a Portuguese notice saying why it is missing."""
+
+    estimate: RiskEstimate | None
+    notice: str | None
+
+
+def predict_or_notice(predictor: RiskPredictor, features: Mapping[str, float]) -> PredictionOutcome:
+    """Run the model; a runtime failure becomes a notice so Monte Carlo still answers.
+
+    A model that loaded can still fail on one encounter (a library mismatch on another
+    machine, an unexpected feature value); the page must not crash in front of the audience.
+    ``predict_or_notice(predictor, assessment.features).estimate``
+    """
+    try:
+        return PredictionOutcome(predictor.predict(features), None)
+    except Exception as error:  # noqa: BLE001 - any prediction failure degrades to Monte Carlo
+        return PredictionOutcome(
+            None,
+            f"O modelo falhou neste encontro ({type(error).__name__}: {error}). "
+            "A resposta abaixo vem só da simulação Monte Carlo.",
+        )
+
+
 def describe_factor(feature: str, contribution: float) -> str:
     """One SHAP factor as a Portuguese sentence; contributions are booster log-odds.
 

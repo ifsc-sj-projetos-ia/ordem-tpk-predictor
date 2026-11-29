@@ -43,6 +43,7 @@ from ordem_tpk.demo.risk import (
     RiskPredictor,
     describe_factor,
     load_predictor,
+    predict_or_notice,
 )
 from ordem_tpk.demo.simulation import DEFAULT_SIMULATIONS, estimate_by_simulation
 from ordem_tpk.demo.sources import MODEL_FILE, DemoContext, catalog_source
@@ -191,7 +192,12 @@ def show_risk(
     context: DemoContext, spec: EncounterSpec, status: PredictorStatus, seed: int
 ) -> None:
     assessment = assess_encounter(context.catalog, spec)
-    prediction = status.predictor.predict(assessment.features) if status.predictor else None
+    prediction = None
+    if status.predictor is not None:
+        outcome = predict_or_notice(status.predictor, assessment.features)
+        prediction = outcome.estimate
+        if outcome.notice:
+            st.warning(outcome.notice)
     st.header("Risco")
     show_assessment(assessment, prediction)
     show_monte_carlo(context, spec, prediction, seed)
