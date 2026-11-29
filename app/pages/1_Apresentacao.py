@@ -39,7 +39,6 @@ from ordem_tpk.presentation.steps import (
     stages_revealed,
     step_counter,
 )
-from ordem_tpk.presentation.threads import predict_on_one_thread
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT_FILE = REPO_ROOT / "configs/presentation.yaml"
@@ -109,9 +108,7 @@ def encounter_results(
 ) -> EncounterResults:
     assessment = assess_encounter(context.catalog, spec)
     predictor = predictor_status().predictor
-    prediction: RiskEstimate | None = (
-        predict_on_one_thread(predictor, assessment.features) if predictor else None
-    )
+    prediction: RiskEstimate | None = predictor.predict(assessment.features) if predictor else None
     encounter = step.encounter if step.encounter is not None else 0
     simulation = simulated(context, script, encounter, spec) if simulation_due(step.stage) else None
     return EncounterResults(assessment, prediction, simulation)

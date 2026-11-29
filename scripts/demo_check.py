@@ -22,7 +22,6 @@ from ordem_tpk.presentation.script import (
     encounter_spec,
     parse_presentation_script,
 )
-from ordem_tpk.presentation.threads import predict_on_one_thread
 from ordem_tpk.presentation.wording import seconds_text
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -83,7 +82,7 @@ class PresentationChecks:
         predictor = TpkPredictor.load(path)
         features = assess_encounter(self.context.catalog, self._first_spec()).features
         started = time.perf_counter()
-        prediction = predict_on_one_thread(predictor, features)
+        prediction = predictor.predict(features)
         elapsed = seconds_text(time.perf_counter() - started)
         return f"P(TPK) {format_probability(prediction.p_tpk)} no 1º encontro, em {elapsed}"
 

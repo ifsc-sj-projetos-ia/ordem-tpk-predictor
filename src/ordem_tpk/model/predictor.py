@@ -12,6 +12,7 @@ from typing import Self
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
+from threadpoolctl import threadpool_limits  # type: ignore[import-untyped]
 
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
 from ordem_tpk.model.artifact_files import dump_object, load_object
@@ -96,10 +97,16 @@ class TpkPredictor:
         return self._explainer
 
     def probabilities(self, frame: pd.DataFrame) -> dict[str, npt.NDArray[np.float64]]:
-        """Calibrated probabilities per label for each row of ``frame``, clipped to the bounds."""
+        """Calibrated probabilities per label for each row of ``frame``, clipped to the bounds.
+
+        scikit-learn's boosting starts every OpenMP thread even for one row: 13 s per
+        prediction on 12 threads against 0.05 s on one (WSL2, 2026-11-29). The demo predicts
+        a handful of rows at a time, so one thread is always the faster choice.
+        """
         features = feature_matrix(frame)
-        tpk = bounded(positive_probability(self.tpk.calibrated, features))
-        any_death = bounded(positive_probability(self.any_death.calibrated, features))
+        with threadpool_limits(limits=1, user_api="openmp"):
+            tpk = bounded(positive_probability(self.tpk.calibrated, features))
+            any_death = bounded(positive_probability(self.any_death.calibrated, features))
         # The labels nest (a TPK is also a death), but the two models are fit apart and
         # can cross; the death risk is never below the TPK risk.
         return {"tpk": tpk, "any_agent_death": np.maximum(any_death, tpk)}
@@ -111,8 +118,13 @@ class TpkPredictor:
         return Prediction(
             p_tpk=float(risk["tpk"][0]),
             p_any_death=float(risk["any_agent_death"][0]),
-            top_factors=top_contributions(self.explainer, encounter, self.top_k),
+            top_factors=self._top_factors(encounter),
         )
+
+    def _top_factors(self, encounter: pd.DataFrame) -> list[FeatureContribution]:
+        # SHAP walks the same booster; one OpenMP thread for the same reason as above.
+        with threadpool_limits(limits=1, user_api="openmp"):
+            return top_contributions(self.explainer, encounter, self.top_k)
 
     def save(self, path: Path) -> None:
         """Write the predictor to a joblib file."""
