@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.dataset.generate import build_encounter
 from ordem_tpk.dataset.sampling import EncounterSpec
+from ordem_tpk.dataset.settings import CharacterRules
+from ordem_tpk.demo.party_form import AgentChoice, build_from_choice, choice_problems
 from ordem_tpk.model.features import encounter_features
-from ordem_tpk.rules.agents import AgentBuild
 
 
 @dataclass(frozen=True)
@@ -88,17 +89,50 @@ def threat_lineup(catalog: Catalog, counts: Mapping[str, int]) -> tuple[str, ...
     return tuple(threat_id for threat_id, count in counts.items() for _ in range(count))
 
 
-def encounter_problems(party: Sequence[AgentBuild], threat_ids: Sequence[str]) -> list[str]:
-    """Why the encounter cannot be assessed yet, in Portuguese; empty when it can.
+def form_problems(
+    catalog: Catalog,
+    rules: CharacterRules,
+    choices: Sequence[AgentChoice],
+    threat_ids: Sequence[str],
+) -> list[str]:
+    """Why the whole form cannot be assessed yet, in Portuguese; empty when it can.
 
-    ``encounter_problems([], ("zombie",)) == ["Adicione pelo menos um agente."]``
+    Agent problems are prefixed with the agent's number, as the form shows them.
+    ``form_problems(catalog, rules, [], ("zombie",)) == ["Adicione pelo menos um agente."]``
     """
-    problems = []
-    if not party:
+    problems = [
+        f"Agente {number}: {problem}"
+        for number, choice in enumerate(choices, start=1)
+        for problem in choice_problems(catalog, rules, choice)
+    ]
+    if not choices:
         problems.append("Adicione pelo menos um agente.")
     if not threat_ids:
         problems.append("Adicione pelo menos uma ameaça.")
     return problems
+
+
+def encounter_from_form(
+    catalog: Catalog,
+    rules: CharacterRules,
+    choices: Sequence[AgentChoice],
+    threat_ids: Sequence[str],
+) -> EncounterSpec:
+    """The EncounterSpec of a valid form; ValueError listing ``form_problems`` otherwise.
+
+    Agents are named agent1, agent2... like sampled encounters.
+    ``encounter_from_form(catalog, rules, [choice], ("zombie",)).threat_ids == ("zombie",)``
+    """
+    problems = form_problems(catalog, rules, choices, threat_ids)
+    if problems:
+        raise ValueError(
+            f"demo form is incomplete or illegal; expected no problems, got {problems}"
+        )
+    party = tuple(
+        build_from_choice(catalog, rules, choice, f"agent{number}")
+        for number, choice in enumerate(choices, start=1)
+    )
+    return EncounterSpec(party, tuple(threat_ids))
 
 
 def classify_balance(balance: Mapping[str, float], ratio: float) -> str:

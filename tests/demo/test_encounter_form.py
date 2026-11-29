@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from ordem_tpk.dataset.sampling import EncounterSpec
@@ -6,7 +8,8 @@ from ordem_tpk.demo.encounter_form import (
     ThreatOption,
     assess_encounter,
     classify_balance,
-    encounter_problems,
+    encounter_from_form,
+    form_problems,
     threat_display_names,
     threat_lineup,
     threat_options,
@@ -54,11 +57,28 @@ def test_lineup_rejects_negative_count() -> None:
 
 
 def test_problems_name_each_missing_side() -> None:
-    assert encounter_problems([], ()) == [
+    assert form_problems(CATALOG, CHARACTER_RULES, [], ()) == [
         "Adicione pelo menos um agente.",
         "Adicione pelo menos uma ameaça.",
     ]
-    assert encounter_problems([AGENT], ("zombie",)) == []
+    assert form_problems(CATALOG, CHARACTER_RULES, [CHOICE], ("zombie",)) == []
+
+
+def test_agent_problems_carry_agent_number() -> None:
+    illegal = replace(CHOICE, nex=5)
+    (problem,) = form_problems(CATALOG, CHARACTER_RULES, [CHOICE, illegal], ("zombie",))
+    assert problem.startswith("Agente 2: Os atributos somam 10")
+
+
+def test_encounter_from_valid_form() -> None:
+    spec = encounter_from_form(CATALOG, CHARACTER_RULES, [CHOICE, CHOICE], ("zombie",))
+    assert spec.party == (AGENT, replace(AGENT, name="agent2"))
+    assert spec.threat_ids == ("zombie",)
+
+
+def test_encounter_from_invalid_form_raises() -> None:
+    with pytest.raises(ValueError, match="demo form is incomplete or illegal"):
+        encounter_from_form(CATALOG, CHARACTER_RULES, [CHOICE], ())
 
 
 @pytest.mark.parametrize(
