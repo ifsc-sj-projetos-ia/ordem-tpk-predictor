@@ -26,9 +26,9 @@ def test_risk_directions_are_signs() -> None:
         assert set(directions.values()) <= {-1, 0, 1}
 
 
-def test_death_directions_free_party_size_and_class_counts_only() -> None:
+def test_death_directions_leave_party_size_and_class_counts_free() -> None:
     differing = {f for f in FEATURE_COLUMNS if ANY_DEATH_RISK_DIRECTION[f] != TPK_RISK_DIRECTION[f]}
-    assert differing == {"party_size"}
+    assert differing <= {"party_size"}
     free = ("party_size", "n_combatant", "n_specialist", "n_occultist")
     assert all(ANY_DEATH_RISK_DIRECTION[feature] == 0 for feature in free)
 

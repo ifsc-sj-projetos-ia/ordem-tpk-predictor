@@ -39,11 +39,15 @@ REFERENCE_METADATA_COLUMNS: tuple[str, ...] = ("encounter_id", "seed", "simulati
 
 # Direction each feature pushes TPK risk, for monotonic constraints: +1 raises it, -1 lowers
 # it, 0 leaves the direction to the model.
+# Party size and NEX are left free: their effect only shows "all else fixed", and once the
+# HP, damage and ratio features are held fixed the simulated data gives them a positive
+# sign (the simulator lacks class powers, so higher NEX does not buy what it buys at a real
+# table). Forcing -1 would impose the wrong sign.
 TPK_RISK_DIRECTION: dict[str, int] = {
-    "party_size": -1,
-    "nex_mean": -1,
-    "nex_min": -1,
-    "nex_sum": -1,
+    "party_size": 0,
+    "nex_mean": 0,
+    "nex_min": 0,
+    "nex_sum": 0,
     "n_combatant": 0,
     "n_specialist": 0,
     "n_occultist": 0,

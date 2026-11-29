@@ -69,7 +69,9 @@ def test_feature_matrix_names_missing_columns() -> None:
 
 def test_constraints_follow_risk_direction() -> None:
     constraints = dict(zip(FEATURE_COLUMNS, monotonic_constraints(TPK_RISK_DIRECTION), strict=True))
-    assert (constraints["challenge_to_nex_ratio"], constraints["party_size"]) == (1, -1)
+    assert constraints["challenge_to_nex_ratio"] == 1
+    assert constraints["party_hit_points_total"] == -1
+    assert constraints["party_size"] == 0  # left free: the data flips its sign
 
 
 def test_death_boosting_leaves_party_size_free() -> None:
