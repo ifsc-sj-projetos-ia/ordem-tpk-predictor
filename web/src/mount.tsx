@@ -9,8 +9,8 @@ import "./shared/app.css";
  * (loaded after this bundle) looks for `.hero[data-enter]` once, at that moment.
  */
 export function mount(app: ReactNode): void {
-  const container = document.getElementById("root");
-  if (!container) throw new Error('mount: no #root element; expected <div id="root"> in the page');
+  const container = document.getElementById("top");
+  if (!container) throw new Error('mount: no #top element; expected <main id="top"> in the page');
   const root = createRoot(container);
   flushSync(() => root.render(app));
 }

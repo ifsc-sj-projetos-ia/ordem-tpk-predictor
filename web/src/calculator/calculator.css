@@ -25,12 +25,15 @@
 }
 .calc__party {
   grid-column: 1 / span 4;
+  grid-row: 2;
 }
 .calc__threats {
   grid-column: 5 / span 4;
+  grid-row: 2;
 }
 .calc__result {
   grid-column: 9 / span 4;
+  grid-row: 2;
 }
 
 @media (min-width: 640px) and (max-width: 1199px) {
@@ -75,15 +78,24 @@
   margin: 0 calc(-1 * var(--s-1));
   padding: var(--s-1);
 }
-.agent.card {
+/* An agent row lifts 2px under the pointer, like the kit's linked cards (motion.md). */
+.agent {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0;
-  padding: 0;
   border: 1px solid var(--hairline);
   border-radius: var(--r-sm);
   background: var(--bg);
+  transition:
+    transform var(--m-out, 120ms) var(--ease),
+    border-color var(--m-out, 120ms) var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .agent:hover {
+    transform: translateY(-2px);
+    border-color: var(--line-strong);
+    transition-duration: 180ms;
+  }
 }
 .agent[data-invalid] {
   border-color: color-mix(in oklab, var(--danger-text) 70%, transparent);
@@ -137,7 +149,8 @@
 .agent__attrs {
   grid-area: attrs;
   display: flex;
-  gap: var(--s-3);
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
   font-size: var(--t-small);
 }
 .attr__k {
@@ -259,7 +272,6 @@
   min-width: 0;
   height: 100%;
   border: 0;
-  outline: 0;
   background: transparent;
   color: var(--ink);
   font: 400 16px/1 var(--font-text);
@@ -402,6 +414,12 @@
 }
 .confirm__btn {
   width: 100%;
+  height: auto;
+  min-height: var(--btn-h);
+  padding-block: var(--s-2);
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
 }
 .confirm__btn:disabled {
   opacity: 0.5;
@@ -620,13 +638,39 @@
 }
 
 @media (max-width: 639px) {
+  .calc .block {
+    padding: var(--s-4);
+  }
+  .threat {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "dot name name"
+      ". vd stepper";
+    row-gap: var(--s-2);
+  }
+  .threat > .dot {
+    grid-area: dot;
+  }
+  .threat__name {
+    grid-area: name;
+  }
+  .threat__vd {
+    grid-area: vd;
+    justify-self: start;
+  }
+  .threat > .stepper {
+    grid-area: stepper;
+  }
   .agent__remove {
     width: 44px;
     height: 44px;
     margin: 0;
   }
   .result__pct {
-    font-size: 88px;
+    font-size: 72px;
+  }
+  .result__verdict {
+    font-size: 22px;
   }
   .threats,
   .agents {

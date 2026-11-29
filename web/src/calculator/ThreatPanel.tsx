@@ -35,9 +35,9 @@ export function ThreatPanel({ catalog, threats, problems, onCount }: ThreatPanel
   return (
     <section className="calc__threats block" aria-labelledby="threats-h">
       <div className="block__head">
-        <h2 id="threats-h" className="micro">
+        <p id="threats-h" className="micro">
           Ameaças
-        </h2>
+        </p>
         <span className="block__count num">
           {total}/{max}
         </span>

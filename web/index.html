@@ -39,14 +39,16 @@
     <link rel="stylesheet" href="/assets/motion/motion.css" />
     <script>
       try {
-        if (localStorage.getItem("ordem-tpk-theme") === "light")
+        // ?tema=claro forces the light theme (screenshots, a bright room); else the stored choice
+        if (/[?&]tema=claro/.test(location.search) || localStorage.getItem("ordem-tpk-theme") === "light")
           document.documentElement.dataset.theme = "light";
       } catch (e) {}
     </script>
     <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
   </head>
   <body>
-    <div id="root"></div>
+    <header class="nav"></header>
+    <main id="top"></main>
     <script type="module" src="/src/main.tsx"></script>
     <script type="module" src="/assets/system.js"></script>
     <script type="module" src="/assets/motion/motion.js"></script>

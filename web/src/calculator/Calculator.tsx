@@ -15,22 +15,20 @@ export function CalculatorPage() {
   return (
     <>
       <TopBar screen="calculator" mocked={backend.status === "ready" && backend.api.mocked} />
-      <main id="top">
-        <section className="hero calc" data-enter aria-labelledby="calc-title">
-          <div className="wrap">
-            <div className="hero-text calc__grid">
-              <h1 id="calc-title" className="calc__title">
-                Risco de TPK para mestres de Ordem Paranormal
-              </h1>
-              {backend.status === "ready" ? (
-                <Calculator api={backend.api} catalog={backend.catalog} />
-              ) : (
-                <BackendStatus backend={backend} />
-              )}
-            </div>
+      <section className="hero calc" data-enter aria-labelledby="calc-title">
+        <div className="wrap">
+          <div className="hero-text calc__grid">
+            <h1 id="calc-title" className="calc__title">
+              Risco de TPK para mestres de Ordem Paranormal
+            </h1>
+            {backend.status === "ready" ? (
+              <Calculator api={backend.api} catalog={backend.catalog} />
+            ) : (
+              <BackendStatus backend={backend} />
+            )}
           </div>
-        </section>
-      </main>
+        </div>
+      </section>
     </>
   );
 }
@@ -98,6 +96,13 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
 
   return (
     <>
+      {/* The result comes first in the reading order: it is the answer, and a phone shows it on
+          top; the grid places it in the right column from 640px. */}
+      <ResultPanel
+        prediction={prediction}
+        simulation={simulation.state}
+        onSimulate={simulation.run}
+      />
       <PartyPanel
         catalog={catalog}
         party={encounter.party}
@@ -112,11 +117,6 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
         threats={encounter.threats}
         problems={problems}
         onCount={(id, count) => dispatch({ type: "set_threat_count", id, count })}
-      />
-      <ResultPanel
-        prediction={prediction}
-        simulation={simulation.state}
-        onSimulate={simulation.run}
       />
       {editingAgent && editing !== null && (
         <AgentDrawer

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Mark } from "./Mark";
 import { applyTheme, rememberTheme, safeLocalStorage, type Theme } from "./theme";
 
@@ -14,33 +15,45 @@ const LINKS: Array<{ screen: Screen; href: string; label: string }> = [
   { screen: "presentation", href: "/apresentacao/", label: "Apresentação" },
 ];
 
-export function TopBar({ screen, mocked }: TopBarProps) {
+/**
+ * The bar fills the page's static `header.nav` (a portal), so the page is exactly header.nav and
+ * main with no wrapper div around them; without that header it renders its own.
+ */
+export function TopBar(props: TopBarProps) {
+  const header = document.querySelector("body > header.nav");
+  if (header) return createPortal(<TopBarContent {...props} />, header);
   return (
     <header className="nav">
-      <div className="wrap topbar">
-        <a className="skip-link" href="#top">
-          Pular para o conteúdo
-        </a>
-        <a className="nav__logo" href="/" aria-label="Ordem · TPK, calculadora">
-          <Mark className="topbar__mark" />
-          <span>Ordem · TPK</span>
-        </a>
-        <nav className="topbar__links" aria-label="Telas">
-          {LINKS.map((link) => (
-            <a
-              key={link.screen}
-              className="nav__link"
-              href={link.href}
-              aria-current={link.screen === screen ? "page" : undefined}
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
-        {mocked && <span className="topbar__badge">dados de exemplo</span>}
-        <ThemeToggle />
-      </div>
+      <TopBarContent {...props} />
     </header>
+  );
+}
+
+function TopBarContent({ screen, mocked }: TopBarProps) {
+  return (
+    <div className="wrap topbar">
+      <a className="skip-link" href="#top">
+        Pular para o conteúdo
+      </a>
+      <a className="nav__logo" href="/" aria-label="Ordem · TPK, calculadora">
+        <Mark className="topbar__mark" />
+        <span>Ordem · TPK</span>
+      </a>
+      <nav className="topbar__links" aria-label="Telas">
+        {LINKS.map((link) => (
+          <a
+            key={link.screen}
+            className="nav__link"
+            href={link.href}
+            aria-current={link.screen === screen ? "page" : undefined}
+          >
+            {link.label}
+          </a>
+        ))}
+      </nav>
+      {mocked && <span className="topbar__badge">dados de exemplo</span>}
+      <ThemeToggle />
+    </div>
   );
 }
 

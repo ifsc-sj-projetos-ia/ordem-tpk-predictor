@@ -39,9 +39,9 @@ export function ResultPanel({ prediction, simulation, onSimulate }: ResultPanelP
       data-verdict={verdict?.id}
     >
       <div className="block__head">
-        <h2 id="result-h" className="micro">
+        <p id="result-h" className="micro">
           Risco de TPK
-        </h2>
+        </p>
         <span className="micro">Todos caídos ao mesmo tempo</span>
       </div>
       <div className="result__main" data-verdict={verdict?.id} aria-live="polite">

@@ -22,9 +22,9 @@ export function PartyPanel(props: PartyPanelProps) {
   return (
     <section className="calc__party block" aria-labelledby="party-h">
       <div className="block__head">
-        <h2 id="party-h" className="micro">
+        <p id="party-h" className="micro">
           Grupo
-        </h2>
+        </p>
         <span className="block__count num">
           {party.length}/{maxParty}
         </span>
@@ -101,7 +101,7 @@ function AgentCard({ agent, catalog, messages, onEdit, onRemove }: AgentCardProp
   const cls = catalog.classes.find((c) => c.id === agent.class);
   const weapon = catalog.weapons.find((w) => w.id === agent.weapon);
   return (
-    <li className="agent card" data-invalid={messages.length > 0 || undefined}>
+    <li className="agent" data-invalid={messages.length > 0 || undefined}>
       <button type="button" className="agent__open" onClick={onEdit}>
         <span className="agent__letter" aria-hidden="true">
           {CLASS_LETTER[agent.class]}

@@ -173,9 +173,17 @@ body {
   .topbar .nav__logo span {
     display: none;
   }
+  .topbar__links {
+    gap: 0;
+  }
   .topbar__links .nav__link {
-    padding: 0 var(--s-2);
-    font-size: 14px;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+  .topbar__links .nav__link::before,
+  .topbar__links .nav__link[aria-current="page"]::after {
+    left: 6px;
+    right: 6px;
   }
   .topbar__badge {
     display: none;
