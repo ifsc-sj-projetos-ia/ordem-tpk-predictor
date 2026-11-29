@@ -6,7 +6,6 @@ feature outside them is "fora do que o modelo viu no treino" (RF02.f): the model
 interpolates between simulated combats, so there the Monte Carlo becomes the main answer.
 """
 
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -34,48 +33,6 @@ class OutOfRange:
     value: float
     low: float
     high: float
-
-
-def quantile(values: Sequence[float], fraction: float) -> float:
-    """The ``fraction`` quantile with linear interpolation (numpy's and pandas' default).
-
-    >>> quantile([1.0, 2.0, 3.0, 4.0], 0.5)
-    2.5
-    """
-    if not values or not 0 <= fraction <= 1:
-        raise ValueError(
-            f"quantile needs values and a fraction in [0, 1]; got {len(values)} values "
-            f"and fraction {fraction!r}"
-        )
-    ordered = sorted(values)
-    position = fraction * (len(ordered) - 1)
-    below = math.floor(position)
-    above = min(below + 1, len(ordered) - 1)
-    return ordered[below] + (ordered[above] - ordered[below]) * (position - below)
-
-
-def training_region(
-    columns: Mapping[str, Sequence[float]], quantiles: tuple[float, float] = DEFAULT_QUANTILES
-) -> dict[str, tuple[float, float]]:
-    """``feature -> (low, high)`` percentile bounds of each training column.
-
-    ``training_region({"threat_count": counts})["threat_count"] == (1.0, 7.0)``
-    """
-    low, high = quantiles
-    return {
-        name: (quantile(values, low), quantile(values, high)) for name, values in columns.items()
-    }
-
-
-def training_maxima(columns: Mapping[str, Sequence[float]]) -> dict[str, float]:
-    """``feature -> largest value`` of each training column, untrimmed.
-
-    The percentile bounds trim the tails; a hard limit such as "the most threats any training
-    encounter had" needs the real maximum.
-    >>> training_maxima({"threat_count": [1.0, 10.0, 3.0]})
-    {'threat_count': 10.0}
-    """
-    return {name: max(values) for name, values in columns.items()}
 
 
 def region_document(
@@ -136,6 +93,29 @@ def _bound_pair(name: object, entry: object) -> tuple[float, float]:
     if low > high:
         raise ValueError(f"bounds of {name!r} must have low <= high, got {entry!r}")
     return low, high
+
+
+# The sampler draws one shared NEX and moves each agent at most one level off it
+# (dataset/sampling.py, sample_party_nex): no training party spans more than two levels.
+MAX_NEX_SPREAD_LEVELS = 2
+
+
+def nex_spread_reasons(nex_levels: Sequence[int], party_nex: Sequence[int]) -> list[str]:
+    """Why a party mixes NEX levels the training set never mixed, in Portuguese.
+
+    Every per-feature bound can pass while the party itself was never sampled, e.g. NEX
+    [5, 50]: the mean and minimum are each inside their bounds.
+    >>> nex_spread_reasons([5, 10, 15, 20], [5, 20])[0][:33]
+    'NEX de 5% a 20% no mesmo grupo: n'
+    """
+    levels = [nex_levels.index(nex) for nex in party_nex if nex in nex_levels]
+    if not levels or max(levels) - min(levels) <= MAX_NEX_SPREAD_LEVELS:
+        return []
+    low, high = nex_levels[min(levels)], nex_levels[max(levels)]
+    return [
+        f"NEX de {low}% a {high}% no mesmo grupo: no treino, os agentes de um grupo ficaram "
+        f"a no máximo {MAX_NEX_SPREAD_LEVELS} níveis de NEX um do outro."
+    ]
 
 
 def outside_training(features: Mapping[str, float], region: TrainingRegion) -> list[OutOfRange]:

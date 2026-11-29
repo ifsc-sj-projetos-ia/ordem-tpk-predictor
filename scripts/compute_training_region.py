@@ -13,12 +13,7 @@ from pathlib import Path
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
 from ordem_tpk.model.artifact_files import read_parquet
 from ordem_tpk.sheets.files import write_training_region
-from ordem_tpk.sheets.training_region import (
-    DEFAULT_QUANTILES,
-    region_document,
-    training_maxima,
-    training_region,
-)
+from ordem_tpk.sheets.training_region import DEFAULT_QUANTILES, region_document
 
 HEADER = (
     "# Training region of the TPK model: per-feature percentile bounds over the simulated\n"
@@ -45,9 +40,12 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> None:
     arguments = parse_arguments(argv)
     combats = read_parquet(arguments.data)
-    columns = {name: combats[name].astype(float).tolist() for name in FEATURE_COLUMNS}
-    region = training_region(columns, DEFAULT_QUANTILES)
-    maxima = training_maxima(columns)
+    features = combats[list(FEATURE_COLUMNS)].astype(float)
+    low, high = DEFAULT_QUANTILES
+    bounds = features.quantile([low, high])
+    lows, highs = bounds.iloc[0].tolist(), bounds.iloc[1].tolist()
+    region = dict(zip(FEATURE_COLUMNS, zip(lows, highs, strict=True), strict=True))
+    maxima = dict(zip(FEATURE_COLUMNS, features.max().tolist(), strict=True))
     document = region_document(region, DEFAULT_QUANTILES, arguments.data.name, maxima)
     write_training_region(arguments.out, document, HEADER)
     print(f"{len(region)} feature bounds over {len(combats)} combats -> {arguments.out}")

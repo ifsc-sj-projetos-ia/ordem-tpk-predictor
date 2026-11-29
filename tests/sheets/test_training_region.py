@@ -3,36 +3,15 @@ import pytest
 from ordem_tpk.sheets.training_region import (
     OUT_OF_TRAINING_HEADLINE,
     OutOfRange,
+    nex_spread_reasons,
     out_of_training_lines,
     outside_training,
     parse_training_maxima,
     parse_training_region,
-    quantile,
     region_document,
-    training_maxima,
-    training_region,
 )
 
 REGION = {"threat_count": (1.0, 7.0), "party_defense_mean": (11.0, 19.0)}
-
-
-@pytest.mark.parametrize(
-    ("fraction", "expected"), [(0.0, 1.0), (0.5, 2.5), (1.0, 4.0), (1 / 3, 2.0)]
-)
-def test_quantile_interpolates_like_numpy(fraction: float, expected: float) -> None:
-    assert quantile([4.0, 1.0, 3.0, 2.0], fraction) == pytest.approx(expected)
-
-
-@pytest.mark.parametrize(("values", "fraction"), [([], 0.5), ([1.0], 1.5)])
-def test_quantile_rejects_bad_input(values: list[float], fraction: float) -> None:
-    with pytest.raises(ValueError, match="fraction in"):
-        quantile(values, fraction)
-
-
-def test_region_trims_the_tails() -> None:
-    counts = [float(value) for value in range(1, 202)]  # 1..201
-    region = training_region({"threat_count": counts}, (0.005, 0.995))
-    assert region["threat_count"] == pytest.approx((2.0, 200.0))
 
 
 def test_document_round_trips() -> None:
@@ -44,8 +23,7 @@ def test_document_round_trips() -> None:
 
 
 def test_maxima_round_trip_untrimmed() -> None:
-    maxima = training_maxima({"threat_count": [1.0, 10.0, 3.0]})
-    document = region_document(REGION, (0.005, 0.995), "encounters.parquet", maxima)
+    document = region_document(REGION, (0.005, 0.995), "encounters.parquet", {"threat_count": 10.0})
     assert parse_training_maxima(document) == {"threat_count": 10.0}
 
 
@@ -97,3 +75,14 @@ def test_headline_uses_the_required_term_and_never_ood() -> None:
     assert "Monte Carlo" in OUT_OF_TRAINING_HEADLINE
     assert "OOD" not in OUT_OF_TRAINING_HEADLINE
     assert "distribution" not in OUT_OF_TRAINING_HEADLINE
+
+
+@pytest.mark.parametrize(
+    ("party_nex", "outside"), [([10, 15, 20], False), ([5, 50], True), ([], False)]
+)
+def test_party_mixing_nex_beyond_one_level_off_is_outside(
+    party_nex: list[int], outside: bool
+) -> None:
+    # Regression: NEX [5, 50] passed every per-feature bound but was never sampled.
+    reasons = nex_spread_reasons((5, 10, 15, 20, 25, 30, 35, 40, 45, 50), party_nex)
+    assert bool(reasons) is outside
