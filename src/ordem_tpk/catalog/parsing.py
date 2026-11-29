@@ -108,7 +108,8 @@ def parse_weapon(name: str, entry: object) -> WeaponSpec | None:
     """
     where = f"weapons.{name}"
     fields = require_mapping(entry, where)
-    if require_key(fields, "category", where) is None:
+    category = require_key(fields, "category", where)
+    if category is None:
         return None
     dice, sides = require_int_pair(require_key(fields, "damage", where), f"{where}.damage")
     threat_range, multiplier = require_int_pair(
@@ -124,6 +125,7 @@ def parse_weapon(name: str, entry: object) -> WeaponSpec | None:
         kind=require_str(require_key(fields, "kind", where), f"{where}.kind"),
         damage_type=require_str(require_key(fields, "type", where), f"{where}.type"),
         proficiency="tactical_weapons" if tactical else "simple_weapons",
+        category=require_int(category, f"{where}.category"),
     )
 
 

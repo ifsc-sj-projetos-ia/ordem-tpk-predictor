@@ -49,6 +49,7 @@ commit em que é usado pela primeira vez.
 | Proteção | `protection` | Armadura: soma Defesa |
 | Proteção leve | `light` | Proteção de +5 Defesa, exige proficiência em proteção leve |
 | Proficiência | `proficiency` | Categoria de arma ou proteção que a classe usa sem penalidade |
+| Categoria (de item) | `category` | 0 a IV: quão raro e poderoso é um item; a patente limita quantos de cada |
 | Ataque desarmado | `unarmed` | Golpe sem arma, 1d3 de dano não letal |
 | RD (resistência a dano) | `resistance` | Reduz o dano de um tipo |
 | Arma de disparo/fogo | `firing` | Não soma Força ao dano |

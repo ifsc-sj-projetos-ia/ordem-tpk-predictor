@@ -105,7 +105,7 @@ def _attack_attribute(rng: Random, attributes: dict[str, int]) -> str:
 def weapon_strength(weapon: WeaponSpec) -> float:
     """Average dice damage per hit, counting the critical chance on a single d20.
 
-    >>> weapon_strength(WeaponSpec("sword", 1, 8, 19, 2, "melee", "slashing", "tactical"))
+    >>> weapon_strength(WeaponSpec("sword", 1, 8, 19, 2, "melee", "slashing", "tactical", 1))
     4.95
     """
     critical_chance = (21 - weapon.threat_range) / 20

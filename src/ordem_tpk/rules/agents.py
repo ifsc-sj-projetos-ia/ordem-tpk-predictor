@@ -31,6 +31,8 @@ class WeaponSpec:
     kind: str
     damage_type: str
     proficiency: str
+    # Item category 0-IV (rulebook p. 52): a rank takes only so many of each per mission.
+    category: int
 
 
 @dataclass(frozen=True)

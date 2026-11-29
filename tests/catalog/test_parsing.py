@@ -115,6 +115,18 @@ def test_weapons_get_proficiency_from_tactical_flag() -> None:
     assert (blade.kind, blade.damage_type) == ("melee", "slashing")
 
 
+def test_weapons_carry_their_item_category() -> None:
+    weapons = parse_rules(rules_doc()).weapons
+    assert (weapons["stick"].category, weapons["blade"].category) == (0, 1)
+
+
+def test_non_integer_weapon_category_is_rejected() -> None:
+    doc = rules_doc()
+    doc["weapons"]["blade"]["category"] = "II"
+    with pytest.raises(ValueError, match="weapons.blade.category must be an int"):
+        parse_rules(doc)
+
+
 def test_weapon_without_category_is_skipped() -> None:
     assert "fist" not in parse_rules(rules_doc()).weapons
 
