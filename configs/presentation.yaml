@@ -1,0 +1,80 @@
+# Scripted encounters of the presentation mode (app/pages/1_Apresentacao.py, RF03.a).
+# One list per catalog: "real" runs when livro/creatures.yaml is present (author's machine,
+# threats referenced by id only, docs/adr/0001), "generic" everywhere else (docs/adr/0004).
+#
+# Found empirically: a fixed 4-agent NEX 15% party against every combination of up to 3-4
+# sampleable threats, screened with models/tpk_predictor.joblib, then confirmed with a
+# 1000-combat Monte Carlo. Numbers in the comments are P(TPK) / P(at least one death),
+# trained model vs Monte Carlo (seed below), measured on 2026-11-29. The real list states only
+# the rulebook band, never a creature's VD (docs/adr/0001).
+
+# Live Monte Carlo on the "o simulador confirma" step.
+simulations: 1000
+seed: 2026
+
+# The same party in every encounter, so only the threats change the story.
+party_nex15: &party_nex15
+  - {class: combatant, nex: 15, weapon: sword, protection: light, attack_grade: trained,
+     attributes: {agility: 2, strength: 3, intellect: 1, presence: 1, vigor: 2}}
+  - {class: combatant, nex: 15, weapon: shotgun, protection: light, attack_grade: trained,
+     attributes: {agility: 3, strength: 1, intellect: 1, presence: 2, vigor: 2}}
+  - {class: specialist, nex: 15, weapon: pistol, protection: light, attack_grade: trained,
+     attributes: {agility: 3, strength: 1, intellect: 1, presence: 2, vigor: 2}}
+  - {class: occultist, nex: 15, weapon: spear, protection: null, attack_grade: trained,
+     attributes: {agility: 2, strength: 3, intellect: 1, presence: 1, vigor: 2}}
+
+encounters:
+  real:
+    # Rulebook band "balanced". Model 88.1% / 99.7%; Monte Carlo 85.1% / 99.8%.
+    - key: balanced_but_deadly
+      title: Equilibrado pelo livro
+      story: Quatro agentes de NEX 15% contra um encontro que o livro chama de equilibrado.
+      takeaway: >-
+        Pela regra do livro o combate é justo; nas condições simuladas, na grande maioria das
+        vezes termina com o grupo inteiro caído.
+      party: *party_nex15
+      threats: {anarchic: 1, blood_zombie: 2}
+    # Rulebook band "easy". Model 0.1% / 1.5%; Monte Carlo 0.0% / 0.7%.
+    - key: clearly_easy
+      title: Um combate tranquilo
+      story: O mesmo grupo contra duas ameaças fracas.
+      takeaway: >-
+        Aqui o livro e o simulador concordam: o grupo vence, e quase nunca alguém morre.
+      party: *party_nex15
+      threats: {thug: 2}
+    # Rulebook band "hard". Model 99.3% / 99.9%; Monte Carlo 98.4% / 99.9%.
+    - key: near_certain_tpk
+      title: TPK quase certo
+      story: O mesmo grupo contra duas ameaças, uma delas bem mais forte.
+      takeaway: >-
+        O livro avisa que é difícil; o simulador mostra que este grupo praticamente não tem
+        chance sem rituais nem poderes.
+      party: *party_nex15
+      threats: {blood_lady: 1, anarchic: 1}
+  generic:
+    # VD 60 / NEX 60 = 1.00, "balanced". Model 80.3% / 96.5%; Monte Carlo 80.6% / 94.3%.
+    - key: balanced_but_deadly
+      title: Equilibrado pelo livro
+      story: Quatro agentes de NEX 15% contra um encontro que o livro chama de equilibrado.
+      takeaway: >-
+        Pela regra do livro o combate é justo; nas condições simuladas, na maioria das vezes
+        termina com o grupo inteiro caído.
+      party: *party_nex15
+      threats: {generic_vd_60: 1}
+    # VD 30 / NEX 60 = 0.50, "easy". Model 0.1% / 4.5%; Monte Carlo 0.0% / 3.3%.
+    - key: clearly_easy
+      title: Um combate tranquilo
+      story: O mesmo grupo contra três ameaças fracas.
+      takeaway: >-
+        Aqui o livro e o simulador concordam: o grupo vence, e raramente alguém morre.
+      party: *party_nex15
+      threats: {generic_vd_10: 3}
+    # VD 80 / NEX 60 = 1.33, "hard". Model 99.8% / 99.9%; Monte Carlo 99.4% / 99.9%.
+    - key: near_certain_tpk
+      title: TPK quase certo
+      story: O mesmo grupo contra uma única ameaça de VD 80.
+      takeaway: >-
+        O livro avisa que é difícil; o simulador mostra que este grupo praticamente não tem
+        chance sem rituais nem poderes.
+      party: *party_nex15
+      threats: {generic_vd_80: 1}

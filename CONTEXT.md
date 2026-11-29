@@ -90,4 +90,5 @@ Mecânicas que o simulador não modela; a demo as lista no aviso fixo (RF01.e).
 ## Apresentação
 
 | Veredito (tranquilo, tenso, perigoso, mortal) | `verdict` | Palavra e cor da faixa de P(TPK): <5%, 5–15%, 15–35%, >35% (RF01.b) |
+| Encontro do roteiro | `scripted_encounter` | Encontro fixo da apresentação, em `configs/presentation.yaml` (RF03.a) |
 | "x em 100 combates" | `natural_frequency` | Probabilidade dita como frequência (RF01.a) |
