@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+import { ApiError, HttpTpkApi } from "./http";
+import { apiMode } from "./index";
+import { MockTpkApi } from "./mock";
+import { suggestedSheet } from "./mockRules";
+import type { Encounter } from "./types";
+
+const noSleep = async () => undefined;
+const api = () => new MockTpkApi(undefined, noSleep);
+
+const party = (nex: number) => [
+  suggestedSheet("combatant", nex, "Agente 1"),
+  suggestedSheet("specialist", nex, "Agente 2"),
+  suggestedSheet("occultist", nex, "Agente 3"),
+];
+
+const encounter = (nex: number, vd: number, count: number): Encounter => ({
+  party: party(nex),
+  threats: [{ id: `generic_vd_${vd}`, count }],
+});
+
+describe("MockTpkApi honours the contract", () => {
+  it("serves a catalog with the generic threats and class weapons", async () => {
+    const catalog = await api().catalog();
+    expect(catalog.source).toBe("generic");
+    expect(catalog.threats.map((t) => t.challenge_value)).toEqual([
+      10, 20, 40, 60, 80, 100, 120, 140,
+    ]);
+    expect(catalog.classes.find((c) => c.id === "occultist")?.weapons).not.toContain("sword");
+    expect(Math.max(...catalog.nex_levels)).toBe(50);
+  });
+
+  it("suggests legal sheets", async () => {
+    const client = api();
+    for (const cls of ["combatant", "specialist", "occultist"] as const)
+      for (const nex of [5, 20, 50]) {
+        const prediction = await client.predict({
+          party: [await client.suggestAgent(cls, nex)],
+          threats: [{ id: "generic_vd_10", count: 1 }],
+        });
+        expect(prediction.problems).toEqual([]);
+      }
+  });
+
+  it("predicts a full answer for a valid encounter", async () => {
+    const prediction = await api().predict(encounter(10, 20, 2));
+    expect(prediction.valid).toBe(true);
+    expect(prediction.book).toMatchObject({ vd_sum: 40, nex_sum: 30, label: expect.any(String) });
+    const model = prediction.model!;
+    expect(model.available).toBe(true);
+    expect(model.p_any_death!.value).toBeGreaterThanOrEqual(model.p_tpk!.value);
+    expect(model.p_tpk!.low).toBeUndefined();
+    expect(model.factors!.length).toBeGreaterThan(0);
+  });
+
+  it("gets riskier with more VD", async () => {
+    const client = api();
+    const light = await client.predict(encounter(10, 10, 1));
+    const heavy = await client.predict(encounter(10, 40, 3));
+    expect(heavy.model!.p_tpk!.value).toBeGreaterThan(light.model!.p_tpk!.value);
+  });
+
+  it("returns problems with field paths for an illegal sheet", async () => {
+    const bad = encounter(10, 20, 1);
+    bad.party[0] = { ...bad.party[0]!, attributes: { ...bad.party[0]!.attributes, strength: 5 } };
+    bad.party[2] = { ...bad.party[2]!, weapon: "sword" };
+    const prediction = await api().predict(bad);
+    expect(prediction.valid).toBe(false);
+    const fields = prediction.problems.map((p) => p.field);
+    expect(fields).toContain("party[0].attributes.strength");
+    expect(fields).toContain("party[2].weapon");
+  });
+
+  it("asks for a threat when none is picked", async () => {
+    const prediction = await api().predict({ party: party(10), threats: [] });
+    expect(prediction.problems).toEqual([
+      { field: "threats", message: "Escolha pelo menos uma ameaça." },
+    ]);
+  });
+
+  it("simulates with a Wilson interval around the value", async () => {
+    const result = await api().simulate({ ...encounter(25, 40, 3), n: 1000, seed: 0 });
+    expect(result.n).toBe(1000);
+    expect(result.elapsed_ms).toBeGreaterThan(0);
+    expect(result.p_tpk.low!).toBeLessThanOrEqual(result.p_tpk.value);
+    expect(result.p_tpk.high!).toBeGreaterThanOrEqual(result.p_tpk.value);
+    expect(result.p_any_death.value).toBeGreaterThanOrEqual(result.p_tpk.value);
+    expect(typeof result.model_disagrees).toBe("boolean");
+  });
+
+  it("scripts the three presentation roles", async () => {
+    const script = await api().presentation();
+    expect(script.encounters.map((e) => e.role)).toEqual([
+      "book_says_balanced_but_deadly",
+      "easy",
+      "near_certain_tpk",
+    ]);
+    const client = api();
+    const [deadly, easy, certain] = await Promise.all(
+      script.encounters.map((e) => client.predict(e)),
+    );
+    expect(deadly!.book!.band).toBe("balanced");
+    expect(deadly!.model!.p_tpk!.value).toBeGreaterThan(0.35);
+    expect(easy!.model!.p_tpk!.value).toBeLessThan(0.05);
+    expect(certain!.model!.p_tpk!.value).toBeGreaterThan(0.9);
+  });
+});
+
+class RecordingFetcher {
+  readonly calls: Array<{ url: string; init?: RequestInit }> = [];
+  constructor(private readonly status = 200) {}
+  fetch = async (url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    this.calls.push({ url: String(url), init });
+    return new Response(JSON.stringify({ ok: true }), { status: this.status });
+  };
+}
+
+describe("HttpTpkApi", () => {
+  it("posts JSON to the contract paths", async () => {
+    const fetcher = new RecordingFetcher();
+    const client = new HttpTpkApi(fetcher.fetch);
+    await client.catalog();
+    await client.suggestAgent("combatant", 10);
+    await client.simulate({ party: [], threats: [], n: 1000, seed: 0 });
+    expect(fetcher.calls.map((c) => c.url)).toEqual([
+      "/api/catalog",
+      "/api/agents/suggest",
+      "/api/encounter/simulate",
+    ]);
+    expect(fetcher.calls[1]!.init).toMatchObject({
+      method: "POST",
+      body: '{"class":"combatant","nex":10}',
+    });
+  });
+
+  it("passes a 422 body through and throws on other errors", async () => {
+    await expect(
+      new HttpTpkApi(new RecordingFetcher(422).fetch).predict({ party: [], threats: [] }),
+    ).resolves.toEqual({
+      ok: true,
+    });
+    await expect(new HttpTpkApi(new RecordingFetcher(500).fetch).catalog()).rejects.toBeInstanceOf(
+      ApiError,
+    );
+  });
+});
+
+describe("apiMode", () => {
+  it("follows VITE_API, else the build mode", () => {
+    expect(apiMode({ VITE_API: "mock", PROD: true })).toBe("mock");
+    expect(apiMode({ VITE_API: "real", PROD: false })).toBe("real");
+    expect(apiMode({ PROD: true })).toBe("real");
+    expect(apiMode({ PROD: false })).toBe("auto");
+  });
+});
