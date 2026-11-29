@@ -1,5 +1,9 @@
 .PHONY: verify format hooks rulebook-text data reference demo train demo-check experiments reproduce-small
 
+# scikit-learn's OpenMP threads oversubscribe the CPU when several test suites run at once
+# (a pytest stalled for 25+ minutes on 2026-11-29); two threads each keeps them moving.
+export OMP_NUM_THREADS ?= 2
+
 # Dataset sizes; override on the command line, e.g. `make data N=10000`.
 N ?= 50000
 REFERENCE_K ?= 300
