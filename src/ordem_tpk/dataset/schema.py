@@ -1,0 +1,58 @@
+"""Column contract of the simulated dataset, shared by the generator, the model and the demo.
+
+Every feature is known before combat starts; nothing measured during combat (rounds,
+damage dealt) may become a feature, or the model would leak the outcome.
+"""
+
+FEATURE_COLUMNS: tuple[str, ...] = (
+    "party_size",
+    "nex_mean",
+    "nex_min",
+    "nex_sum",
+    "n_combatant",
+    "n_specialist",
+    "n_occultist",
+    "party_hit_points_total",
+    "party_hit_points_min",
+    "party_defense_mean",
+    "party_damage_per_round",  # expected, against the threats' Defense and resistances
+    "threat_count",
+    "challenge_value_sum",
+    "challenge_value_max",
+    "threat_hit_points_total",
+    "threat_defense_mean",
+    "threat_damage_per_round",  # expected, against the agents' Defense and resistances
+    "challenge_to_nex_ratio",  # challenge_value_sum / nex_sum, the rulebook p. 177 measure
+    "rounds_for_threats_to_drop_party",  # party HP total / threat damage per round
+    "rounds_for_party_to_drop_threats",  # threat HP total / party damage per round
+)
+
+LABEL_COLUMNS: tuple[str, ...] = ("tpk", "any_agent_death")
+
+# Recorded per simulated combat for analysis only; never used as features.
+METADATA_COLUMNS: tuple[str, ...] = ("encounter_id", "seed", "rounds", "stalemate")
+
+# Direction each feature pushes TPK risk, for monotonic constraints: +1 raises it, -1 lowers
+# it, 0 leaves the direction to the model.
+TPK_RISK_DIRECTION: dict[str, int] = {
+    "party_size": -1,
+    "nex_mean": -1,
+    "nex_min": -1,
+    "nex_sum": -1,
+    "n_combatant": 0,
+    "n_specialist": 0,
+    "n_occultist": 0,
+    "party_hit_points_total": -1,
+    "party_hit_points_min": -1,
+    "party_defense_mean": -1,
+    "party_damage_per_round": -1,
+    "threat_count": 1,
+    "challenge_value_sum": 1,
+    "challenge_value_max": 1,
+    "threat_hit_points_total": 1,
+    "threat_defense_mean": 1,
+    "threat_damage_per_round": 1,
+    "challenge_to_nex_ratio": 1,
+    "rounds_for_threats_to_drop_party": -1,
+    "rounds_for_party_to_drop_threats": 1,
+}
