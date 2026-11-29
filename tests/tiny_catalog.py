@@ -115,6 +115,7 @@ def tiny_settings(**overrides: Any) -> SamplingSettings:
         "challenge_ratio_range": (0.25, 2.25),
         "max_threats": 12,
         "lower_attribute_to_zero_probability": 0.25,
+        "attack_attribute_focus_probability": 0.8,
         "weapon_choice_top": 2,
         "excluded_weapons": frozenset({"unarmed"}),
         "attack_training_probability": {"combatant": 1.0, "specialist": 0.7, "occultist": 0.4},

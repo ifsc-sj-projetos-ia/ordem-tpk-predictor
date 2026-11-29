@@ -32,6 +32,11 @@ sampling:
   max_threats: 12
   # Chance an agent lowers one attribute to 0 for an extra point (rulebook p. 14).
   lower_attribute_to_zero_probability: 0.25
+  # Chance a player builds around the attack attribute (Strength or Agility, drawn evenly):
+  # creation points raise it to the creation max (3) first, and the NEX 20/50/80/95 increases
+  # (rulebook p. 26) raise it to the overall max (5) first; the rest is spent at random.
+  # Spending everything at random made builds far weaker than real players' (docs/adr/0005).
+  attack_attribute_focus_probability: 0.8
   # Agents pick uniformly among this many of their best weapons for their attack attribute.
   weapon_choice_top: 3
   # Items per category a rank (patente) may take per mission, rulebook p. 52 (Table 3.1);

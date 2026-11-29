@@ -22,8 +22,9 @@ def sample_agent_build(
     ``sample_agent_build(Random(7), catalog, settings, "agent1", nex=20).class_rules.name``
     """
     class_rules = catalog.classes[rng.choice(sorted(catalog.classes))]
+    focus = sample_attack_focus(rng, settings.attack_attribute_focus_probability)
     attributes = sample_attributes(
-        rng, settings.character_rules, settings.lower_attribute_to_zero_probability, nex
+        rng, settings.character_rules, settings.lower_attribute_to_zero_probability, nex, focus
     )
     usable = usable_weapons(catalog, settings, class_rules, nex)
     weapon = choose_weapon(rng, usable, settings.weapon_choice_top, attributes)
@@ -33,39 +34,69 @@ def sample_agent_build(
     return AgentBuild(name, class_rules, nex, attributes, weapon, protection, {skill: grade})
 
 
-def sample_attributes(
-    rng: Random, rules: CharacterRules, lower_to_zero_probability: float, nex: int
-) -> dict[str, int]:
-    """Creation points spent at random, then the +1 increases earned up to ``nex``.
+def sample_attack_focus(rng: Random, focus_probability: float) -> str | None:
+    """The attack attribute a focused player maxes first, or None for an unfocused build.
 
-    Five attributes at 1 plus 4 points always total 9 at creation, lowered or not:
-    ``sum(sample_attributes(Random(1), rules, 0.25, nex=5).values()) == 9``
+    ``sample_attack_focus(Random(3), 1.0) in ("strength", "agility")``
     """
-    attributes = _creation_attributes(rng, rules, lower_to_zero_probability)
-    for _ in (mark for mark in rules.increase_at_nex if nex >= mark):
-        eligible = [name for name in rules.attribute_names if attributes[name] < rules.max_value]
-        attributes[rng.choice(eligible)] += 1
+    if rng.random() >= focus_probability:
+        return None
+    return rng.choice((STRENGTH, AGILITY))
+
+
+def sample_attributes(
+    rng: Random,
+    rules: CharacterRules,
+    lower_to_zero_probability: float,
+    nex: int,
+    focus: str | None = None,
+) -> dict[str, int]:
+    """Creation points, then the +1 increases earned up to ``nex``.
+
+    Points go to ``focus`` until it reaches the cap (creation max, then the overall max) and
+    the rest at random; ``focus=None`` spends everything at random. Five attributes at 1 plus
+    4 points always total 9 at creation, lowered or not:
+    ``sum(sample_attributes(Random(1), rules, 0.25, nex=5, focus="agility").values()) == 9``
+    """
+    attributes = _creation_attributes(rng, rules, lower_to_zero_probability, focus)
+    increases = sum(nex >= mark for mark in rules.increase_at_nex)
+    increases = _raise_focus(attributes, focus, increases, rules.max_value)
+    _spend_points(rng, attributes, increases, rules.max_value, rules.attribute_names)
     return attributes
 
 
 def _creation_attributes(
-    rng: Random, rules: CharacterRules, lower_to_zero_probability: float
+    rng: Random, rules: CharacterRules, lower_to_zero_probability: float, focus: str | None
 ) -> dict[str, int]:
     attributes = dict.fromkeys(rules.attribute_names, rules.start_value)
     points = rules.points_to_distribute
-    lowered = None
+    names = rules.attribute_names
     if rules.may_lower_one_to_zero and rng.random() < lower_to_zero_probability:
-        lowered = rng.choice(rules.attribute_names)
+        # A focused player never lowers the attribute they attack with.
+        lowered = rng.choice([name for name in names if name != focus])
         attributes[lowered] = 0
         points += 1  # rulebook p. 14: one attribute at 0 grants one extra point
-    for _ in range(points):
-        eligible = [
-            name
-            for name in rules.attribute_names
-            if name != lowered and attributes[name] < rules.max_at_creation
-        ]
-        attributes[rng.choice(eligible)] += 1
+        names = tuple(name for name in names if name != lowered)
+    points = _raise_focus(attributes, focus, points, rules.max_at_creation)
+    _spend_points(rng, attributes, points, rules.max_at_creation, names)
     return attributes
+
+
+def _spend_points(
+    rng: Random, attributes: dict[str, int], points: int, cap: int, names: Sequence[str]
+) -> None:
+    for _ in range(points):
+        eligible = [name for name in names if attributes[name] < cap]
+        attributes[rng.choice(eligible)] += 1
+
+
+def _raise_focus(attributes: dict[str, int], focus: str | None, points: int, cap: int) -> int:
+    """Spend points on ``focus`` up to ``cap``; return the points left for random spending."""
+    if focus is None:
+        return points
+    raised = min(points, max(cap - attributes[focus], 0))
+    attributes[focus] += raised
+    return points - raised
 
 
 def usable_weapons(

@@ -26,3 +26,11 @@ de 15% (20 PP), agente especial a partir de 30% (50 PP), oficial de operações 
 
 A proteção leve (categoria I) não entra na conta: toda patente da tabela libera ao menos dois
 itens de categoria I, então arma e proteção sempre cabem juntas.
+
+### Atributo de ataque primeiro
+
+Gastar todos os pontos de atributo ao acaso gerava agentes bem mais fracos que os de jogadores
+reais. Com probabilidade `attack_attribute_focus_probability` (0,8), o agente escolhe Força ou
+Agilidade como atributo de ataque, leva esse atributo ao máximo de criação (3) e depois sobe
+ele primeiro nos aumentos de NEX 20/50/80/95 até 5 (livro p. 13-14 e p. 26); o resto vai ao
+acaso. Quem foca nunca reduz a 0 o atributo de ataque. Toda ficha continua legal.

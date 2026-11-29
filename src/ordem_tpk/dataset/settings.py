@@ -43,6 +43,7 @@ class SamplingSettings:
     challenge_ratio_range: tuple[float, float]
     max_threats: int
     lower_attribute_to_zero_probability: float
+    attack_attribute_focus_probability: float
     weapon_choice_top: int
     excluded_weapons: frozenset[str]
     attack_training_probability: Mapping[str, float]
@@ -93,6 +94,9 @@ def parse_sampling_settings(
         max_threats=_at_least_one(sampling, "max_threats"),
         lower_attribute_to_zero_probability=_probability(
             sampling["lower_attribute_to_zero_probability"]
+        ),
+        attack_attribute_focus_probability=_probability(
+            sampling["attack_attribute_focus_probability"]
         ),
         weapon_choice_top=_at_least_one(sampling, "weapon_choice_top"),
         excluded_weapons=frozenset(sampling["excluded_weapons"]),

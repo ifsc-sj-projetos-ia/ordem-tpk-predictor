@@ -6,6 +6,7 @@ import pytest
 from ordem_tpk.dataset.characters import (
     choose_weapon,
     sample_agent_build,
+    sample_attack_focus,
     sample_attack_grade,
     sample_attributes,
     sample_protection,
@@ -51,6 +52,39 @@ def test_creation_attributes_are_legal(seed: int) -> None:
     assert values[-1] <= 3
     assert values.count(0) <= 1
     assert list(attributes) == list(CHARACTER_RULES.attribute_names)
+
+
+@pytest.mark.parametrize("focus", ["strength", "agility"])
+def test_focused_creation_maxes_the_attack_attribute(focus: str) -> None:
+    for seed in SEEDS:
+        attributes = sample_attributes(Random(seed), CHARACTER_RULES, 0.5, nex=5, focus=focus)
+        assert attributes[focus] == 3
+        assert sum(attributes.values()) == 9
+        assert max(attributes.values()) <= 3
+
+
+@pytest.mark.parametrize(("nex", "focused_value"), [(20, 4), (50, 5), (95, 5)])
+def test_focused_increases_go_to_the_attack_attribute_first(nex: int, focused_value: int) -> None:
+    increases = sum(nex >= mark for mark in CHARACTER_RULES.increase_at_nex)
+    for seed in SEEDS:
+        attributes = sample_attributes(Random(seed), CHARACTER_RULES, 0.5, nex, focus="agility")
+        assert attributes["agility"] == focused_value
+        assert sum(attributes.values()) == 9 + increases
+        assert max(attributes.values()) <= 5
+
+
+def test_attack_focus_follows_its_probability() -> None:
+    assert sample_attack_focus(Random(1), 0.0) is None
+    focuses = {sample_attack_focus(Random(seed), 1.0) for seed in SEEDS}
+    assert focuses == {"strength", "agility"}
+
+
+def test_focused_builds_wield_a_weapon_for_their_attack_attribute() -> None:
+    settings = tiny_settings(attack_attribute_focus_probability=1.0)
+    for seed in SEEDS:
+        build = sample_agent_build(Random(seed), tiny_catalog(), settings, "a", nex=20)
+        attribute = "strength" if build.weapon.kind == "melee" else "agility"
+        assert build.attributes[attribute] == 4
 
 
 def test_some_agents_lower_an_attribute_to_zero() -> None:
