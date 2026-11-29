@@ -14,6 +14,8 @@ from ordem_tpk.dataset.generate import encounter_seed, fight
 from ordem_tpk.dataset.sampling import EncounterSpec
 
 DEFAULT_SIMULATIONS = 1000
+# RF01.k: the same encounter always gives the same numbers unless the GM changes the seed.
+DEFAULT_SEED = 42
 
 
 @dataclass(frozen=True)
@@ -30,7 +32,7 @@ def estimate_by_simulation(
     catalog: Catalog,
     spec: EncounterSpec,
     simulations: int = DEFAULT_SIMULATIONS,
-    seed: int = 0,
+    seed: int = DEFAULT_SEED,
     clock: Callable[[], float] = time.perf_counter,
 ) -> MonteCarloEstimate:
     """Simulate ``spec`` with fresh beings each run; one seed fixes every run.

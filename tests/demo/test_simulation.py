@@ -4,7 +4,7 @@ import pytest
 
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.demo.party_form import AgentChoice, build_from_choice
-from ordem_tpk.demo.simulation import estimate_by_simulation
+from ordem_tpk.demo.simulation import DEFAULT_SEED, estimate_by_simulation
 from tests.tiny_catalog import CHARACTER_RULES, tiny_catalog
 
 CATALOG = tiny_catalog()
@@ -43,3 +43,11 @@ def test_same_seed_gives_same_estimate() -> None:
 def test_needs_at_least_one_simulation() -> None:
     with pytest.raises(ValueError, match="simulations must be an int >= 1, got 0"):
         estimate_by_simulation(CATALOG, EncounterSpec((AGENT,), ("zombie",)), 0)
+
+
+def test_default_seed_gives_stable_results() -> None:
+    # RF01.k: two runs of the same encounter with the default seed agree exactly.
+    spec = EncounterSpec((AGENT,), ("caiman",))
+    first = estimate_by_simulation(CATALOG, spec, 40)
+    second = estimate_by_simulation(CATALOG, spec, 40, seed=DEFAULT_SEED)
+    assert (first.p_tpk, first.p_any_death) == (second.p_tpk, second.p_any_death)

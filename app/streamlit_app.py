@@ -46,7 +46,11 @@ from ordem_tpk.demo.risk import (
     load_predictor,
     predict_or_notice,
 )
-from ordem_tpk.demo.simulation import DEFAULT_SIMULATIONS, estimate_by_simulation
+from ordem_tpk.demo.simulation import (
+    DEFAULT_SEED,
+    DEFAULT_SIMULATIONS,
+    estimate_by_simulation,
+)
 from ordem_tpk.demo.sources import MODEL_FILE, DemoContext, catalog_source
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -209,7 +213,7 @@ def main() -> None:
     st.title("Preditor de TPK — Ordem Paranormal")
     context, status = demo_context(), predictor_status()
     st.sidebar.markdown(f"**Catálogo ativo:** {context.source.description}")
-    seed = int(st.sidebar.number_input("Semente da simulação", min_value=0, value=42))
+    seed = int(st.sidebar.number_input("Semente da simulação", min_value=0, value=DEFAULT_SEED))
     if status.notice:
         st.info(status.notice)
     choices = party_form(context)
