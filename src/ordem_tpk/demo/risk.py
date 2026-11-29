@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Protocol
 
 from ordem_tpk.demo.labels import FEATURE_LABELS, label
+from ordem_tpk.demo.sources import CatalogSource
 
 
 class RiskEstimate(Protocol):
@@ -60,6 +61,25 @@ def load_predictor(path: Path, load: Callable[[Path], RiskPredictor]) -> Predict
             f"Não foi possível carregar o modelo em {path} ({type(error).__name__}: {error}). "
             "A demo segue só com a simulação Monte Carlo.",
         )
+
+
+def load_catalog_predictor(
+    source: CatalogSource, load: Callable[[Path], RiskPredictor]
+) -> PredictorStatus:
+    """Load the model trained on the active catalog; never the other catalog's model.
+
+    When only the other catalog's model is on disk the demo runs on Monte Carlo and says how
+    to train the right one: that model learned other threats and would mislead the GM.
+    ``load_catalog_predictor(catalog_source(Path(".")), TpkPredictor.load).notice``
+    """
+    if not source.model_path.exists() and source.other_model_path.exists():
+        return PredictorStatus(
+            None,
+            f"O único modelo neste computador ({source.other_model_path}) foi treinado no "
+            "outro catálogo de ameaças e erraria aqui, então a demo segue só com a simulação "
+            f"Monte Carlo. Para ter a previsão instantânea, rode {source.train_command}.",
+        )
+    return load_predictor(source.model_path, load)
 
 
 @dataclass(frozen=True)

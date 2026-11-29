@@ -14,7 +14,7 @@ from ordem_tpk.demo.encounter_form import assess_encounter
 from ordem_tpk.demo.files import load_demo_context
 from ordem_tpk.demo.formatting import format_probability
 from ordem_tpk.demo.simulation import estimate_by_simulation
-from ordem_tpk.demo.sources import MODEL_FILE, DemoContext, catalog_source
+from ordem_tpk.demo.sources import DemoContext, catalog_source
 from ordem_tpk.presentation.checks import Check, exit_status, report_line, run_checks
 from ordem_tpk.presentation.script import (
     PresentationScript,
@@ -72,9 +72,14 @@ class PresentationChecks:
     def model(self) -> str:
         from ordem_tpk.model.predictor import TpkPredictor  # noqa: PLC0415
 
-        path = REPO_ROOT / MODEL_FILE
+        # The model of the active catalog only: the other catalog's model would mislead.
+        source = self.context.source
+        path = source.model_path
         if not path.exists():
-            raise FileNotFoundError(f"{path} não existe; a apresentação segue só com o simulador")
+            raise FileNotFoundError(
+                f"{path} não existe; a apresentação segue só com o simulador "
+                f"(rode {source.train_command})"
+            )
         predictor = TpkPredictor.load(path)
         features = assess_encounter(self.context.catalog, self._first_spec()).features
         started = time.perf_counter()

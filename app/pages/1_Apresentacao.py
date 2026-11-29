@@ -12,9 +12,9 @@ import streamlit as st
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.demo.encounter_form import assess_encounter
 from ordem_tpk.demo.files import load_demo_context
-from ordem_tpk.demo.risk import PredictorStatus, RiskEstimate, RiskPredictor, load_predictor
+from ordem_tpk.demo.risk import PredictorStatus, RiskEstimate, RiskPredictor, load_catalog_predictor
 from ordem_tpk.demo.simulation import MonteCarloEstimate, estimate_by_simulation
-from ordem_tpk.demo.sources import MODEL_FILE, DemoContext, catalog_source
+from ordem_tpk.demo.sources import DemoContext, catalog_source
 from ordem_tpk.presentation.scoreboard import Scoreboard, build_scoreboard
 from ordem_tpk.presentation.screen import PAGE_CSS, stage_title, strip, top_bar
 from ordem_tpk.presentation.script import (
@@ -43,8 +43,6 @@ from ordem_tpk.presentation.threads import predict_on_one_thread
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT_FILE = REPO_ROOT / "configs/presentation.yaml"
-METRICS_FILE = REPO_ROOT / "reports/metrics.json"
-CALIBRATION_FIGURE = REPO_ROOT / "reports/figures/calibration_curves.png"
 STEP_KEY = "presentation_step"
 RUNS_KEY = "presentation_runs"
 
@@ -64,7 +62,7 @@ def load_tpk_predictor(path: Path) -> RiskPredictor:
 
 @st.cache_resource
 def predictor_status() -> PredictorStatus:
-    return load_predictor(REPO_ROOT / MODEL_FILE, load_tpk_predictor)
+    return load_catalog_predictor(demo_context().source, load_tpk_predictor)
 
 
 @st.cache_resource
@@ -73,9 +71,14 @@ def presentation_script(is_real: bool) -> PresentationScript:
     return parse_presentation_script(text, catalog_kind(is_real))
 
 
+def metrics_file() -> Path:
+    # Each catalog's model has its own report (make train / make train-generic).
+    return demo_context().source.reports_path / "metrics.json"
+
+
 def scoreboard() -> Scoreboard | None:
     try:
-        return build_scoreboard(json.loads(METRICS_FILE.read_text(encoding="utf-8")))
+        return build_scoreboard(json.loads(metrics_file().read_text(encoding="utf-8")))
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -138,8 +141,9 @@ def render_closing(steps: tuple[Step, ...], index: int) -> None:
     st.html(top_bar("Fechamento", step_counter(index, len(steps))))
     st.html(stage_title(steps[index].title))
     st.html(closing_screen(scoreboard()))
-    if CALIBRATION_FIGURE.exists():
-        st.image(str(CALIBRATION_FIGURE), width=900)
+    figure = demo_context().source.reports_path / "figures/calibration_curves.png"
+    if figure.exists():
+        st.image(str(figure), width=900)
 
 
 def navigation(index: int, total: int) -> None:

@@ -13,7 +13,12 @@ from ordem_tpk.dataset.settings import SamplingSettings
 
 REAL_THREATS = Path("livro/creatures.yaml")
 GENERIC_THREATS = Path("configs/generic_threats.yaml")
-MODEL_FILE = Path("models/tpk_predictor.joblib")
+# One model per catalog: a model trained on the real threats is badly wrong on the generic
+# ones (model 16.5% vs Monte Carlo 69.6% on one encounter, review of 2026-11-29).
+REAL_MODEL_FILE = Path("models/tpk_predictor.joblib")
+GENERIC_MODEL_FILE = Path("models/tpk_predictor_generic.joblib")
+REAL_REPORTS = Path("reports")
+GENERIC_REPORTS = Path("reports/generic")
 
 
 @dataclass(frozen=True)
@@ -24,6 +29,41 @@ class CatalogSource:
     threats_path: Path
     encounters_path: Path
     is_real: bool
+    repo_root: Path = Path()
+
+    @property
+    def model_path(self) -> Path:
+        """The model trained on this catalog.
+
+        ``catalog_source(Path(".")).model_path.name`` is ``tpk_predictor_generic.joblib`` here
+        """
+        return self.repo_root / (REAL_MODEL_FILE if self.is_real else GENERIC_MODEL_FILE)
+
+    @property
+    def other_model_path(self) -> Path:
+        """The model trained on the other catalog, which this one must not use.
+
+        ``catalog_source(Path(".")).other_model_path.name == "tpk_predictor.joblib"``
+        """
+        return self.repo_root / (GENERIC_MODEL_FILE if self.is_real else REAL_MODEL_FILE)
+
+    @property
+    def reports_path(self) -> Path:
+        """Where the training of this catalog's model wrote metrics.json and figures/.
+
+        ``catalog_source(Path(".")).reports_path / "metrics.json"``
+        """
+        return self.repo_root / (REAL_REPORTS if self.is_real else GENERIC_REPORTS)
+
+    @property
+    def train_command(self) -> str:
+        """The make targets that produce this catalog's model.
+
+        ``catalog_source(Path(".")).train_command == "make data-generic reference-generic ..."``
+        """
+        if self.is_real:
+            return "make data reference train"
+        return "make data-generic reference-generic train-generic"
 
     @property
     def description(self) -> str:
@@ -58,4 +98,5 @@ def catalog_source(repo_root: Path, exists: Callable[[Path], bool] = Path.exists
         threats_path=real if is_real else repo_root / GENERIC_THREATS,
         encounters_path=repo_root / "configs/encounters.yaml",
         is_real=is_real,
+        repo_root=repo_root,
     )

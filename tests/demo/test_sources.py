@@ -37,3 +37,17 @@ def test_generic_context_loads_with_display_names() -> None:
     assert context.display_names["generic_vd_10"] == "Ameaça genérica VD 10"
     assert set(context.display_names) == set(context.catalog.sampleable_threats)
     assert "unarmed" in context.settings.excluded_weapons
+
+
+def test_each_catalog_has_its_own_model_and_reports() -> None:
+    root = Path("/repo")
+    real = catalog_source(root, FakeFileSystem({root / "livro/creatures.yaml"}).exists)
+    generic = catalog_source(root, FakeFileSystem(set()).exists)
+    assert real.model_path == root / "models/tpk_predictor.joblib"
+    assert generic.model_path == root / "models/tpk_predictor_generic.joblib"
+    assert real.other_model_path == generic.model_path
+    assert generic.other_model_path == real.model_path
+    assert real.reports_path == root / "reports"
+    assert generic.reports_path == root / "reports/generic"
+    assert real.train_command == "make data reference train"
+    assert "train-generic" in generic.train_command

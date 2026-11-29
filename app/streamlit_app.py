@@ -58,7 +58,7 @@ from ordem_tpk.demo.risk import (
     RiskEstimate,
     RiskPredictor,
     describe_factor,
-    load_predictor,
+    load_catalog_predictor,
     predict_or_notice,
 )
 from ordem_tpk.demo.simulation import (
@@ -67,7 +67,7 @@ from ordem_tpk.demo.simulation import (
     MonteCarloEstimate,
     estimate_by_simulation,
 )
-from ordem_tpk.demo.sources import MODEL_FILE, DemoContext, catalog_source
+from ordem_tpk.demo.sources import DemoContext, catalog_source
 from ordem_tpk.demo.training_range import outside_training_reasons
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -88,7 +88,7 @@ def load_tpk_predictor(path: Path) -> RiskPredictor:
 
 @st.cache_resource
 def predictor_status() -> PredictorStatus:
-    return load_predictor(REPO_ROOT / MODEL_FILE, load_tpk_predictor)
+    return load_catalog_predictor(demo_context().source, load_tpk_predictor)
 
 
 def agent_form(context: DemoContext, index: int) -> AgentChoice:

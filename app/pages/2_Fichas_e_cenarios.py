@@ -16,9 +16,9 @@ from ordem_tpk.demo.files import load_demo_context
 from ordem_tpk.demo.formatting import format_probability
 from ordem_tpk.demo.labels import BALANCE_LABELS, CLASS_LABELS, label
 from ordem_tpk.demo.presentation import comparison_table, timing_caption
-from ordem_tpk.demo.risk import PredictorStatus, RiskPredictor, load_predictor
+from ordem_tpk.demo.risk import PredictorStatus, RiskPredictor, load_catalog_predictor
 from ordem_tpk.demo.simulation import DEFAULT_SIMULATIONS, estimate_by_simulation
-from ordem_tpk.demo.sources import MODEL_FILE, DemoContext, catalog_source
+from ordem_tpk.demo.sources import DemoContext, catalog_source
 from ordem_tpk.sheets.comparison import sheet_notices, stat_rows
 from ordem_tpk.sheets.files import (
     load_party_presets,
@@ -90,7 +90,7 @@ def load_tpk_predictor(path: Path) -> RiskPredictor:
 
 @st.cache_resource
 def predictor_status() -> PredictorStatus:
-    return load_predictor(REPO_ROOT / MODEL_FILE, load_tpk_predictor)
+    return load_catalog_predictor(demo_context().source, load_tpk_predictor)
 
 
 @st.cache_resource

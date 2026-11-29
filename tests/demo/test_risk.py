@@ -6,9 +6,11 @@ from ordem_tpk.demo.labels import FEATURE_LABELS
 from ordem_tpk.demo.risk import (
     RiskPredictor,
     describe_factor,
+    load_catalog_predictor,
     load_predictor,
     predict_or_notice,
 )
+from ordem_tpk.demo.sources import CatalogSource
 from ordem_tpk.model.predictor import Prediction
 
 
@@ -82,3 +84,36 @@ def test_prediction_failure_becomes_notice() -> None:
     assert outcome.notice is not None
     assert "AttributeError" in outcome.notice
     assert "Monte Carlo" in outcome.notice
+
+
+def generic_source(root: Path) -> CatalogSource:
+    return CatalogSource(root / "r", root / "t", root / "e", is_real=False, repo_root=root)
+
+
+def test_catalog_model_loads_when_present(tmp_path: Path) -> None:
+    source = generic_source(tmp_path)
+    source.model_path.parent.mkdir(parents=True)
+    source.model_path.write_bytes(b"")
+    status = load_catalog_predictor(source, load_fake)
+    assert status.predictor is not None
+    assert status.notice is None
+
+
+def test_other_catalog_model_is_never_used(tmp_path: Path) -> None:
+    # Regression: the real catalog's model on the generic catalog said 16.5% where Monte
+    # Carlo said 69.6%, so a model of the other catalog counts as no model.
+    source = generic_source(tmp_path)
+    source.other_model_path.parent.mkdir(parents=True)
+    source.other_model_path.write_bytes(b"")
+    status = load_catalog_predictor(source, load_fake)
+    assert status.predictor is None
+    assert status.notice is not None
+    assert "outro catálogo" in status.notice
+    assert "make data-generic reference-generic train-generic" in status.notice
+
+
+def test_no_model_at_all_keeps_the_missing_notice(tmp_path: Path) -> None:
+    status = load_catalog_predictor(generic_source(tmp_path), load_fake)
+    assert status.predictor is None
+    assert status.notice is not None
+    assert "não encontrado" in status.notice
