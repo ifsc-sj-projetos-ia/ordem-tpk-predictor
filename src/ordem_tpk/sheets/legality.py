@@ -31,26 +31,47 @@ def sheet_problems(catalog: Catalog, settings: SamplingSettings, sheet: AgentShe
 
     ``sheet_problems(catalog, settings, sheet) == []`` before ``build_from_sheet``.
     """
+    return [
+        f"{sheet.name}: {problem}" for _, problem in sheet_field_problems(catalog, settings, sheet)
+    ]
+
+
+def sheet_field_problems(
+    catalog: Catalog, settings: SamplingSettings, sheet: AgentSheet
+) -> list[tuple[str, str]]:
+    """Every rules problem of one sheet as ``(sheet field, Portuguese message)``.
+
+    The field is the sheet key the GM must change (``"attributes"``, ``"weapon"``...), so a
+    form can show the message next to it.
+    ``sheet_field_problems(catalog, settings, sheet) == [("nex", "NEX 7% não existe; ...")]``
+    """
     rules = settings.character_rules
-    problems = (
-        _class_and_nex_problems(catalog, sheet)
-        + attribute_problems(rules, sheet.attributes, sheet.nex)
-        + skill_grade_problems(rules, sheet.grades, sheet.nex)
-        + _gear_problems(catalog, sheet)
-        + _item_limit_problems(catalog, settings, sheet)
-        + override_problems(sheet.overrides)
+    groups = (
+        ("class", _class_problems(catalog, sheet)),
+        ("nex", _nex_problems(catalog, sheet)),
+        ("attributes", attribute_problems(rules, sheet.attributes, sheet.nex)),
+        ("grades", skill_grade_problems(rules, sheet.grades, sheet.nex)),
+        (
+            "weapon",
+            _weapon_problems(catalog, sheet) + _item_limit_problems(catalog, settings, sheet),
+        ),
+        ("protection", _protection_problems(catalog, sheet)),
+        ("overrides", override_problems(sheet.overrides)),
     )
-    return [f"{sheet.name}: {problem}" for problem in problems]
+    return [(field, problem) for field, problems in groups for problem in problems]
 
 
-def _class_and_nex_problems(catalog: Catalog, sheet: AgentSheet) -> list[str]:
-    problems = []
-    if sheet.class_name not in catalog.classes:
-        known = [pt_label(CLASS_LABELS, name) for name in sorted(catalog.classes)]
-        problems.append(f"Classe '{sheet.class_name}' não existe; use uma de {known}.")
-    if sheet.nex not in catalog.nex_levels:
-        problems.append(f"NEX {sheet.nex}% não existe; use um de {list(catalog.nex_levels)}.")
-    return problems
+def _class_problems(catalog: Catalog, sheet: AgentSheet) -> list[str]:
+    if sheet.class_name in catalog.classes:
+        return []
+    known = [pt_label(CLASS_LABELS, name) for name in sorted(catalog.classes)]
+    return [f"Classe '{sheet.class_name}' não existe; use uma de {known}."]
+
+
+def _nex_problems(catalog: Catalog, sheet: AgentSheet) -> list[str]:
+    if sheet.nex in catalog.nex_levels:
+        return []
+    return [f"NEX {sheet.nex}% não existe; use um de {list(catalog.nex_levels)}."]
 
 
 def skill_grade_problems(rules: CharacterRules, grades: Mapping[str, str], nex: int) -> list[str]:
@@ -82,32 +103,28 @@ def _grade_problem(rules: CharacterRules, skill: str, grade: str, nex: int) -> l
     ]
 
 
-def _gear_problems(catalog: Catalog, sheet: AgentSheet) -> list[str]:
-    class_rules = catalog.classes.get(sheet.class_name)
-    proficiencies = class_rules.proficiencies if class_rules else frozenset()
-    class_label = pt_label(CLASS_LABELS, sheet.class_name)
-    problems = []
+def _weapon_problems(catalog: Catalog, sheet: AgentSheet) -> list[str]:
     weapon = catalog.weapons.get(sheet.weapon)
     if weapon is None:
-        problems.append(f"Arma '{sheet.weapon}' não existe; use uma de {sorted(catalog.weapons)}.")
-    elif class_rules and weapon.proficiency not in proficiencies:
-        problems.append(f"{class_label} não sabe usar {pt_label(WEAPON_LABELS, weapon.name)}.")
-    problems += _protection_problems(catalog, sheet, proficiencies, class_label)
-    return problems
+        return [f"Arma '{sheet.weapon}' não existe; use uma de {sorted(catalog.weapons)}."]
+    class_rules = catalog.classes.get(sheet.class_name)
+    if class_rules and weapon.proficiency not in class_rules.proficiencies:
+        class_label = pt_label(CLASS_LABELS, sheet.class_name)
+        return [f"{class_label} não sabe usar {pt_label(WEAPON_LABELS, weapon.name)}."]
+    return []
 
 
-def _protection_problems(
-    catalog: Catalog, sheet: AgentSheet, proficiencies: frozenset[str], class_label: str
-) -> list[str]:
+def _protection_problems(catalog: Catalog, sheet: AgentSheet) -> list[str]:
     if sheet.protection is None:
         return []
     protection = catalog.protections.get(sheet.protection)
     if protection is None:
         known = sorted(catalog.protections)
         return [f"Proteção '{sheet.protection}' não existe; use uma de {known} ou nenhuma."]
-    if sheet.class_name in catalog.classes and protection.proficiency not in proficiencies:
-        shown = pt_label(PROTECTION_LABELS, protection.name)
-        return [f"{class_label} não sabe usar {shown}."]
+    class_rules = catalog.classes.get(sheet.class_name)
+    if class_rules and protection.proficiency not in class_rules.proficiencies:
+        class_label = pt_label(CLASS_LABELS, sheet.class_name)
+        return [f"{class_label} não sabe usar {pt_label(PROTECTION_LABELS, protection.name)}."]
     return []
 
 

@@ -6,6 +6,7 @@ from ordem_tpk.rules.agents import ProtectionSpec, StatOverrides
 from ordem_tpk.sheets.legality import (
     build_from_sheet,
     override_problems,
+    sheet_field_problems,
     sheet_problems,
     skill_grade_problems,
     stat_overrides,
@@ -124,3 +125,10 @@ def test_stat_overrides_drop_unset_fields() -> None:
     assert stat_overrides(SheetOverrides(defense=Adjustment(20, "Escudo"))) == StatOverrides(
         defense=20
     )
+
+
+def test_field_problems_name_the_sheet_field_to_fix() -> None:
+    sheet = replace(SHEET, class_name="pilot", nex=7, weapon="lasergun", protection="cape")
+    fields = [field for field, _ in sheet_field_problems(CATALOG, SETTINGS, sheet)]
+    assert fields == ["class", "nex", "weapon", "protection"]
+    assert sheet_problems(CATALOG, SETTINGS, sheet)[0].startswith("Ana: Classe 'pilot'")
