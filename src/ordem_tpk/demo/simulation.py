@@ -26,6 +26,8 @@ class MonteCarloEstimate:
     p_any_death: float
     simulations: int
     seconds: float
+    # Rounds each combat lasted, in run order, for the duration summary.
+    rounds: tuple[int, ...] = ()
 
 
 def estimate_by_simulation(
@@ -52,4 +54,5 @@ def estimate_by_simulation(
         p_any_death=sum(result.any_agent_death for result in results) / simulations,
         simulations=simulations,
         seconds=seconds,
+        rounds=tuple(result.rounds for result in results),
     )

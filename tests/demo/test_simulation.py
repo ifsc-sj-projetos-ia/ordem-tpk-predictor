@@ -51,3 +51,10 @@ def test_default_seed_gives_stable_results() -> None:
     first = estimate_by_simulation(CATALOG, spec, 40)
     second = estimate_by_simulation(CATALOG, spec, 40, seed=DEFAULT_SEED)
     assert (first.p_tpk, first.p_any_death) == (second.p_tpk, second.p_any_death)
+
+
+def test_estimate_keeps_the_rounds_of_every_combat() -> None:
+    spec = EncounterSpec((AGENT,), ("zombie",))
+    estimate = estimate_by_simulation(CATALOG, spec, 20, seed=1)
+    assert len(estimate.rounds) == 20
+    assert all(rounds >= 1 for rounds in estimate.rounds)
