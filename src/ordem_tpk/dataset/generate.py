@@ -1,0 +1,134 @@
+"""Simulated dataset rows: sample an encounter, build fresh beings, run the combat.
+
+Each encounter draws from its own seed, derived from ``(base_seed, encounter_index)``, so a
+row depends only on its index: any worker count or chunking gives identical rows. Workers are
+plain CPU processes started with ``spawn``, which behaves the same on Linux, macOS and Windows
+(the demo runs on machines of unknown hardware).
+"""
+
+import hashlib
+import math
+import os
+from collections import Counter
+from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
+from functools import partial
+from itertools import repeat
+from multiprocessing import get_context
+from random import Random
+
+from ordem_tpk.catalog.model import Catalog
+from ordem_tpk.dataset.sampling import EncounterSpec, sample_encounter
+from ordem_tpk.dataset.settings import SamplingSettings
+from ordem_tpk.model.features import PartyMember, ThreatMember, encounter_features
+from ordem_tpk.rules.agents import build_agent
+from ordem_tpk.rules.combat import CombatResult, run_combat
+from ordem_tpk.rules.threats import spawn_threat
+
+DatasetRow = dict[str, float]
+# Chunks per worker: enough to balance uneven combat lengths, few enough to keep IPC cheap.
+CHUNKS_PER_WORKER = 8
+
+
+@dataclass(frozen=True)
+class GenerationJob:
+    """What every worker needs to rebuild any encounter from its index; must pickle."""
+
+    catalog: Catalog
+    settings: SamplingSettings
+    base_seed: int
+
+
+def encounter_seed(base_seed: int, index: int) -> int:
+    """A 64-bit seed for one encounter, stable across processes and Python versions.
+
+    >>> encounter_seed(42, 0) == encounter_seed(42, 0) != encounter_seed(42, 1)
+    True
+    """
+    digest = hashlib.blake2b(f"{base_seed}:{index}".encode(), digest_size=8).digest()
+    return int.from_bytes(digest, "big")
+
+
+def build_encounter(
+    catalog: Catalog, spec: EncounterSpec
+) -> tuple[list[PartyMember], list[ThreatMember]]:
+    """Fresh full-HP beings for a sampled encounter; repeated threat ids get numbered copies.
+
+    ``party, threats = build_encounter(catalog, sample_encounter(rng, catalog, settings))``
+    """
+    party = [
+        (build, build_agent(build, catalog.nex_levels, catalog.defense_base))
+        for build in spec.party
+    ]
+    copies: Counter[str] = Counter()
+    threats: list[ThreatMember] = []
+    for threat_id in spec.threat_ids:
+        copies[threat_id] += 1
+        threat_spec = catalog.threats[threat_id]
+        threats.append((threat_spec, spawn_threat(threat_spec, copies[threat_id])))
+    return party, threats
+
+
+def fight(rng: Random, catalog: Catalog, spec: EncounterSpec) -> CombatResult:
+    """Run one combat of ``spec`` with fresh beings.
+
+    ``fight(Random(1), catalog, spec).tpk``
+    """
+    party, threats = build_encounter(catalog, spec)
+    return run_combat(rng, [being for _, being in party], [being for _, being in threats])
+
+
+def encounter_row(job: GenerationJob, index: int) -> DatasetRow:
+    """One dataset row: FEATURE_COLUMNS + LABEL_COLUMNS + METADATA_COLUMNS.
+
+    ``encounter_row(GenerationJob(catalog, settings, base_seed=7), index=0)["tpk"]``
+    """
+    seed = encounter_seed(job.base_seed, index)
+    rng = Random(seed)
+    spec = sample_encounter(rng, job.catalog, job.settings)
+    features = encounter_features(*build_encounter(job.catalog, spec))
+    result = fight(rng, job.catalog, spec)
+    return features | {
+        "tpk": int(result.tpk),
+        "any_agent_death": int(result.any_agent_death),
+        "encounter_id": index,
+        "seed": seed,
+        "rounds": result.rounds,
+        "stalemate": int(result.stalemate),
+    }
+
+
+def generate_rows(
+    job: GenerationJob, n_encounters: int, workers: int | None = None
+) -> list[DatasetRow]:
+    """``n_encounters`` simulated combats, one row each, in encounter index order.
+
+    ``workers`` defaults to every CPU; 1 runs inline without starting processes. Callers
+    using more than one worker need an ``if __name__ == "__main__":`` guard (spawn).
+    ``generate_rows(GenerationJob(catalog, settings, base_seed=1), 10_000, workers=4)``
+    """
+    return run_indexed(partial(encounter_row, job), n_encounters, workers)
+
+
+def run_indexed(
+    task: Callable[[int], DatasetRow], count: int, workers: int | None = None
+) -> list[DatasetRow]:
+    """``[task(0), ..., task(count - 1)]``, split in chunks over a process pool.
+
+    ``task`` must pickle (a module-level function or a ``partial`` of one).
+    ``run_indexed(partial(encounter_row, job), 100, workers=2)``
+    """
+    if count < 0:
+        raise ValueError(f"count must be an int >= 0, got {count!r}")
+    worker_count = workers or os.cpu_count() or 1
+    size = max(1, math.ceil(count / (worker_count * CHUNKS_PER_WORKER)))
+    chunks = [range(start, min(start + size, count)) for start in range(0, count, size)]
+    if worker_count == 1:
+        return [row for chunk in chunks for row in _run_chunk(task, chunk)]
+    with ProcessPoolExecutor(worker_count, mp_context=get_context("spawn")) as pool:
+        return [row for rows in pool.map(_run_chunk, repeat(task), chunks) for row in rows]
+
+
+def _run_chunk(task: Callable[[int], DatasetRow], indices: range) -> list[DatasetRow]:
+    return [task(index) for index in indices]
