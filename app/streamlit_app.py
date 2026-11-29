@@ -19,6 +19,7 @@ from ordem_tpk.demo.encounter_form import (
     threat_options,
 )
 from ordem_tpk.demo.files import load_demo_context
+from ordem_tpk.demo.formatting import format_decimal, format_probability
 from ordem_tpk.demo.labels import (
     ATTRIBUTE_LABELS,
     BALANCE_LABELS,
@@ -36,7 +37,7 @@ from ordem_tpk.demo.party_form import (
     suggested_attributes,
     weapon_options,
 )
-from ordem_tpk.demo.presentation import comparison_table, format_probability, timing_caption
+from ordem_tpk.demo.presentation import comparison_table, timing_caption
 from ordem_tpk.demo.risk import (
     PredictorStatus,
     RiskEstimate,
@@ -160,7 +161,7 @@ def show_assessment(assessment: EncounterAssessment, prediction: RiskEstimate | 
     rulebook.metric(
         "Livro p. 177 (VD/NEX)",
         label(BALANCE_LABELS, balance.category),
-        f"razão {balance.ratio:.2f}".replace(".", ","),
+        f"razão {format_decimal(balance.ratio)}",
         delta_color="off",
     )
     if prediction is not None:

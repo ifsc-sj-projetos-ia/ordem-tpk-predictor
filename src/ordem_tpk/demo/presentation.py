@@ -1,18 +1,10 @@
-"""Numbers for the demo screen: Brazilian percentages and the model-vs-simulation table."""
+"""Numbers for the demo screen: the model-vs-simulation table and the timing caption."""
 
+from ordem_tpk.demo.formatting import format_decimal, format_probability
 from ordem_tpk.demo.risk import RiskEstimate
 from ordem_tpk.demo.simulation import MonteCarloEstimate
 
 NOT_AVAILABLE = "—"
-
-
-def format_probability(probability: float) -> str:
-    """A probability as a Brazilian percentage with one decimal.
-
-    >>> format_probability(0.2734)
-    '27,3%'
-    """
-    return f"{probability * 100:.1f}%".replace(".", ",")
 
 
 def comparison_table(
@@ -44,6 +36,6 @@ def timing_caption(simulated: MonteCarloEstimate) -> str:
     '1000 simulações em 0,33 s (0,33 ms por combate)'
     """
     per_combat = simulated.seconds * 1000 / simulated.simulations
-    total = f"{simulated.seconds:.2f}".replace(".", ",")
-    each = f"{per_combat:.2f}".replace(".", ",")
+    total = format_decimal(simulated.seconds)
+    each = format_decimal(per_combat)
     return f"{simulated.simulations} simulações em {total} s ({each} ms por combate)"
