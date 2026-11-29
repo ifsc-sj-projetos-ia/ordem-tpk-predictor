@@ -1,0 +1,72 @@
+"""The trained model as the demo sees it: optional, loaded once, explained in Portuguese.
+
+The demo codes against these protocols rather than ``model.predictor`` so it starts without
+importing pandas, sklearn and SHAP when there is no model file, and so tests can use a fake.
+"""
+
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+from ordem_tpk.demo.labels import FEATURE_LABELS, label
+
+
+class RiskEstimate(Protocol):
+    """What ``model.predictor.Prediction`` offers the demo."""
+
+    @property
+    def p_tpk(self) -> float: ...
+
+    @property
+    def p_any_death(self) -> float: ...
+
+    @property
+    def top_factors(self) -> Sequence[tuple[str, float]]: ...
+
+
+class RiskPredictor(Protocol):
+    """What ``model.predictor.TpkPredictor`` offers the demo."""
+
+    def predict(self, features: Mapping[str, float]) -> RiskEstimate: ...
+
+
+@dataclass(frozen=True)
+class PredictorStatus:
+    """The loaded predictor, or None with a Portuguese notice saying why the demo runs without."""
+
+    predictor: RiskPredictor | None
+    notice: str | None
+
+
+def load_predictor(path: Path, load: Callable[[Path], RiskPredictor]) -> PredictorStatus:
+    """Load the model if its file is there; any failure leaves the demo on Monte Carlo only.
+
+    A model pickled by other library versions can fail to load on a machine; the demo
+    must still work, so the error becomes a notice instead of a crash.
+    ``load_predictor(Path("models/tpk_predictor.joblib"), TpkPredictor.load).predictor``
+    """
+    if not path.exists():
+        return PredictorStatus(
+            None,
+            f"Modelo não encontrado em {path}. A demo segue só com a simulação Monte Carlo; "
+            "treine o modelo com scripts/train_model.py para ver a previsão instantânea.",
+        )
+    try:
+        return PredictorStatus(load(path), None)
+    except Exception as error:  # noqa: BLE001 - any load failure degrades to Monte Carlo
+        return PredictorStatus(
+            None,
+            f"Não foi possível carregar o modelo em {path} ({type(error).__name__}: {error}). "
+            "A demo segue só com a simulação Monte Carlo.",
+        )
+
+
+def describe_factor(feature: str, contribution: float) -> str:
+    """One SHAP factor as a Portuguese sentence; contributions are booster log-odds.
+
+    >>> describe_factor("challenge_to_nex_ratio", 1.8)
+    'Razão VD/NEX aumenta o risco de TPK (+1.80)'
+    """
+    direction = "aumenta" if contribution > 0 else "reduz"
+    return f"{label(FEATURE_LABELS, feature)} {direction} o risco de TPK ({contribution:+.2f})"

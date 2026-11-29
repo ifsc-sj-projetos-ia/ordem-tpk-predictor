@@ -1,0 +1,56 @@
+from collections.abc import Mapping
+from pathlib import Path
+
+from ordem_tpk.dataset.schema import FEATURE_COLUMNS
+from ordem_tpk.demo.labels import FEATURE_LABELS
+from ordem_tpk.demo.risk import RiskPredictor, describe_factor, load_predictor
+from ordem_tpk.model.predictor import Prediction
+
+
+class FakePredictor:
+    """Same public interface as TpkPredictor, with a fixed answer."""
+
+    def predict(self, features: Mapping[str, float]) -> Prediction:
+        return Prediction(0.25, 0.5, [("challenge_to_nex_ratio", 1.2)])
+
+
+def load_fake(path: Path) -> RiskPredictor:
+    return FakePredictor()
+
+
+def load_broken(path: Path) -> RiskPredictor:
+    raise ModuleNotFoundError("No module named 'sklearn.old'")
+
+
+def test_every_feature_has_a_label() -> None:
+    assert set(FEATURE_LABELS) == set(FEATURE_COLUMNS)
+
+
+def test_missing_model_file_gives_notice(tmp_path: Path) -> None:
+    status = load_predictor(tmp_path / "absent.joblib", load_fake)
+    assert status.predictor is None
+    assert status.notice is not None
+    assert "Monte Carlo" in status.notice
+
+
+def test_present_model_file_loads(tmp_path: Path) -> None:
+    path = tmp_path / "model.joblib"
+    path.write_bytes(b"")
+    status = load_predictor(path, load_fake)
+    assert status.notice is None
+    assert status.predictor is not None
+    assert status.predictor.predict({}).p_tpk == 0.25
+
+
+def test_load_failure_degrades_to_notice(tmp_path: Path) -> None:
+    path = tmp_path / "model.joblib"
+    path.write_bytes(b"")
+    status = load_predictor(path, load_broken)
+    assert status.predictor is None
+    assert status.notice is not None
+    assert "ModuleNotFoundError: No module named 'sklearn.old'" in status.notice
+
+
+def test_factor_sentences_state_direction() -> None:
+    assert describe_factor("party_size", -0.4) == "Tamanho do grupo reduz o risco de TPK (-0.40)"
+    assert describe_factor("nex_sum", 0.31).startswith("Soma de NEX aumenta")
