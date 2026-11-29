@@ -65,4 +65,4 @@ addopts = "--cov=ordem_tpk --cov-report=term-missing --cov-fail-under=100"
 [tool.coverage.run]
 branch = true
 # I/O adapters left unverified (see CLAUDE.md "Tests"). A test audits this list.
-omit = []
+omit = ["src/ordem_tpk/catalog/files.py"]
