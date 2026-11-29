@@ -37,17 +37,25 @@ class ProbabilisticClassifier(Protocol):
     def predict_proba(self, features: pd.DataFrame) -> npt.NDArray[np.float64]: ...
 
 
+def require_columns(frame: pd.DataFrame, columns: Sequence[str]) -> None:
+    """Raise naming every column of ``columns`` that ``frame`` lacks.
+
+    >>> require_columns(pd.DataFrame({"tpk": [1]}), ["tpk", "encounter_id"])
+    Traceback (most recent call last):
+    ValueError: frame lacks columns ['encounter_id']; expected all of ['tpk', 'encounter_id']
+    """
+    missing = [column for column in columns if column not in frame.columns]
+    if missing:
+        raise ValueError(f"frame lacks columns {missing}; expected all of {list(columns)}")
+
+
 def feature_matrix(frame: pd.DataFrame) -> pd.DataFrame:
     """The contract's feature columns of ``frame``, in contract order.
 
     >>> list(feature_matrix(frame).columns) == list(FEATURE_COLUMNS)  # doctest: +SKIP
     True
     """
-    missing = [column for column in FEATURE_COLUMNS if column not in frame.columns]
-    if missing:
-        raise ValueError(
-            f"frame lacks feature columns {missing}; expected all of {FEATURE_COLUMNS}"
-        )
+    require_columns(frame, FEATURE_COLUMNS)
     return frame.loc[:, list(FEATURE_COLUMNS)]
 
 
