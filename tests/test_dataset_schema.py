@@ -1,15 +1,19 @@
 from ordem_tpk.dataset.schema import (
+    ANY_DEATH_RISK_DIRECTION,
     FEATURE_COLUMNS,
     LABEL_COLUMNS,
     METADATA_COLUMNS,
     REFERENCE_LABEL_COLUMNS,
     REFERENCE_METADATA_COLUMNS,
+    RISK_DIRECTION_BY_LABEL,
     TPK_RISK_DIRECTION,
 )
 
 
-def test_every_feature_has_a_risk_direction() -> None:
-    assert set(TPK_RISK_DIRECTION) == set(FEATURE_COLUMNS)
+def test_every_label_has_a_direction_for_every_feature() -> None:
+    assert set(RISK_DIRECTION_BY_LABEL) == set(LABEL_COLUMNS)
+    for directions in RISK_DIRECTION_BY_LABEL.values():
+        assert set(directions) == set(FEATURE_COLUMNS)
 
 
 def test_column_groups_never_overlap() -> None:
@@ -18,7 +22,15 @@ def test_column_groups_never_overlap() -> None:
 
 
 def test_risk_directions_are_signs() -> None:
-    assert set(TPK_RISK_DIRECTION.values()) <= {-1, 0, 1}
+    for directions in RISK_DIRECTION_BY_LABEL.values():
+        assert set(directions.values()) <= {-1, 0, 1}
+
+
+def test_death_directions_free_party_size_and_class_counts_only() -> None:
+    differing = {f for f in FEATURE_COLUMNS if ANY_DEATH_RISK_DIRECTION[f] != TPK_RISK_DIRECTION[f]}
+    assert differing == {"party_size"}
+    free = ("party_size", "n_combatant", "n_specialist", "n_occultist")
+    assert all(ANY_DEATH_RISK_DIRECTION[feature] == 0 for feature in free)
 
 
 def test_reference_columns_never_overlap_features() -> None:

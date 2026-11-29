@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 
 import pandas as pd
 
-from ordem_tpk.dataset.schema import FEATURE_COLUMNS, LABEL_COLUMNS
+from ordem_tpk.dataset.schema import FEATURE_COLUMNS, LABEL_COLUMNS, RISK_DIRECTION_BY_LABEL
 from ordem_tpk.model.columns import feature_matrix, require_columns
 from ordem_tpk.model.estimators import (
     HyperparameterGrid,
@@ -102,7 +102,12 @@ def fit_label_models(train: pd.DataFrame, label: str, config: TrainingConfig) ->
     """
     features, labels = feature_matrix(train), train[label]
     folds = grouped_folds(train, label=label, n_folds=config.n_folds, seed=config.seed)
-    search = MainModelSearch(grid=config.boosting_grid, seed=config.seed, n_jobs=config.n_jobs)
+    search = MainModelSearch(
+        grid=config.boosting_grid,
+        risk_direction=RISK_DIRECTION_BY_LABEL[label],
+        seed=config.seed,
+        n_jobs=config.n_jobs,
+    )
     main = fit_main_model(features, labels, folds, search)
     candidates: dict[str, ProbabilisticClassifier] = {
         "rulebook": build_rulebook_baseline(),

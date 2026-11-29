@@ -61,3 +61,19 @@ TPK_RISK_DIRECTION: dict[str, int] = {
     "rounds_for_threats_to_drop_party": -1,
     "rounds_for_party_to_drop_threats": 1,
 }
+
+# "At least one agent dies" has its own directions: a bigger party gives the threats more
+# targets and more chances to drop someone, so party size and the class counts are left
+# to the model rather than pushed the TPK way (-1). Everything else pushes as for TPK.
+ANY_DEATH_RISK_DIRECTION: dict[str, int] = {
+    **TPK_RISK_DIRECTION,
+    "party_size": 0,
+    "n_combatant": 0,
+    "n_specialist": 0,
+    "n_occultist": 0,
+}
+
+RISK_DIRECTION_BY_LABEL: dict[str, dict[str, int]] = {
+    "tpk": TPK_RISK_DIRECTION,
+    "any_agent_death": ANY_DEATH_RISK_DIRECTION,
+}

@@ -1,6 +1,6 @@
 import pytest
 
-from ordem_tpk.dataset.schema import FEATURE_COLUMNS
+from ordem_tpk.dataset.schema import FEATURE_COLUMNS, TPK_RISK_DIRECTION
 from ordem_tpk.model.columns import feature_matrix
 from ordem_tpk.model.estimators import build_boosting
 from ordem_tpk.model.explanation import BoostingExplainer, global_importance, top_contributions
@@ -12,7 +12,9 @@ FEATURES = feature_matrix(DATASET)
 
 @pytest.fixture(scope="module")
 def explainer() -> BoostingExplainer:
-    return BoostingExplainer(build_boosting(seed=0).fit(FEATURES, DATASET["tpk"]))
+    return BoostingExplainer(
+        build_boosting(seed=0, risk_direction=TPK_RISK_DIRECTION).fit(FEATURES, DATASET["tpk"])
+    )
 
 
 def test_contributions_have_one_value_per_feature_and_row(explainer: BoostingExplainer) -> None:

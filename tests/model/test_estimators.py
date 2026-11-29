@@ -3,7 +3,11 @@ import pandas as pd
 import pytest
 from sklearn.metrics import roc_auc_score
 
-from ordem_tpk.dataset.schema import FEATURE_COLUMNS
+from ordem_tpk.dataset.schema import (
+    ANY_DEATH_RISK_DIRECTION,
+    FEATURE_COLUMNS,
+    TPK_RISK_DIRECTION,
+)
 from ordem_tpk.model.columns import feature_matrix
 from ordem_tpk.model.estimators import (
     MainModel,
@@ -36,7 +40,7 @@ def held_out_auc(model: ProbabilisticClassifier) -> float:
         build_rulebook_baseline(),
         build_logistic(),
         build_random_forest(n_trees=30, seed=0, n_jobs=None),
-        build_boosting(seed=0),
+        build_boosting(seed=0, risk_direction=TPK_RISK_DIRECTION),
     ],
     ids=["rulebook", "logistic", "forest", "boosting"],
 )
@@ -64,13 +68,19 @@ def test_feature_matrix_names_missing_columns() -> None:
 
 
 def test_constraints_follow_risk_direction() -> None:
-    constraints = dict(zip(FEATURE_COLUMNS, monotonic_constraints(), strict=True))
+    constraints = dict(zip(FEATURE_COLUMNS, monotonic_constraints(TPK_RISK_DIRECTION), strict=True))
     assert (constraints["challenge_to_nex_ratio"], constraints["party_size"]) == (1, -1)
+
+
+def test_death_boosting_leaves_party_size_free() -> None:
+    booster = build_boosting(seed=0, risk_direction=ANY_DEATH_RISK_DIRECTION)
+    constraints = dict(zip(FEATURE_COLUMNS, booster.monotonic_cst, strict=True))
+    assert (constraints["challenge_to_nex_ratio"], constraints["party_size"]) == (1, 0)
 
 
 def test_boosting_never_stops_early_on_an_ungrouped_holdout() -> None:
     # "auto" would switch early stopping on above 10,000 rows with a random holdout.
-    assert build_boosting(seed=0).early_stopping is False
+    assert build_boosting(seed=0, risk_direction=TPK_RISK_DIRECTION).early_stopping is False
 
 
 def ratio_sweep(base: pd.DataFrame) -> pd.DataFrame:
@@ -82,7 +92,11 @@ def ratio_sweep(base: pd.DataFrame) -> pd.DataFrame:
 @pytest.fixture(scope="module")
 def main_model() -> MainModel:
     folds = grouped_folds(TRAIN, label="tpk", n_folds=3, seed=0)
-    search = MainModelSearch(grid={"learning_rate": LEARNING_RATES, "max_iter": [40]}, seed=0)
+    search = MainModelSearch(
+        grid={"learning_rate": LEARNING_RATES, "max_iter": [40]},
+        risk_direction=TPK_RISK_DIRECTION,
+        seed=0,
+    )
     return fit_main_model(feature_matrix(TRAIN), TRAIN["tpk"], folds, search)
 
 

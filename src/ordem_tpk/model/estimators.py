@@ -19,7 +19,7 @@ from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from ordem_tpk.dataset.schema import FEATURE_COLUMNS, TPK_RISK_DIRECTION
+from ordem_tpk.dataset.schema import FEATURE_COLUMNS
 from ordem_tpk.model.splitting import FoldIndices
 
 # The rulebook p. 177 balances an encounter by summed VD over summed NEX; it is the one
@@ -80,41 +80,45 @@ def build_random_forest(*, n_trees: int, seed: int, n_jobs: int | None) -> Proba
     return forest
 
 
-def monotonic_constraints() -> list[int]:
+def monotonic_constraints(risk_direction: Mapping[str, int]) -> list[int]:
     """Risk direction of each feature in contract order, as HistGradientBoosting expects.
 
-    >>> len(monotonic_constraints()) == len(FEATURE_COLUMNS)
+    >>> from ordem_tpk.dataset.schema import TPK_RISK_DIRECTION
+    >>> len(monotonic_constraints(TPK_RISK_DIRECTION)) == len(FEATURE_COLUMNS)
     True
     """
-    return [TPK_RISK_DIRECTION[column] for column in FEATURE_COLUMNS]
+    return [risk_direction[column] for column in FEATURE_COLUMNS]
 
 
-def build_boosting(seed: int) -> HistGradientBoostingClassifier:
-    """Gradient boosting constrained so more threat never lowers risk, nor more party raises it.
+def build_boosting(seed: int, risk_direction: Mapping[str, int]) -> HistGradientBoostingClassifier:
+    """Gradient boosting constrained to push risk along ``risk_direction`` per feature.
 
-    The same directions serve ``any_agent_death``: whatever makes a TPK likelier also
-    makes losing one agent likelier.
+    Each label has its own map (``RISK_DIRECTION_BY_LABEL``): a bigger party lowers TPK
+    risk but not necessarily the risk that someone dies.
 
     Early stopping is off: scikit-learn's ``"auto"`` turns it on above 10,000 rows and
     then holds out a random, ungrouped slice, so copies of one encounter would sit on
     both sides of it. Capacity comes from the grid (``max_iter`` among it) instead.
 
-    >>> build_boosting(seed=0).monotonic_cst[:2]
+    >>> from ordem_tpk.dataset.schema import TPK_RISK_DIRECTION
+    >>> build_boosting(seed=0, risk_direction=TPK_RISK_DIRECTION).monotonic_cst[:2]
     [-1, -1]
     """
     return HistGradientBoostingClassifier(
         max_iter=200,
         early_stopping=False,
-        monotonic_cst=monotonic_constraints(),
+        monotonic_cst=monotonic_constraints(risk_direction),
         random_state=seed,
     )
 
 
 @dataclass(frozen=True)
 class MainModelSearch:
-    """The small hyperparameter grid tried for the main model, and how to run it."""
+    """The small hyperparameter grid tried for the main model, its label's monotonic
+    directions, and how to run it."""
 
     grid: HyperparameterGrid
+    risk_direction: Mapping[str, int]
     seed: int
     n_jobs: int | None = None
 
@@ -143,10 +147,11 @@ def fit_main_model(
     all of ``features``; the default ensemble would average one booster and one map per
     fold, and no single tree model would explain its output.
 
-    >>> fit_main_model(features, labels, folds, MainModelSearch(grid, seed=0))  # doctest: +SKIP
+    >>> search = MainModelSearch(grid, TPK_RISK_DIRECTION, seed=0)  # doctest: +SKIP
+    >>> fit_main_model(features, labels, folds, search)  # doctest: +SKIP
     """
     grid_search = GridSearchCV(
-        build_boosting(search.seed),
+        build_boosting(search.seed, search.risk_direction),
         dict(search.grid),
         scoring="neg_log_loss",
         cv=folds,
@@ -154,7 +159,7 @@ def fit_main_model(
         refit=False,  # the calibrator below fits the one booster that ships
     ).fit(features, labels)
     calibrated = CalibratedClassifierCV(
-        build_boosting(search.seed).set_params(**grid_search.best_params_),
+        build_boosting(search.seed, search.risk_direction).set_params(**grid_search.best_params_),
         method="isotonic",
         cv=folds,
         ensemble=False,
