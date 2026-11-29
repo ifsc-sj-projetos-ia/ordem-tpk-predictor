@@ -11,7 +11,7 @@ aprenderia padrões falsos.
 
 ## Decisão
 
-Dez das 37 ameaças do catálogo ficam fora do sorteio. A lista e o motivo de cada uma estão em
+Nove das 37 ameaças do catálogo ficam fora do sorteio. A lista e o motivo de cada uma estão em
 `configs/encounters.yaml`:
 
 - imunes a todo dano ou a quase todo (Escutado, Aracnasita, Sukkalgir);
@@ -21,6 +21,7 @@ Dez das 37 ameaças do catálogo ficam fora do sorteio. A lista e o motivo de ca
 
 ## Consequências
 
-- Restam 27 ameaças para o sorteio, com VD de 10 a 160.
-- O modelo não vale para essas dez ameaças, o que entra nas limitações do relatório.
+- Restam 28 ameaças para o sorteio, com VD de 10 a 140 (as duas de VD 160 estão entre as
+  excluídas).
+- O modelo não vale para essas nove ameaças, o que entra nas limitações do relatório.
 - Elas podem voltar ao sorteio conforme o simulador ganhar as mecânicas que faltam.
