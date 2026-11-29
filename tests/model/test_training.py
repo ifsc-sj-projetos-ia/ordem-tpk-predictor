@@ -81,3 +81,20 @@ def test_main_model_is_scored_through_the_shipped_predictor(
     expected = reference[REFERENCE_PROBABILITY_COLUMNS[label]]
     error = small_training.report.labels[label].reference_error[MAIN_MODEL_NAME]
     assert error == pytest.approx(float(np.abs(served - expected).mean()))
+
+
+def test_reference_rows_seen_in_training_are_dropped() -> None:
+    # Same seed: the reference holds exactly the dataset's encounters, so every training-side
+    # encounter overlaps and only the test side is scored against Monte Carlo.
+    combats = synthetic_dataset(n_encounters=80, combats_per_encounter=2, seed=56)
+    reference = synthetic_reference(n_encounters=80, seed=56)
+    report = train_surrogate(combats, SMALL_CONFIG, reference).report
+    assert report.reference_dropped == report.train_encounters
+    assert report.reference_encounters == report.test_encounters
+
+
+def test_fully_seen_reference_reports_no_monte_carlo_error() -> None:
+    combats = synthetic_dataset(n_encounters=80, combats_per_encounter=2, seed=57)
+    report = train_surrogate(combats, SMALL_CONFIG, synthetic_reference(5, seed=58)[:0]).report
+    assert report.labels["tpk"].reference_error == {}
+    assert (report.reference_encounters, report.reference_dropped) == (0, 0)

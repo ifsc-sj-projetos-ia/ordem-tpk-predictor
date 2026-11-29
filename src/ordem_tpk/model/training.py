@@ -4,7 +4,8 @@ One grouped split serves both labels, so all models are compared on the same uns
 encounters (distinct feature vectors, see ``splitting``). The predictor keeps the main
 models fitted on the training side only, and the main model's rows are scored through
 ``TpkPredictor.probabilities`` (clipped and nested): the reported metrics are then exactly
-the metrics of what the demo serves.
+the metrics of what the demo serves. Reference encounters whose feature vector also sits on
+the training side are dropped before the Monte Carlo error, so that error is out of sample.
 """
 
 from collections.abc import Mapping
@@ -75,11 +76,17 @@ class LabelReport:
 
 @dataclass(frozen=True)
 class TrainingReport:
-    """Sizes of the split and one :class:`LabelReport` per label."""
+    """Sizes of the split and one :class:`LabelReport` per label.
+
+    ``reference_encounters`` counts the reference rows scored for the Monte Carlo error and
+    ``reference_dropped`` those left out because the training side holds their feature vector.
+    """
 
     train_encounters: int
     test_encounters: int
     labels: dict[str, LabelReport]
+    reference_encounters: int = 0
+    reference_dropped: int = 0
 
 
 @dataclass(frozen=True)
@@ -179,6 +186,16 @@ def reference_errors(
     }
 
 
+def unseen_reference(reference: pd.DataFrame, train: pd.DataFrame) -> pd.DataFrame:
+    """Reference rows whose feature vector never appears on the training side.
+
+    >>> len(unseen_reference(reference, train)) <= len(reference)  # doctest: +SKIP
+    True
+    """
+    seen = set(encounter_groups(train))
+    return reference[~encounter_groups(reference).isin(seen).to_numpy()]
+
+
 def report_label(
     models: LabelModels,
     predictor: TpkPredictor,
@@ -188,7 +205,7 @@ def report_label(
 ) -> LabelReport:
     """Score one label on the test side and, when given, on the Monte Carlo reference."""
     report = score_on_test(models, predictor, test, label)
-    if reference is None:
+    if reference is None or reference.empty:
         return report
     return replace(report, reference_error=reference_errors(models, predictor, reference, label))
 
@@ -213,12 +230,15 @@ def train_surrogate(
     train, test = frame.iloc[split.train], frame.iloc[split.test]
     models = {label: fit_label_models(train, label, config) for label in LABEL_COLUMNS}
     predictor = TpkPredictor(models["tpk"].main, models["any_agent_death"].main)
+    unseen = None if reference is None else unseen_reference(reference, train)
+    scored = 0 if unseen is None else len(unseen)
     report = TrainingReport(
         train_encounters=encounter_groups(train).nunique(),
         test_encounters=encounter_groups(test).nunique(),
         labels={
-            label: report_label(models[label], predictor, test, reference, label)
-            for label in models
+            label: report_label(models[label], predictor, test, unseen, label) for label in models
         },
+        reference_encounters=scored,
+        reference_dropped=0 if reference is None else len(reference) - scored,
     )
     return TrainedSurrogate(predictor=predictor, report=report)
