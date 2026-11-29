@@ -8,7 +8,9 @@ from pathlib import Path
 
 import streamlit as st
 
+from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.dataset.sampling import EncounterSpec
+from ordem_tpk.demo.answer import MainAnswer, main_answer
 from ordem_tpk.demo.encounter_form import (
     EncounterAssessment,
     ThreatOption,
@@ -19,7 +21,7 @@ from ordem_tpk.demo.encounter_form import (
     threat_options,
 )
 from ordem_tpk.demo.files import load_demo_context
-from ordem_tpk.demo.formatting import format_decimal, format_probability
+from ordem_tpk.demo.formatting import format_count, format_decimal, format_probability
 from ordem_tpk.demo.labels import (
     ATTRIBUTE_LABELS,
     BALANCE_LABELS,
@@ -28,6 +30,19 @@ from ordem_tpk.demo.labels import (
     PROTECTION_LABELS,
     WEAPON_LABELS,
     label,
+)
+from ordem_tpk.demo.messages import (
+    OUTSIDE_TRAINING_NOTICE,
+    VERDICT_BANDS_TEXT,
+    book_disagreement,
+    death_frequency_text,
+    limitation_effects,
+    limitations_notice,
+    model_disagreement,
+    monte_carlo_text,
+    rulebook_sum_text,
+    tpk_frequency_text,
+    verdict_for,
 )
 from ordem_tpk.demo.party_form import (
     AgentChoice,
@@ -49,9 +64,11 @@ from ordem_tpk.demo.risk import (
 from ordem_tpk.demo.simulation import (
     DEFAULT_SEED,
     DEFAULT_SIMULATIONS,
+    MonteCarloEstimate,
     estimate_by_simulation,
 )
 from ordem_tpk.demo.sources import MODEL_FILE, DemoContext, catalog_source
+from ordem_tpk.demo.training_range import outside_training_reasons
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -156,35 +173,6 @@ def threat_form(context: DemoContext) -> dict[str, int]:
     }
 
 
-def show_assessment(assessment: EncounterAssessment, prediction: RiskEstimate | None) -> None:
-    balance = assessment.balance
-    tpk, death, rulebook = st.columns(3)
-    if prediction is not None:
-        tpk.metric("P(TPK) — modelo", format_probability(prediction.p_tpk))
-        death.metric("P(pelo menos uma morte) — modelo", format_probability(prediction.p_any_death))
-    rulebook.metric(
-        "Livro p. 177 (VD/NEX)",
-        label(BALANCE_LABELS, balance.category),
-        f"razão {format_decimal(balance.ratio)}",
-        delta_color="off",
-    )
-    if prediction is not None:
-        st.markdown("**Principais fatores (SHAP)**")
-        for feature, contribution in prediction.top_factors:
-            st.markdown(f"- {describe_factor(feature, contribution)}")
-
-
-def show_monte_carlo(
-    context: DemoContext, spec: EncounterSpec, prediction: RiskEstimate | None, seed: int
-) -> None:
-    if not st.button(f"Confirmar com Monte Carlo ({DEFAULT_SIMULATIONS} simulações)"):
-        return
-    with st.spinner("Simulando combates..."):
-        estimate = estimate_by_simulation(context.catalog, spec, DEFAULT_SIMULATIONS, seed)
-    st.table(comparison_table(prediction, estimate))
-    st.caption(timing_caption(estimate))
-
-
 def party_form(context: DemoContext) -> list[AgentChoice]:
     st.header("Grupo")
     party_size = st.number_input(
@@ -197,15 +185,105 @@ def show_risk(
     context: DemoContext, spec: EncounterSpec, status: PredictorStatus, seed: int
 ) -> None:
     assessment = assess_encounter(context.catalog, spec)
-    prediction = None
-    if status.predictor is not None:
-        outcome = predict_or_notice(status.predictor, assessment.features)
-        prediction = outcome.estimate
-        if outcome.notice:
-            st.warning(outcome.notice)
-    st.header("Risco")
-    show_assessment(assessment, prediction)
-    show_monte_carlo(context, spec, prediction, seed)
+    st.header("Risco estimado")
+    headline = st.container()
+    reasons = outside_training_reasons(context.settings, spec, assessment.balance.ratio)
+    if reasons:
+        st.warning(OUTSIDE_TRAINING_NOTICE)
+        st.markdown("\n".join(f"- {reason}" for reason in reasons))
+    prediction = model_prediction(status, assessment, outside_training=bool(reasons))
+    estimate = monte_carlo(context, spec, seed, automatic=prediction is None)
+    with headline:
+        show_headline(assessment, prediction, estimate)
+    show_details(assessment, prediction, estimate)
+
+
+def model_prediction(
+    status: PredictorStatus, assessment: EncounterAssessment, outside_training: bool
+) -> RiskEstimate | None:
+    # Outside the training region the model extrapolates, so its numbers are not shown.
+    if status.predictor is None or outside_training:
+        return None
+    outcome = predict_or_notice(status.predictor, assessment.features)
+    if outcome.notice:
+        st.warning(outcome.notice)
+    return outcome.estimate
+
+
+@st.cache_data(show_spinner=False, max_entries=64)
+def cached_simulation(_catalog: Catalog, spec: EncounterSpec, seed: int) -> MonteCarloEstimate:
+    # The catalog is the same for the whole session, so only spec and seed key the cache.
+    return estimate_by_simulation(_catalog, spec, DEFAULT_SIMULATIONS, seed)
+
+
+def monte_carlo(
+    context: DemoContext, spec: EncounterSpec, seed: int, automatic: bool
+) -> MonteCarloEstimate | None:
+    # Without a usable model, Monte Carlo is the answer and runs at once; otherwise it is a
+    # confirmation the GM asks for.
+    label_text = f"Confirmar com Monte Carlo ({format_count(DEFAULT_SIMULATIONS)} simulações)"
+    if not automatic and not st.button(label_text):
+        return None
+    with st.spinner("Simulando combates..."):
+        return cached_simulation(context.catalog, spec, seed)
+
+
+def show_headline(
+    assessment: EncounterAssessment,
+    prediction: RiskEstimate | None,
+    estimate: MonteCarloEstimate | None,
+) -> None:
+    if prediction is not None and estimate is not None:
+        disagreement = model_disagreement(prediction.p_tpk, estimate.p_tpk)
+        if disagreement:
+            st.warning(disagreement)
+    answer = main_answer(prediction, estimate)
+    if answer is not None:
+        show_main_answer(answer)
+        book = book_disagreement(assessment.balance.category, answer.p_tpk)
+        if book:
+            st.info(book)
+    st.info(limitations_notice())
+    st.caption("\n".join(f"- {effect}" for effect in limitation_effects()))
+
+
+def show_main_answer(answer: MainAnswer) -> None:
+    verdict = verdict_for(answer.p_tpk)
+    st.markdown(f"## :{verdict.color}[{verdict.label}]")
+    st.caption(f"{verdict.band}, nas condições simuladas. {VERDICT_BANDS_TEXT}")
+    tpk, death = st.columns(2)
+    tpk.metric(f"P(TPK) — {answer.source}", format_probability(answer.p_tpk))
+    tpk.markdown(tpk_frequency_text(answer.p_tpk))
+    death.metric(
+        f"P(pelo menos uma morte) — {answer.source}", format_probability(answer.p_any_death)
+    )
+    death.markdown(death_frequency_text(answer.p_any_death))
+    if answer.interval:
+        st.caption(f"P(TPK) simulada com intervalo de confiança de 95%: {answer.interval}")
+
+
+def show_details(
+    assessment: EncounterAssessment,
+    prediction: RiskEstimate | None,
+    estimate: MonteCarloEstimate | None,
+) -> None:
+    balance = assessment.balance
+    st.metric(
+        "Livro p. 177 (VD/NEX)",
+        label(BALANCE_LABELS, balance.category),
+        f"razão {format_decimal(balance.ratio)}",
+        delta_color="off",
+    )
+    features = assessment.features
+    st.caption(rulebook_sum_text(features["challenge_value_sum"], features["nex_sum"]))
+    if prediction is not None:
+        st.markdown("**Principais fatores (SHAP)**")
+        for feature, contribution in prediction.top_factors:
+            st.markdown(f"- {describe_factor(feature, contribution)}")
+    if estimate is not None:
+        st.table(comparison_table(prediction, estimate))
+        simulated = monte_carlo_text(estimate.p_tpk, estimate.simulations)
+        st.caption(f"P(TPK) simulada: {simulated}. {timing_caption(estimate)}")
 
 
 def main() -> None:
