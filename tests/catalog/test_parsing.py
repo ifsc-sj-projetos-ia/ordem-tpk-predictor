@@ -1,0 +1,254 @@
+"""Config documents become rules-domain specs; malformed input names what is wrong."""
+
+from typing import Any
+
+import pytest
+
+from ordem_tpk.catalog.parsing import (
+    build_catalog,
+    parse_excluded_threats,
+    parse_rules,
+    parse_threats,
+)
+from ordem_tpk.rules.being import Attack, CheckBonus
+from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
+
+# Made-up numbers throughout: real stat blocks never enter the repo (docs/adr/0001).
+
+
+def rules_doc() -> dict[str, Any]:
+    return {
+        "nex_levels": [5, 10, 15],
+        "classes": {
+            "fighter": {
+                "hit_points": {"initial": 21, "per_level": 5},
+                "proficiencies": ["simple_weapons", "tactical_weapons"],
+            }
+        },
+        "defense": {"base": 11},
+        "weapons": {
+            "stick": {
+                "category": 0,
+                "damage": [1, 5],
+                "critical": [20, 2],
+                "kind": "melee",
+                "type": "impact",
+            },
+            "blade": {
+                "category": 1,
+                "damage": [2, 7],
+                "critical": [18, 3],
+                "kind": "melee",
+                "type": "slashing",
+                "tactical": True,
+            },
+            "fist": {
+                "category": None,
+                "damage": [1, 3],
+                "critical": [20, 2],
+                "kind": "melee",
+                "type": "impact",
+            },
+        },
+        "protections": {
+            "light": {"defense": 4, "category": 1},
+            "heavy": {"defense": 9, "category": 2, "resistance": {"impact": 3}},
+            "shield": {"defense": 1, "category": 1},
+        },
+        "encounter_balance": {"easy": 0.4, "balanced": 1, "hard": 1.7},
+    }
+
+
+def creature(threat_id: str = "made_up", **overrides: Any) -> dict[str, Any]:
+    entry: dict[str, Any] = {
+        "id": threat_id,
+        "challenge_value": 30,
+        "defense": 16,
+        "hit_points": 44,
+        "initiative": {"dice": 2, "bonus": 3},
+        "saves": {"fortitude": {"dice": 3, "bonus": 7}},
+        "attributes": {"vigor": 4},
+        "resistances": {"cold": 6},
+        "vulnerabilities": ["fire"],
+        "immunities": ["mental"],
+        "attacks": [
+            {
+                "name": "swipe",
+                "kind": "melee",
+                "count": 2,
+                "test": {"dice": 2, "bonus": 6},
+                "damage": [
+                    {"dice": 1, "sides": 6, "bonus": 2, "type": "slashing"},
+                    {"dice": 1, "sides": 4, "bonus": 0, "type": "cold"},
+                ],
+                "critical": {"threat_range": 19, "multiplier": 3},
+            }
+        ],
+    }
+    entry.update(overrides)
+    return entry
+
+
+def encounters_doc(*excluded: str) -> dict[str, Any]:
+    return {"excluded_threats": {threat_id: "reason" for threat_id in excluded}}
+
+
+def test_rules_numbers_are_read() -> None:
+    rules = parse_rules(rules_doc())
+    assert rules.nex_levels == (5, 10, 15)
+    assert rules.defense_base == 11
+    assert rules.encounter_balance == {"easy": 0.4, "balanced": 1.0, "hard": 1.7}
+
+
+def test_class_progression_and_proficiencies() -> None:
+    fighter = parse_rules(rules_doc()).classes["fighter"]
+    assert (fighter.hit_points_initial, fighter.hit_points_per_level) == (21, 5)
+    assert fighter.proficiencies == {"simple_weapons", "tactical_weapons"}
+
+
+def test_weapons_get_proficiency_from_tactical_flag() -> None:
+    weapons = parse_rules(rules_doc()).weapons
+    assert weapons["stick"].proficiency == "simple_weapons"
+    blade = weapons["blade"]
+    assert blade.proficiency == "tactical_weapons"
+    assert (blade.dice, blade.sides, blade.threat_range, blade.multiplier) == (2, 7, 18, 3)
+    assert (blade.kind, blade.damage_type) == ("melee", "slashing")
+
+
+def test_weapon_without_category_is_skipped() -> None:
+    assert "fist" not in parse_rules(rules_doc()).weapons
+
+
+def test_shield_needs_heavy_protection_proficiency() -> None:
+    protections = parse_rules(rules_doc()).protections
+    assert protections["light"].proficiency == "light_protection"
+    assert protections["heavy"].proficiency == "heavy_protection"
+    assert protections["shield"].proficiency == "heavy_protection"
+    assert protections["heavy"].resistances == {"impact": 3}
+    assert protections["light"].resistances == {}
+
+
+def test_unknown_protection_is_rejected() -> None:
+    doc = rules_doc()
+    doc["protections"]["cape"] = {"defense": 1}
+    with pytest.raises(ValueError, match="unknown protection 'cape'"):
+        parse_rules(doc)
+
+
+def test_threat_stat_block_is_read() -> None:
+    spec = parse_threats({"creatures": [creature()]})["made_up"]
+    assert (spec.challenge_value, spec.defense, spec.hit_points) == (30, 16, 44)
+    assert spec.initiative == CheckBonus(2, 3)
+    assert spec.fortitude == CheckBonus(3, 7)
+    assert spec.defenses.resistances == {"cold": 6}
+    assert spec.defenses.vulnerabilities == {"fire"}
+    assert spec.defenses.immunities == {"mental"}
+
+
+def test_threat_attack_is_read() -> None:
+    (swipe,) = parse_threats({"creatures": [creature()]})["made_up"].attacks
+    assert swipe == Attack(
+        "swipe",
+        2,
+        CheckBonus(2, 6),
+        (DamageComponent(1, 6, 2, "slashing"), DamageComponent(1, 4, 0, "cold")),
+        threat_range=19,
+        multiplier=3,
+    )
+
+
+def test_fortitude_falls_back_to_vigor_without_saves() -> None:
+    entry = creature()
+    del entry["saves"]
+    assert parse_threats({"creatures": [entry]})["made_up"].fortitude == CheckBonus(4, 0)
+
+
+def test_missing_critical_uses_rulebook_default() -> None:
+    entry = creature()
+    del entry["attacks"][0]["critical"]
+    (swipe,) = parse_threats({"creatures": [entry]})["made_up"].attacks
+    assert (swipe.threat_range, swipe.multiplier) == (20, 2)
+
+
+def test_damage_defenses_are_optional() -> None:
+    entry = creature()
+    for key in ("resistances", "vulnerabilities", "immunities"):
+        del entry[key]
+    defenses = parse_threats({"creatures": [entry]})["made_up"].defenses
+    assert defenses == DamageDefenses()
+
+
+def test_threat_without_attacks_is_parsed() -> None:
+    assert parse_threats({"creatures": [creature(attacks=[])]})["made_up"].attacks == ()
+
+
+def test_duplicate_threat_id_is_rejected() -> None:
+    with pytest.raises(ValueError, match="duplicate threat id 'made_up'"):
+        parse_threats({"creatures": [creature(), creature()]})
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        (creature(defense="high"), "threat 'made_up'.defense must be an int, got 'high'"),
+        (creature(defense=True), "must be an int, got True"),
+        (creature(id=""), r"creatures\[0\].id must be a non-empty string"),
+        (creature(attacks={"swipe": 1}), "attacks must be a list"),
+        (creature(initiative=[2, 3]), "initiative must be a mapping"),
+        (creature(saves={}), "is missing key 'fortitude'"),
+    ],
+)
+def test_malformed_threat_names_the_value(entry: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        parse_threats({"creatures": [entry]})
+
+
+@pytest.mark.parametrize(
+    ("section", "name", "value", "message"),
+    [
+        (
+            "weapons",
+            "stick",
+            {"category": 0, "damage": [1], "critical": [20, 2]},
+            r"weapons.stick.damage must be a two-int list like \[1, 6\]",
+        ),
+        ("encounter_balance", "easy", "half", "encounter_balance.easy must be a number"),
+        ("encounter_balance", "hard", False, "must be a number, got False"),
+        ("classes", "fighter", "tough", "classes.fighter must be a mapping"),
+    ],
+)
+def test_malformed_rules_name_the_value(
+    section: str, name: str, value: object, message: str
+) -> None:
+    doc = rules_doc()
+    doc[section][name] = value
+    with pytest.raises(ValueError, match=message):
+        parse_rules(doc)
+
+
+def test_missing_rules_key_lists_present_keys() -> None:
+    doc = rules_doc()
+    del doc["weapons"]
+    with pytest.raises(ValueError, match="rules is missing key 'weapons'"):
+        parse_rules(doc)
+
+
+def test_excluded_threats_are_the_ids() -> None:
+    assert parse_excluded_threats(encounters_doc("a", "b")) == {"a", "b"}
+
+
+def test_catalog_joins_the_three_documents() -> None:
+    catalog = build_catalog(
+        rules_doc(),
+        {"creatures": [creature("armed"), creature("swarm", attacks=[])]},
+        encounters_doc("swarm"),
+    )
+    assert list(catalog.sampleable_threats) == ["armed"]
+    assert catalog.defense_base == 11
+    assert catalog.nex_levels == (5, 10, 15)
+    assert set(catalog.weapons) == {"stick", "blade"}
+
+
+def test_catalog_rejects_sampleable_threat_without_attacks() -> None:
+    with pytest.raises(ValueError, match=r"threats \['swarm'\] have no attacks"):
+        build_catalog(rules_doc(), {"creatures": [creature("swarm", attacks=[])]}, encounters_doc())

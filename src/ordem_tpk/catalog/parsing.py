@@ -1,0 +1,314 @@
+"""Turn already-parsed config documents into rules-domain specs (pure: no file I/O)."""
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from ordem_tpk.catalog.fields import (
+    require_int,
+    require_int_pair,
+    require_key,
+    require_list,
+    require_mapping,
+    require_number,
+    require_str,
+)
+from ordem_tpk.catalog.model import Catalog
+from ordem_tpk.rules.agents import ClassRules, ProtectionSpec, WeaponSpec
+from ordem_tpk.rules.being import Attack, CheckBonus
+from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
+from ordem_tpk.rules.threats import ThreatSpec
+
+# Shields need heavy protection proficiency even though their category is 1 (rulebook p. 62).
+PROTECTION_PROFICIENCY = {
+    "light": "light_protection",
+    "heavy": "heavy_protection",
+    "shield": "heavy_protection",
+}
+
+# No threat range listed = 20; no multiplier listed = x2 (rulebook p. 82).
+DEFAULT_CRITICAL = {"threat_range": 20, "multiplier": 2}
+
+
+@dataclass(frozen=True)
+class RulesSection:
+    """The part of the Catalog that comes from configs/rules.yaml."""
+
+    nex_levels: tuple[int, ...]
+    classes: Mapping[str, ClassRules]
+    weapons: Mapping[str, WeaponSpec]
+    protections: Mapping[str, ProtectionSpec]
+    encounter_balance: Mapping[str, float]
+    defense_base: int
+
+
+def parse_rules(doc: object) -> RulesSection:
+    """Read the rules document into class, weapon and protection specs.
+
+    ``parse_rules(yaml.safe_load(rules_text)).weapons["sword"].proficiency == "tactical_weapons"``
+    """
+    rules = require_mapping(doc, "rules")
+    nex_levels = require_list(require_key(rules, "nex_levels", "rules"), "nex_levels")
+    defense = require_mapping(require_key(rules, "defense", "rules"), "defense")
+    return RulesSection(
+        nex_levels=tuple(require_int(level, "nex_levels[]") for level in nex_levels),
+        classes=_parse_section(rules, "classes", parse_class),
+        weapons=_skip_none(_parse_section(rules, "weapons", parse_weapon)),
+        protections=_parse_section(rules, "protections", parse_protection),
+        encounter_balance=_parse_section(rules, "encounter_balance", _parse_ratio),
+        defense_base=require_int(require_key(defense, "base", "defense"), "defense.base"),
+    )
+
+
+def _parse_section[T](
+    rules: Mapping[str, Any], key: str, parse: Callable[[str, object], T]
+) -> dict[str, T]:
+    section = require_mapping(require_key(rules, key, "rules"), key)
+    return {name: parse(name, entry) for name, entry in section.items()}
+
+
+def _skip_none[T](specs: Mapping[str, T | None]) -> dict[str, T]:
+    return {name: spec for name, spec in specs.items() if spec is not None}
+
+
+def _parse_ratio(name: str, value: object) -> float:
+    return require_number(value, f"encounter_balance.{name}")
+
+
+def parse_class(name: str, entry: object) -> ClassRules:
+    """One class's HP progression and proficiencies (rulebook p. 25, 29, 33).
+
+    ``parse_class("occultist", {"hit_points": {"initial": 12, "per_level": 2},
+    "proficiencies": ["simple_weapons"]})``
+    """
+    where = f"classes.{name}"
+    fields = require_mapping(entry, where)
+    hit_points = require_mapping(require_key(fields, "hit_points", where), f"{where}.hit_points")
+    proficiencies = require_list(require_key(fields, "proficiencies", where), where)
+    return ClassRules(
+        name=name,
+        hit_points_initial=require_int(
+            require_key(hit_points, "initial", where), f"{where}.hit_points.initial"
+        ),
+        hit_points_per_level=require_int(
+            require_key(hit_points, "per_level", where), f"{where}.hit_points.per_level"
+        ),
+        proficiencies=frozenset(
+            require_str(item, f"{where}.proficiencies[]") for item in proficiencies
+        ),
+    )
+
+
+def parse_weapon(name: str, entry: object) -> WeaponSpec | None:
+    """One weapons-table row, or None for an entry without category such as unarmed.
+
+    ``parse_weapon("knife", {"category": 0, "damage": [1, 4], "critical": [19, 2],
+    "kind": "melee", "type": "slashing"}).threat_range == 19``
+    """
+    where = f"weapons.{name}"
+    fields = require_mapping(entry, where)
+    if require_key(fields, "category", where) is None:
+        return None
+    dice, sides = require_int_pair(require_key(fields, "damage", where), f"{where}.damage")
+    threat_range, multiplier = require_int_pair(
+        require_key(fields, "critical", where), f"{where}.critical"
+    )
+    tactical = fields.get("tactical", False) is True
+    return WeaponSpec(
+        name=name,
+        dice=dice,
+        sides=sides,
+        threat_range=threat_range,
+        multiplier=multiplier,
+        kind=require_str(require_key(fields, "kind", where), f"{where}.kind"),
+        damage_type=require_str(require_key(fields, "type", where), f"{where}.type"),
+        proficiency="tactical_weapons" if tactical else "simple_weapons",
+    )
+
+
+def parse_protection(name: str, entry: object) -> ProtectionSpec:
+    """One protections-table row (rulebook p. 62).
+
+    ``parse_protection("heavy", {"defense": 10, "resistance": {"ballistic": 2}})``
+    """
+    where = f"protections.{name}"
+    if name not in PROTECTION_PROFICIENCY:
+        raise ValueError(
+            f"unknown protection {name!r}; expected one of {sorted(PROTECTION_PROFICIENCY)}"
+        )
+    fields = require_mapping(entry, where)
+    resistances = require_mapping(fields.get("resistance", {}), f"{where}.resistance")
+    return ProtectionSpec(
+        name=name,
+        defense=require_int(require_key(fields, "defense", where), f"{where}.defense"),
+        proficiency=PROTECTION_PROFICIENCY[name],
+        resistances=_parse_resistances(resistances, f"{where}.resistance"),
+    )
+
+
+def _parse_resistances(resistances: Mapping[str, Any], where: str) -> dict[str, int]:
+    return {kind: require_int(amount, f"{where}.{kind}") for kind, amount in resistances.items()}
+
+
+def parse_threats(doc: object) -> dict[str, ThreatSpec]:
+    """Every stat block of a creatures document, keyed by id.
+
+    Threats without attacks are kept (with ``attacks=()``) so the catalog stays complete;
+    ``build_catalog`` rejects them unless they are excluded from sampling (docs/adr/0003).
+
+    ``parse_threats(yaml.safe_load(text))["generic_vd_20"].challenge_value == 20``
+    """
+    creatures = require_list(
+        require_key(require_mapping(doc, "threats"), "creatures", "threats"), "creatures"
+    )
+    threats: dict[str, ThreatSpec] = {}
+    for index, entry in enumerate(creatures):
+        spec = parse_threat(entry, f"creatures[{index}]")
+        if spec.threat_id in threats:
+            raise ValueError(f"duplicate threat id {spec.threat_id!r}; expected unique ids")
+        threats[spec.threat_id] = spec
+    return threats
+
+
+def parse_threat(entry: object, where: str) -> ThreatSpec:
+    """One creature stat block, reduced to what the simulator models.
+
+    ``parse_threat(creature_entry, "creatures[0]").fortitude``
+    """
+    fields = require_mapping(entry, where)
+    threat_id = require_str(require_key(fields, "id", where), f"{where}.id")
+    where = f"threat {threat_id!r}"
+    attacks = require_list(require_key(fields, "attacks", where), f"{where}.attacks")
+    return ThreatSpec(
+        threat_id=threat_id,
+        challenge_value=_threat_int(fields, "challenge_value", where),
+        defense=_threat_int(fields, "defense", where),
+        hit_points=_threat_int(fields, "hit_points", where),
+        initiative=parse_check(require_key(fields, "initiative", where), f"{where}.initiative"),
+        fortitude=_parse_fortitude(fields, where),
+        attacks=tuple(
+            parse_attack(attack, f"{where}.attacks[{i}]") for i, attack in enumerate(attacks)
+        ),
+        defenses=parse_damage_defenses(fields, where),
+    )
+
+
+def _threat_int(fields: Mapping[str, Any], key: str, where: str) -> int:
+    return require_int(require_key(fields, key, where), f"{where}.{key}")
+
+
+def parse_check(value: object, where: str) -> CheckBonus:
+    """A ``{dice, bonus}`` test as a CheckBonus.
+
+    ``parse_check({"dice": 2, "bonus": 5}, "initiative") == CheckBonus(2, 5)``
+    """
+    fields = require_mapping(value, where)
+    return CheckBonus(
+        require_int(require_key(fields, "dice", where), f"{where}.dice"),
+        require_int(require_key(fields, "bonus", where), f"{where}.bonus"),
+    )
+
+
+def _parse_fortitude(fields: Mapping[str, Any], where: str) -> CheckBonus:
+    # Without a printed save, Fortitude is an untrained Vigor test (rulebook p. 15).
+    if "saves" not in fields:
+        attributes = require_mapping(
+            require_key(fields, "attributes", where), f"{where}.attributes"
+        )
+        vigor = require_int(require_key(attributes, "vigor", where), f"{where}.attributes.vigor")
+        return CheckBonus(vigor, 0)
+    saves = require_mapping(fields["saves"], f"{where}.saves")
+    return parse_check(require_key(saves, "fortitude", where), f"{where}.saves.fortitude")
+
+
+def parse_attack(value: object, where: str) -> Attack:
+    """One attack option of the stat block (docs/adr/0002).
+
+    ``parse_attack({"name": "claws", "count": 2, "test": {"dice": 2, "bonus": 5},
+    "damage": [{"dice": 1, "sides": 6, "bonus": 3, "type": "slashing"}]}, "claws").count == 2``
+    """
+    fields = require_mapping(value, where)
+    damage = require_list(require_key(fields, "damage", where), f"{where}.damage")
+    critical = require_mapping(fields.get("critical", DEFAULT_CRITICAL), f"{where}.critical")
+    return Attack(
+        name=require_str(require_key(fields, "name", where), f"{where}.name"),
+        count=require_int(require_key(fields, "count", where), f"{where}.count"),
+        check=parse_check(require_key(fields, "test", where), f"{where}.test"),
+        damage=tuple(parse_damage(part, f"{where}.damage[{i}]") for i, part in enumerate(damage)),
+        threat_range=_threat_int(critical, "threat_range", f"{where}.critical"),
+        multiplier=_threat_int(critical, "multiplier", f"{where}.critical"),
+    )
+
+
+def parse_damage(value: object, where: str) -> DamageComponent:
+    """One ``{dice, sides, bonus, type}`` damage term.
+
+    ``parse_damage({"dice": 1, "sides": 6, "bonus": 3, "type": "impact"}, "bite").average == 6.5``
+    """
+    fields = require_mapping(value, where)
+    return DamageComponent(
+        dice=_threat_int(fields, "dice", where),
+        sides=_threat_int(fields, "sides", where),
+        bonus=_threat_int(fields, "bonus", where),
+        damage_type=require_str(require_key(fields, "type", where), f"{where}.type"),
+    )
+
+
+def parse_damage_defenses(fields: Mapping[str, Any], where: str) -> DamageDefenses:
+    """Resistances, vulnerabilities and immunities of a stat block (all optional).
+
+    ``parse_damage_defenses({"resistances": {"blood": 10}}, "zombie").resistances["blood"]``
+    """
+    resistances = require_mapping(fields.get("resistances", {}), f"{where}.resistances")
+    return DamageDefenses(
+        resistances=_parse_resistances(resistances, f"{where}.resistances"),
+        vulnerabilities=_parse_type_set(fields, "vulnerabilities", where),
+        immunities=_parse_type_set(fields, "immunities", where),
+    )
+
+
+def _parse_type_set(fields: Mapping[str, Any], key: str, where: str) -> frozenset[str]:
+    types = require_list(fields.get(key, []), f"{where}.{key}")
+    return frozenset(require_str(kind, f"{where}.{key}[]") for kind in types)
+
+
+def parse_excluded_threats(doc: object) -> frozenset[str]:
+    """Ids under ``excluded_threats`` in configs/encounters.yaml (docs/adr/0003).
+
+    ``"bee_swarm" in parse_excluded_threats(yaml.safe_load(encounters_text))``
+    """
+    encounters = require_mapping(doc, "encounters")
+    excluded = require_mapping(
+        require_key(encounters, "excluded_threats", "encounters"), "excluded_threats"
+    )
+    return frozenset(require_str(threat_id, "excluded_threats key") for threat_id in excluded)
+
+
+def build_catalog(rules_doc: object, threats_doc: object, encounters_doc: object) -> Catalog:
+    """The full Catalog from the three parsed config documents.
+
+    Raises ValueError when a threat without attacks could be sampled, since combat needs at
+    least one attack option per threat.
+
+    ``build_catalog(rules_doc, threats_doc, encounters_doc).sampleable_threats``
+    """
+    rules = parse_rules(rules_doc)
+    threats = parse_threats(threats_doc)
+    excluded = parse_excluded_threats(encounters_doc)
+    unarmed = sorted(
+        tid for tid, spec in threats.items() if not spec.attacks and tid not in excluded
+    )
+    if unarmed:
+        raise ValueError(
+            f"threats {unarmed} have no attacks; expected each listed in excluded_threats"
+        )
+    return Catalog(
+        nex_levels=rules.nex_levels,
+        classes=rules.classes,
+        weapons=rules.weapons,
+        protections=rules.protections,
+        threats=threats,
+        excluded_threats=excluded,
+        encounter_balance=rules.encounter_balance,
+        defense_base=rules.defense_base,
+    )
