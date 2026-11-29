@@ -1,7 +1,8 @@
 """Synthetic encounters with a known risk function, standing in for the simulated dataset.
 
 Labels come from a logistic function of the rulebook ratio and party size, so a test can
-check that a model recovers a pattern it was planted with.
+check that a model recovers a pattern it was planted with. They nest like the real ones:
+every TPK row is also an ``any_agent_death`` row.
 """
 
 import numpy as np
@@ -20,7 +21,7 @@ def true_tpk_logit(frame: pd.DataFrame) -> pd.Series:
     return 4.0 * (frame["challenge_to_nex_ratio"] - 1.0) - 0.5 * (frame["party_size"] - 2)
 
 
-DEATH_LOGIT_OFFSET = 1.5  # an agent dying is more likely than the whole party falling
+DEATH_LOGIT_OFFSET = 1.5  # a death without a TPK, drawn on top of the TPK draw
 
 
 def planted_probability(frame: pd.DataFrame, offset: float) -> pd.Series:
@@ -60,9 +61,10 @@ def synthetic_dataset(n_encounters: int, combats_per_encounter: int, seed: int) 
     encounters = synthetic_encounter_features(n_encounters, seed)
     encounters["encounter_id"] = np.arange(n_encounters)
     rows = encounters.loc[encounters.index.repeat(combats_per_encounter)].reset_index(drop=True)
-    rows["tpk"] = (rng.random(len(rows)) < planted_probability(rows, 0.0)).astype(int)
-    death = planted_probability(rows, DEATH_LOGIT_OFFSET)
-    rows["any_agent_death"] = (rng.random(len(rows)) < death).astype(int)
+    tpk = rng.random(len(rows)) < planted_probability(rows, 0.0)
+    other_death = rng.random(len(rows)) < planted_probability(rows, DEATH_LOGIT_OFFSET)
+    rows["tpk"] = tpk.astype(int)
+    rows["any_agent_death"] = (tpk | other_death).astype(int)  # a TPK is also a death
     return rows
 
 
@@ -73,6 +75,8 @@ def synthetic_reference(n_encounters: int, seed: int) -> pd.DataFrame:
     ['p_any_death_mc', 'p_tpk_mc']
     """
     reference = synthetic_encounter_features(n_encounters, seed)
-    reference["p_tpk_mc"] = planted_probability(reference, 0.0)
-    reference["p_any_death_mc"] = planted_probability(reference, DEATH_LOGIT_OFFSET)
+    p_tpk = planted_probability(reference, 0.0)
+    p_other_death = planted_probability(reference, DEATH_LOGIT_OFFSET)
+    reference["p_tpk_mc"] = p_tpk
+    reference["p_any_death_mc"] = p_tpk + (1.0 - p_tpk) * p_other_death
     return reference

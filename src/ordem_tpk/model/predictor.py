@@ -30,7 +30,8 @@ PROBABILITY_BOUNDS = (0.001, 0.999)
 class Prediction:
     """Risk of one encounter and the features that drive its TPK risk (SHAP, log-odds).
 
-    Both probabilities lie in ``PROBABILITY_BOUNDS``, never exactly 0 or 1.
+    Both probabilities lie in ``PROBABILITY_BOUNDS``, never exactly 0 or 1, and
+    ``p_any_death >= p_tpk``, since a TPK kills every agent.
     """
 
     p_tpk: float
@@ -97,10 +98,11 @@ class TpkPredictor:
     def probabilities(self, frame: pd.DataFrame) -> dict[str, npt.NDArray[np.float64]]:
         """Calibrated probabilities per label for each row of ``frame``, clipped to the bounds."""
         features = feature_matrix(frame)
-        return {
-            "tpk": bounded(positive_probability(self.tpk.calibrated, features)),
-            "any_agent_death": bounded(positive_probability(self.any_death.calibrated, features)),
-        }
+        tpk = bounded(positive_probability(self.tpk.calibrated, features))
+        any_death = bounded(positive_probability(self.any_death.calibrated, features))
+        # The labels nest (a TPK is also a death), but the two models are fit apart and
+        # can cross; the death risk is never below the TPK risk.
+        return {"tpk": tpk, "any_agent_death": np.maximum(any_death, tpk)}
 
     def predict(self, features: Mapping[str, float]) -> Prediction:
         """Risk of one encounter given every contract feature by name."""

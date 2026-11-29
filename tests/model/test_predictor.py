@@ -104,3 +104,17 @@ def test_certain_outcomes_are_clipped_inside_the_bounds(
     prediction = TpkPredictor(fixed, fixed).predict(features_of(5))
     assert (prediction.p_tpk, prediction.p_any_death) == (expected, expected)
     assert PROBABILITY_BOUNDS[0] <= prediction.p_tpk <= PROBABILITY_BOUNDS[1]
+
+
+def test_death_risk_never_falls_below_tpk_risk(small_predictor: TpkPredictor) -> None:
+    tpk = with_fixed_probability(small_predictor.tpk, 0.6)
+    any_death = with_fixed_probability(small_predictor.any_death, 0.2)
+    prediction = TpkPredictor(tpk, any_death).predict(features_of(6))
+    assert (prediction.p_tpk, prediction.p_any_death) == (0.6, 0.6)
+
+
+def test_trained_predictor_nests_risks_over_many_encounters(
+    small_predictor: TpkPredictor,
+) -> None:
+    risk = small_predictor.probabilities(ENCOUNTERS)
+    assert np.all(risk["any_agent_death"] >= risk["tpk"])

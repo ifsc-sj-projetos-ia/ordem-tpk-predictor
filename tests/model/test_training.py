@@ -57,3 +57,8 @@ def test_reference_without_monte_carlo_columns_is_rejected() -> None:
     reference = synthetic_reference(5, seed=54).drop(columns="p_tpk_mc")
     with pytest.raises(ValueError, match="p_tpk_mc"):
         train_surrogate(combats, SMALL_CONFIG, reference)
+
+
+def test_synthetic_labels_nest_like_the_simulator() -> None:
+    combats = synthetic_dataset(n_encounters=50, combats_per_encounter=2, seed=55)
+    assert (combats["tpk"] <= combats["any_agent_death"]).all()
