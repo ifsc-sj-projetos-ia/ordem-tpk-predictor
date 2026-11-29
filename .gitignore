@@ -20,3 +20,8 @@ data/processed/*
 data/reference/*
 models/*
 !**/.gitkeep
+
+# Report outputs: only the small experiment summaries are versioned
+reports/experiments/*
+!reports/experiments/summary.md
+!reports/experiments/summary.json
