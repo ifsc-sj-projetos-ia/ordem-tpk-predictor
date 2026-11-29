@@ -8,16 +8,28 @@ authors = [
     { name = "thnbi", email = "renato.hnbi@gmail.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "joblib>=1.6.0",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.1",
+    "pyarrow>=26.0.1",
+    "pyyaml>=6.0.4",
+    "scikit-learn>=1.9.1",
+    "shap>=0.54.1",
+    "streamlit>=1.67.0",
+]
 
 [dependency-groups]
 dev = [
     "mypy>=1.13",
+    "pandas-stubs>=3.1.0.261029",
     "pypdf>=5.0",
     "pytest>=8.3",
     "pytest-cov>=6.0",
     "pytest-randomly>=3.16",
     "ruff>=0.8",
+    "types-pyyaml>=6.0.12.20261122",
 ]
 
 [build-system]
