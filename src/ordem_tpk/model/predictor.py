@@ -20,11 +20,18 @@ from ordem_tpk.model.estimators import MainModel, positive_probability
 from ordem_tpk.model.explanation import BoostingExplainer, FeatureContribution, top_contributions
 
 DEFAULT_TOP_FACTORS = 3
+# Isotonic calibration is a step function and outputs exactly 0 or 1 on its end plateaus.
+# A surrogate trained on finitely many simulated combats cannot back "impossible" or
+# "certain", and the GM would read it that way; 0 and 1 also make log-odds infinite.
+PROBABILITY_BOUNDS = (0.001, 0.999)
 
 
 @dataclass(frozen=True)
 class Prediction:
-    """Risk of one encounter and the features that drive its TPK risk (SHAP, log-odds)."""
+    """Risk of one encounter and the features that drive its TPK risk (SHAP, log-odds).
+
+    Both probabilities lie in ``PROBABILITY_BOUNDS``, never exactly 0 or 1.
+    """
 
     p_tpk: float
     p_any_death: float
@@ -49,6 +56,15 @@ def encounter_frame(features: Mapping[str, float]) -> pd.DataFrame:
     if non_finite:
         raise ValueError(f"features {non_finite} are not finite; expected a finite number each")
     return pd.DataFrame([values])
+
+
+def bounded(probabilities: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    """Clip probabilities into ``PROBABILITY_BOUNDS``.
+
+    >>> bounded(np.array([0.0, 0.5, 1.0])).tolist()
+    [0.001, 0.5, 0.999]
+    """
+    return np.clip(probabilities, *PROBABILITY_BOUNDS)
 
 
 class TpkPredictor:
@@ -79,11 +95,11 @@ class TpkPredictor:
         return self._explainer
 
     def probabilities(self, frame: pd.DataFrame) -> dict[str, npt.NDArray[np.float64]]:
-        """Calibrated probabilities per label for every row of ``frame``."""
+        """Calibrated probabilities per label for each row of ``frame``, clipped to the bounds."""
         features = feature_matrix(frame)
         return {
-            "tpk": positive_probability(self.tpk.calibrated, features),
-            "any_agent_death": positive_probability(self.any_death.calibrated, features),
+            "tpk": bounded(positive_probability(self.tpk.calibrated, features)),
+            "any_agent_death": bounded(positive_probability(self.any_death.calibrated, features)),
         }
 
     def predict(self, features: Mapping[str, float]) -> Prediction:

@@ -1,11 +1,16 @@
 import math
+from dataclasses import replace
 from pathlib import Path
 
+import numpy as np
+import numpy.typing as npt
+import pandas as pd
 import pytest
 
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
 from ordem_tpk.model.artifact_files import dump_object
-from ordem_tpk.model.predictor import TpkPredictor
+from ordem_tpk.model.estimators import MainModel
+from ordem_tpk.model.predictor import PROBABILITY_BOUNDS, TpkPredictor
 from tests.model.synthetic import synthetic_encounter_features
 
 ENCOUNTERS = synthetic_encounter_features(40, seed=41)
@@ -71,3 +76,31 @@ def test_loading_another_object_is_refused(tmp_path: Path) -> None:
     dump_object({"not": "a predictor"}, tmp_path / "other.joblib")
     with pytest.raises(TypeError, match="holds a dict, expected TpkPredictor"):
         TpkPredictor.load(tmp_path / "other.joblib")
+
+
+class FixedProbabilityClassifier:
+    """A fitted classifier stand-in that gives every row the same positive probability."""
+
+    def __init__(self, probability: float) -> None:
+        self.probability = probability
+
+    def fit(self, features: pd.DataFrame, labels: pd.Series) -> object:
+        return self
+
+    def predict_proba(self, features: pd.DataFrame) -> npt.NDArray[np.float64]:
+        positive = np.full(len(features), self.probability)
+        return np.column_stack([1.0 - positive, positive])
+
+
+def with_fixed_probability(model: MainModel, probability: float) -> MainModel:
+    return replace(model, calibrated=FixedProbabilityClassifier(probability))
+
+
+@pytest.mark.parametrize(("raw", "expected"), [(0.0, 0.001), (1.0, 0.999)])
+def test_certain_outcomes_are_clipped_inside_the_bounds(
+    small_predictor: TpkPredictor, raw: float, expected: float
+) -> None:
+    fixed = with_fixed_probability(small_predictor.tpk, raw)
+    prediction = TpkPredictor(fixed, fixed).predict(features_of(5))
+    assert (prediction.p_tpk, prediction.p_any_death) == (expected, expected)
+    assert PROBABILITY_BOUNDS[0] <= prediction.p_tpk <= PROBABILITY_BOUNDS[1]
