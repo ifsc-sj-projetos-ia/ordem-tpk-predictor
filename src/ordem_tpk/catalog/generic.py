@@ -11,6 +11,8 @@ from ordem_tpk.rules.being import Attack, CheckBonus
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
 from ordem_tpk.rules.threats import ThreatSpec
 
+# Every generic threat id starts with this, and no real threat id does.
+GENERIC_ID_PREFIX = "generic_vd_"
 GENERIC_TIERS = (10, 20, 40, 60, 80, 100, 120, 140, 160)
 
 # A level-1 agent with Agility 2 in light protection: 10 + 2 + 5 (rulebook p. 36, p. 62).
@@ -156,7 +158,7 @@ def generic_threat(challenge_value: int, trends: Mapping[str, Trend]) -> ThreatS
     damage = max(trends["damage_per_action"].at(challenge_value), 1.0)
     resistance = _rounded(trends["physical_resistance"], challenge_value, 0)
     return ThreatSpec(
-        threat_id=f"generic_vd_{challenge_value}",
+        threat_id=f"{GENERIC_ID_PREFIX}{challenge_value}",
         challenge_value=challenge_value,
         defense=_rounded(trends["defense"], challenge_value, 1),
         hit_points=_rounded(trends["hit_points"], challenge_value, 1),

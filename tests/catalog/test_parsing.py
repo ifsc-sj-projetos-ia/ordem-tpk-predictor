@@ -249,6 +249,18 @@ def test_catalog_joins_the_three_documents() -> None:
     assert set(catalog.weapons) == {"stick", "blade"}
 
 
+def test_catalog_rejects_unknown_excluded_threat() -> None:
+    # Regression: a typo in excluded_threats used to be accepted silently.
+    with pytest.raises(ValueError, match=r"excluded_threats \['swarn'\] match no threat"):
+        build_catalog(rules_doc(), {"creatures": [creature("armed")]}, encounters_doc("swarn"))
+
+
+def test_generic_catalog_accepts_real_excluded_ids() -> None:
+    generic = {"creatures": [creature("generic_vd_10"), creature("generic_vd_20")]}
+    catalog = build_catalog(rules_doc(), generic, encounters_doc("bee_swarm"))
+    assert list(catalog.sampleable_threats) == ["generic_vd_10", "generic_vd_20"]
+
+
 def test_catalog_rejects_sampleable_threat_without_attacks() -> None:
     with pytest.raises(ValueError, match=r"threats \['swarm'\] have no attacks"):
         build_catalog(rules_doc(), {"creatures": [creature("swarm", attacks=[])]}, encounters_doc())

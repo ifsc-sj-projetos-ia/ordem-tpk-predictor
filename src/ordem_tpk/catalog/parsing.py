@@ -13,6 +13,7 @@ from ordem_tpk.catalog.fields import (
     require_number,
     require_str,
 )
+from ordem_tpk.catalog.generic import GENERIC_ID_PREFIX
 from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.rules.agents import ClassRules, ProtectionSpec, WeaponSpec
 from ordem_tpk.rules.being import Attack, CheckBonus
@@ -284,17 +285,31 @@ def parse_excluded_threats(doc: object) -> frozenset[str]:
     return frozenset(require_str(threat_id, "excluded_threats key") for threat_id in excluded)
 
 
+def _require_known_excluded(threats: Mapping[str, ThreatSpec], excluded: frozenset[str]) -> None:
+    # A typo in excluded_threats would silently put an unfit threat back into sampling. The
+    # generic catalog legitimately lacks the real ids the shared encounters config excludes.
+    if all(threat_id.startswith(GENERIC_ID_PREFIX) for threat_id in threats):
+        return
+    unknown = sorted(excluded - threats.keys())
+    if unknown:
+        raise ValueError(
+            f"excluded_threats {unknown} match no threat in the threats file; expected ids "
+            f"from {sorted(threats)}"
+        )
+
+
 def build_catalog(rules_doc: object, threats_doc: object, encounters_doc: object) -> Catalog:
     """The full Catalog from the three parsed config documents.
 
     Raises ValueError when a threat without attacks could be sampled, since combat needs at
-    least one attack option per threat.
+    least one attack option per threat, and when an excluded id names no threat in the file.
 
     ``build_catalog(rules_doc, threats_doc, encounters_doc).sampleable_threats``
     """
     rules = parse_rules(rules_doc)
     threats = parse_threats(threats_doc)
     excluded = parse_excluded_threats(encounters_doc)
+    _require_known_excluded(threats, excluded)
     unarmed = sorted(
         tid for tid, spec in threats.items() if not spec.attacks and tid not in excluded
     )
