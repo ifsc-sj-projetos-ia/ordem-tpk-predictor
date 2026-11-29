@@ -1,0 +1,27 @@
+[
+  {
+    "check": "moment-none",
+    "target": "(the page)",
+    "reason": "app screen, not a marketing page: the brief asks for straight-into-the-tool with no scroll sections, so a dealt scroll moment has no section to live in"
+  },
+  {
+    "check": "no-visual",
+    "target": "section.hero.calc",
+    "reason": "app screen, not a marketing section: the section is the live calculator UI itself (party, threats, result), there is no feature to illustrate"
+  },
+  {
+    "check": "card-visual",
+    "target": "ul.agents",
+    "reason": "app screen, not a marketing section: these are the party's agent sheets (data rows with the class tile, NEX and attributes), not feature cards"
+  },
+  {
+    "check": "hero-fold",
+    "target": "section.hero.calc",
+    "reason": "app screen, not a marketing hero: at 390 the one-screen calculator stacks into one column (result and its main button on the first screen, then party, then threats), as the brief asks for phones"
+  },
+  {
+    "check": "heading-scale",
+    "target": "p.result__pct",
+    "reason": "the brief makes the probability the hero (a huge percentage read at a glance, F1-timing style); the h1 is only the app's title line"
+  }
+]
