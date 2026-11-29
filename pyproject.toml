@@ -5,7 +5,7 @@ description = "TPK probability predictor for Ordem Paranormal RPG encounters"
 readme = "README.md"
 license = "MIT"
 authors = [
-    { name = "Luis Renato", email = "renato.hnbi@gmail.com" }
+    { name = "thnbi", email = "renato.hnbi@gmail.com" }
 ]
 requires-python = ">=3.13"
 dependencies = []
