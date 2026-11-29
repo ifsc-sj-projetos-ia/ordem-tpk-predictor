@@ -102,7 +102,12 @@ function AgentCard({ agent, catalog, messages, onEdit, onRemove }: AgentCardProp
   const weapon = catalog.weapons.find((w) => w.id === agent.weapon);
   return (
     <li className="agent" data-invalid={messages.length > 0 || undefined}>
-      <button type="button" className="agent__open" onClick={onEdit}>
+      <button
+        type="button"
+        className="agent__open"
+        onClick={onEdit}
+        aria-label={`Editar ficha de ${agent.name}: ${cls?.label ?? agent.class}, NEX ${agent.nex}, ${weapon?.label ?? agent.weapon}`}
+      >
         <span className="agent__letter" aria-hidden="true">
           {CLASS_LETTER[agent.class]}
         </span>
@@ -121,7 +126,6 @@ function AgentCard({ agent, catalog, messages, onEdit, onRemove }: AgentCardProp
             </span>
           ))}
         </span>
-        <span className="visually-hidden">Editar ficha</span>
       </button>
       <button
         type="button"
