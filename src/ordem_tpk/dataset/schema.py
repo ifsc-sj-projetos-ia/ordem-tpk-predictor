@@ -32,6 +32,11 @@ LABEL_COLUMNS: tuple[str, ...] = ("tpk", "any_agent_death")
 # Recorded per simulated combat for analysis only; never used as features.
 METADATA_COLUMNS: tuple[str, ...] = ("encounter_id", "seed", "rounds", "stalemate")
 
+# Reference set for evaluating the model against the simulator: one row per encounter, its
+# labels estimated by Monte Carlo over many simulations of that same encounter.
+REFERENCE_LABEL_COLUMNS: tuple[str, ...] = ("p_tpk_mc", "p_any_death_mc")
+REFERENCE_METADATA_COLUMNS: tuple[str, ...] = ("encounter_id", "seed", "simulations")
+
 # Direction each feature pushes TPK risk, for monotonic constraints: +1 raises it, -1 lowers
 # it, 0 leaves the direction to the model.
 TPK_RISK_DIRECTION: dict[str, int] = {

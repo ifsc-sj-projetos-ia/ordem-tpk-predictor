@@ -99,6 +99,26 @@ def encounter_row(job: GenerationJob, index: int) -> DatasetRow:
     }
 
 
+def reference_row(job: GenerationJob, simulations: int, index: int) -> DatasetRow:
+    """Features of one encounter plus Monte Carlo TPK and death rates over ``simulations``.
+
+    ``reference_row(job, simulations=500, index=3)["p_tpk_mc"]``
+    """
+    seed = encounter_seed(job.base_seed, index)
+    spec = sample_encounter(Random(seed), job.catalog, job.settings)
+    features = encounter_features(*build_encounter(job.catalog, spec))
+    results = [
+        fight(Random(encounter_seed(seed, run)), job.catalog, spec) for run in range(simulations)
+    ]
+    return features | {
+        "p_tpk_mc": sum(result.tpk for result in results) / simulations,
+        "p_any_death_mc": sum(result.any_agent_death for result in results) / simulations,
+        "encounter_id": index,
+        "seed": seed,
+        "simulations": simulations,
+    }
+
+
 def generate_rows(
     job: GenerationJob, n_encounters: int, workers: int | None = None
 ) -> list[DatasetRow]:
@@ -109,6 +129,19 @@ def generate_rows(
     ``generate_rows(GenerationJob(catalog, settings, base_seed=1), 10_000, workers=4)``
     """
     return run_indexed(partial(encounter_row, job), n_encounters, workers)
+
+
+def generate_reference_rows(
+    job: GenerationJob, n_encounters: int, simulations: int, workers: int | None = None
+) -> list[DatasetRow]:
+    """K encounters x M simulations: one row per encounter with p_tpk_mc and p_any_death_mc.
+
+    Use a ``base_seed`` other than the training set's, so reference encounters are new draws.
+    ``generate_reference_rows(GenerationJob(catalog, settings, base_seed=2), 200, 1000)``
+    """
+    if simulations < 1:
+        raise ValueError(f"simulations must be an int >= 1, got {simulations!r}")
+    return run_indexed(partial(reference_row, job, simulations), n_encounters, workers)
 
 
 def run_indexed(
