@@ -9,7 +9,13 @@ from collections.abc import Mapping
 
 from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.dataset.settings import CharacterRules, SamplingSettings, item_limits_at
-from ordem_tpk.demo.labels import CLASS_LABELS, GRADE_LABELS, PROTECTION_LABELS, WEAPON_LABELS
+from ordem_tpk.demo.labels import (
+    ATTRIBUTE_LABELS,
+    CLASS_LABELS,
+    GRADE_LABELS,
+    PROTECTION_LABELS,
+    WEAPON_LABELS,
+)
 from ordem_tpk.demo.labels import label as pt_label
 from ordem_tpk.demo.party_form import ATTACK_GRADES, attack_grade_bonus, attribute_problems
 from ordem_tpk.rules.agents import AgentBuild, StatOverrides
@@ -50,7 +56,11 @@ def sheet_field_problems(
         ("class", _class_problems(catalog, sheet)),
         ("nex", _nex_problems(catalog, sheet)),
         ("attributes", attribute_problems(rules, sheet.attributes, sheet.nex)),
-        ("grades", skill_grade_problems(rules, sheet.grades, sheet.nex)),
+        (
+            "grades",
+            skill_grade_problems(rules, sheet.grades, sheet.nex)
+            + grade_raise_count_problems(rules, sheet.grades, sheet.attributes),
+        ),
         (
             "weapon",
             _weapon_problems(catalog, sheet) + _item_limit_problems(catalog, settings, sheet),
@@ -88,6 +98,40 @@ def skill_grade_problems(rules: CharacterRules, grades: Mapping[str, str], nex: 
     for skill, grade in grades.items():
         problems += _grade_problem(rules, skill, grade, nex)
     return problems
+
+
+def grade_raise_count_problems(
+    rules: CharacterRules, grades: Mapping[str, str], attributes: Mapping[str, int]
+) -> list[str]:
+    """Skills raised past what the grade raises allow (rulebook p. 26).
+
+    Each raise (NEX 35% and 70%) moves up only 2 + Intellect trained skills by one grade, so
+    at most that many skills are veteran or better, and at most that many are expert.
+    ``grade_raise_count_problems(rules, {"melee": "veteran", ...}, {"intellect": 0, ...})``
+    """
+    allowed = rules.grade_raise_skill_base + attributes.get(rules.grade_raise_skill_attribute, 0)
+    problems = []
+    for raise_number, raise_nex in enumerate(rules.grade_raise_at_nex, start=1):
+        grade = ATTACK_GRADES[raise_number + 1]
+        raised = [
+            SKILL_LABELS.get(skill, skill)
+            for skill, name in grades.items()
+            if name in ATTACK_GRADES and ATTACK_GRADES.index(name) >= raise_number + 1
+        ]
+        if len(raised) > allowed:
+            problems.append(_raise_count_message(rules, raised, grade, raise_nex, allowed))
+    return problems
+
+
+def _raise_count_message(
+    rules: CharacterRules, raised: list[str], grade: str, raise_nex: int, allowed: int
+) -> str:
+    attribute = pt_label(ATTRIBUTE_LABELS, rules.grade_raise_skill_attribute)
+    return (
+        f"{len(raised)} perícias chegaram a {pt_label(GRADE_LABELS, grade)} ou mais "
+        f"({', '.join(raised)}), mas o aumento de grau do NEX {raise_nex}% sobe só "
+        f"{rules.grade_raise_skill_base} + {attribute} = {allowed} perícia(s) (livro p. 26)."
+    )
 
 
 def _grade_problem(rules: CharacterRules, skill: str, grade: str, nex: int) -> list[str]:

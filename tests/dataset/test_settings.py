@@ -79,6 +79,7 @@ def test_character_rules_follow_rules_yaml() -> None:
     rules = parse_character_rules(load_config("rules.yaml"))
     assert rules.grade_bonuses == (5, 10, 15)
     assert rules.grade_raise_at_nex == (35, 70)
+    assert (rules.grade_raise_skill_base, rules.grade_raise_skill_attribute) == (2, "intellect")
     assert rules.increase_at_nex == (20, 50, 80, 95)
 
 

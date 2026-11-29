@@ -23,6 +23,9 @@ class CharacterRules:
     # Grade bonus after 0, 1, 2... raises: trained, veteran, expert.
     grade_bonuses: tuple[int, ...]
     grade_raise_at_nex: tuple[int, ...]
+    # Each raise moves up (base + this attribute) trained skills by one grade.
+    grade_raise_skill_base: int
+    grade_raise_skill_attribute: str
 
 
 # Item category -> how many items of it a rank may take per mission (rulebook p. 52).
@@ -72,6 +75,8 @@ def parse_character_rules(rules: Mapping[str, Any]) -> CharacterRules:
         max_value=int(attributes["max_value"]),
         grade_bonuses=(int(grades["trained"]), int(grades["veteran"]), int(grades["expert"])),
         grade_raise_at_nex=tuple(int(nex) for nex in rules["training_grade_raise_at_nex"]),
+        grade_raise_skill_base=int(rules["training_grade_raise_skills"]["base"]),
+        grade_raise_skill_attribute=str(rules["training_grade_raise_skills"]["plus_attribute"]),
     )
 
 

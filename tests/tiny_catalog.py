@@ -90,6 +90,8 @@ CHARACTER_RULES = CharacterRules(
     max_value=5,
     grade_bonuses=(5, 10, 15),
     grade_raise_at_nex=(35, 70),
+    grade_raise_skill_base=2,
+    grade_raise_skill_attribute="intellect",
 )
 
 

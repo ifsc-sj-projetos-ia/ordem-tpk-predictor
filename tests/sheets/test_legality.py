@@ -5,6 +5,7 @@ import pytest
 from ordem_tpk.rules.agents import ProtectionSpec, StatOverrides
 from ordem_tpk.sheets.legality import (
     build_from_sheet,
+    grade_raise_count_problems,
     override_problems,
     sheet_field_problems,
     sheet_problems,
@@ -132,3 +133,35 @@ def test_field_problems_name_the_sheet_field_to_fix() -> None:
     fields = [field for field, _ in sheet_field_problems(CATALOG, SETTINGS, sheet)]
     assert fields == ["class", "nex", "weapon", "protection"]
     assert sheet_problems(CATALOG, SETTINGS, sheet)[0].startswith("Ana: Classe 'pilot'")
+
+
+VETERAN_ALL = {"melee": "veteran", "ranged": "veteran", "fortitude": "veteran"}
+
+
+@pytest.mark.parametrize(("intellect", "problems"), [(1, 0), (0, 1)])
+def test_grade_raise_moves_up_two_plus_intellect_skills(intellect: int, problems: int) -> None:
+    # Regression: any number of skills could be veteran at NEX 35%, although the raise moves
+    # up only 2 + Intellect of them (rulebook p. 26).
+    found = grade_raise_count_problems(CHARACTER_RULES, VETERAN_ALL, {"intellect": intellect})
+    assert len(found) == problems
+    assert all(
+        problem == "3 perícias chegaram a Veterano ou mais (Luta, Pontaria, Fortitude), mas o "
+        "aumento de grau do NEX 35% sobe só 2 + Intelecto = 2 perícia(s) (livro p. 26)."
+        for problem in found
+    )
+
+
+def test_second_raise_limits_expert_skills_too() -> None:
+    grades = {"melee": "expert", "ranged": "expert", "fortitude": "expert"}
+    found = grade_raise_count_problems(CHARACTER_RULES, grades, {"intellect": 0})
+    assert [problem.split(" (")[0] for problem in found] == [
+        "3 perícias chegaram a Veterano ou mais",
+        "3 perícias chegaram a Expert ou mais",
+    ]
+
+
+def test_too_many_raised_skills_make_the_sheet_illegal() -> None:
+    attributes = {"agility": 2, "strength": 4, "intellect": 0, "presence": 2, "vigor": 2}
+    sheet = replace(SHEET, nex=35, attributes=attributes, grades=VETERAN_ALL)
+    fields = [field for field, _ in sheet_field_problems(CATALOG, SETTINGS, sheet)]
+    assert "grades" in fields

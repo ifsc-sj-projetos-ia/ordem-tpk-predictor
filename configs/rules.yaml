@@ -31,6 +31,8 @@ nex_levels: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 
 
 # Two training grade raises: 2 + Intellect trained skills go up one grade.  # p. 26
 training_grade_raise_at_nex: [35, 70]
+# Skills each raise moves up one grade: base + the agent's attribute.  # p. 26
+training_grade_raise_skills: {base: 2, plus_attribute: intellect}
 
 # Hit points = initial + vigor, then + (per_level + vigor) for each NEX level after the first.
 classes:
