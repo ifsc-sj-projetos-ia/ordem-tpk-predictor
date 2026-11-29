@@ -1,0 +1,98 @@
+from dataclasses import replace
+from random import Random
+
+import pytest
+
+from ordem_tpk.dataset.sampling import (
+    EncounterSpec,
+    sample_encounter,
+    sample_party_nex,
+    sample_threat_ids,
+)
+from tests.tiny_catalog import NEX_LEVELS, tiny_catalog, tiny_settings
+
+SEEDS = range(300)
+CHALLENGE = {"zombie": 20, "caiman": 40}
+
+
+def encounters() -> list[EncounterSpec]:
+    catalog, settings = tiny_catalog(), tiny_settings()
+    return [sample_encounter(Random(seed), catalog, settings) for seed in SEEDS]
+
+
+def test_same_seed_same_encounter() -> None:
+    catalog, settings = tiny_catalog(), tiny_settings()
+    first = sample_encounter(Random(9), catalog, settings)
+    assert sample_encounter(Random(9), catalog, settings) == first
+
+
+def test_party_sizes_come_from_the_weights() -> None:
+    sizes = {len(encounter.party) for encounter in encounters()}
+    assert sizes == {1, 2, 3, 4}
+
+
+def test_party_shares_a_nex_within_one_level() -> None:
+    for encounter in encounters():
+        indices = [NEX_LEVELS.index(build.nex) for build in encounter.party]
+        assert max(indices) - min(indices) <= 2
+        assert max(build.nex for build in encounter.party) <= 50
+
+
+def test_agents_get_distinct_names() -> None:
+    for encounter in encounters():
+        names = [build.name for build in encounter.party]
+        assert len(set(names)) == len(names)
+
+
+def test_threats_are_sampleable_and_bounded() -> None:
+    for encounter in encounters():
+        assert 1 <= len(encounter.threat_ids) <= 12
+        assert set(encounter.threat_ids) <= set(CHALLENGE)
+
+
+def test_realised_ratios_span_easy_to_deadly() -> None:
+    ratios = [
+        sum(CHALLENGE[tid] for tid in e.threat_ids) / sum(b.nex for b in e.party)
+        for e in encounters()
+    ]
+    assert min(ratios) < 0.5
+    assert max(ratios) > 1.5
+
+
+def test_threats_fill_the_budget_without_exceeding_it() -> None:
+    for seed in SEEDS:
+        chosen = sample_threat_ids(Random(seed), tiny_catalog(), budget=130.0, max_threats=12)
+        total = sum(CHALLENGE[tid] for tid in chosen)
+        assert 130 - 20 < total <= 130  # stops only once even the zombie no longer fits
+
+
+def test_tiny_budget_still_draws_the_weakest_threat() -> None:
+    assert sample_threat_ids(Random(1), tiny_catalog(), budget=3.0, max_threats=12) == ("zombie",)
+
+
+def test_threat_count_is_capped() -> None:
+    chosen = sample_threat_ids(Random(1), tiny_catalog(), budget=10_000.0, max_threats=3)
+    assert len(chosen) == 3
+
+
+def test_catalog_without_sampleable_threats_is_rejected() -> None:
+    catalog = replace(tiny_catalog(), excluded_threats=frozenset({"zombie", "caiman", "ghost"}))
+    with pytest.raises(ValueError, match="no sampleable threats"):
+        sample_threat_ids(Random(1), catalog, budget=50.0, max_threats=3)
+
+
+def test_offset_nex_stays_inside_allowed_levels() -> None:
+    settings = tiny_settings(max_nex=5, nex_offset_probability=1.0)
+    for seed in SEEDS:
+        assert sample_party_nex(Random(seed), NEX_LEVELS, settings, 4) == [5, 5, 5, 5]
+
+
+def test_offsets_happen_with_their_probability() -> None:
+    settings = tiny_settings(nex_offset_probability=1.0)
+    levels = [sample_party_nex(Random(seed), NEX_LEVELS, settings, 4) for seed in SEEDS]
+    assert any(len(set(party)) > 1 for party in levels)
+
+
+def test_max_nex_below_every_level_is_rejected() -> None:
+    with pytest.raises(ValueError, match="max_nex 1"):
+        sample_party_nex(Random(1), NEX_LEVELS, tiny_settings(max_nex=1), 2)
