@@ -99,8 +99,8 @@ def form_problems(
     """Why the whole form cannot be assessed yet, in Portuguese; empty when it can.
 
     Agent problems are prefixed with the agent's number, as the form shows them. More than
-    ``max_threats`` threats (sampling.max_threats) is refused: the training set never had
-    more, and simulation time grows with every threat.
+    ``max_threats`` threats (sampling.max_threats) is refused to keep the live simulation
+    fast; whether the model saw that many is ``training_range``'s question, not this one.
     ``form_problems(catalog, rules, [], ("zombie",), 12) == ["Adicione pelo menos um agente."]``
     """
     problems = [
@@ -112,12 +112,21 @@ def form_problems(
         problems.append("Adicione pelo menos um agente.")
     if not threat_ids:
         problems.append("Adicione pelo menos uma ameaça.")
-    if len(threat_ids) > max_threats:
-        problems.append(
-            f"O encontro tem {len(threat_ids)} ameaças; o limite é {max_threats} "
-            "(o máximo que o modelo viu no treino)."
-        )
-    return problems
+    return problems + threat_count_problems(len(threat_ids), max_threats)
+
+
+def threat_count_problems(count: int, max_threats: int) -> list[str]:
+    """The simulation-time cap on threats per encounter, in Portuguese; empty within it.
+
+    >>> threat_count_problems(13, 12)
+    ['O encontro tem 13 ameaças; o limite é 12, para a simulação terminar a tempo.']
+    """
+    if count <= max_threats:
+        return []
+    return [
+        f"O encontro tem {count} ameaças; o limite é {max_threats}, "
+        "para a simulação terminar a tempo."
+    ]
 
 
 def encounter_from_form(

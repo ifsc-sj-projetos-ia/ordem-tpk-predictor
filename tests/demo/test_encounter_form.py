@@ -74,7 +74,7 @@ def test_too_many_threats_is_a_problem() -> None:
     # Regression: per-threat counts were capped, but their total was not.
     (problem,) = form_problems(CATALOG, CHARACTER_RULES, [CHOICE], ("zombie",) * 13, 12)
     assert problem == (
-        "O encontro tem 13 ameaças; o limite é 12 (o máximo que o modelo viu no treino)."
+        "O encontro tem 13 ameaças; o limite é 12, para a simulação terminar a tempo."
     )
     assert form_problems(CATALOG, CHARACTER_RULES, [CHOICE], ("zombie",) * 12, 12) == []
 
