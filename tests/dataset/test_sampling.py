@@ -4,6 +4,7 @@ from random import Random
 import pytest
 
 from ordem_tpk.dataset.sampling import (
+    MAX_ENCOUNTER_ATTEMPTS,
     EncounterSpec,
     sample_encounter,
     sample_party_nex,
@@ -66,8 +67,30 @@ def test_threats_fill_the_budget_without_exceeding_it() -> None:
         assert 130 - 20 < total <= 130  # stops only once even the zombie no longer fits
 
 
-def test_tiny_budget_still_draws_the_weakest_threat() -> None:
-    assert sample_threat_ids(Random(1), tiny_catalog(), budget=3.0, max_threats=12) == ("zombie",)
+def test_budget_below_every_threat_is_rejected() -> None:
+    with pytest.raises(ValueError, match="lowest threat VD 20, got 3.0"):
+        sample_threat_ids(Random(1), tiny_catalog(), budget=3.0, max_threats=12)
+
+
+def test_realised_ratio_never_exceeds_the_drawn_range() -> None:
+    # Regression: a budget below the lowest VD used to force a VD-20 threat on a NEX 5 agent,
+    # a realised ratio of 4 from a drawn ratio as low as 0.25.
+    for encounter in encounters():
+        challenge = sum(CHALLENGE[tid] for tid in encounter.threat_ids)
+        assert challenge <= 2.25 * sum(build.nex for build in encounter.party)
+
+
+def test_low_budgets_are_redrawn_not_forced() -> None:
+    settings = tiny_settings(max_nex=5, party_size_weights={1: 1.0, 4: 1.0})
+    for seed in SEEDS:
+        encounter = sample_encounter(Random(seed), tiny_catalog(), settings)
+        assert len(encounter.party) == 4  # one NEX 5 agent never affords a VD 20 zombie
+
+
+def test_unreachable_budget_raises_after_bounded_attempts() -> None:
+    settings = tiny_settings(max_nex=5, party_size_weights={1: 1.0})
+    with pytest.raises(ValueError, match=f"lowest threat VD 20 in {MAX_ENCOUNTER_ATTEMPTS}"):
+        sample_encounter(Random(1), tiny_catalog(), settings)
 
 
 def test_threat_count_is_capped() -> None:

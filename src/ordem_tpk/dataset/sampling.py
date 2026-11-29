@@ -12,6 +12,9 @@ from ordem_tpk.dataset.characters import sample_agent_build
 from ordem_tpk.dataset.settings import SamplingSettings
 from ordem_tpk.rules.agents import AgentBuild
 
+# Redraws of party and ratio before giving up; at the configured ranges a redraw is rare.
+MAX_ENCOUNTER_ATTEMPTS = 100
+
 
 @dataclass(frozen=True)
 class EncounterSpec:
@@ -27,19 +30,48 @@ class EncounterSpec:
 def sample_encounter(rng: Random, catalog: Catalog, settings: SamplingSettings) -> EncounterSpec:
     """Draw a party, then threats until their summed VD approaches ratio x summed NEX.
 
+    A party and ratio whose VD budget fits no threat at all are redrawn, up to
+    ``MAX_ENCOUNTER_ATTEMPTS`` times, so the drawn ratio is never silently overridden.
     ``sample_encounter(Random(42), catalog, settings).threat_ids``
     """
+    lowest = lowest_challenge_value(catalog)
+    for _ in range(MAX_ENCOUNTER_ATTEMPTS):
+        levels, budget = _draw_levels_and_budget(rng, catalog, settings)
+        if budget >= lowest:
+            party = tuple(
+                sample_agent_build(rng, catalog, settings, f"agent{index}", nex)
+                for index, nex in enumerate(levels, start=1)
+            )
+            return EncounterSpec(
+                party, sample_threat_ids(rng, catalog, budget, settings.max_threats)
+            )
+    raise ValueError(
+        f"no VD budget reached the lowest threat VD {lowest} in {MAX_ENCOUNTER_ATTEMPTS} "
+        f"draws; expected challenge_ratio_range {settings.challenge_ratio_range} x summed NEX "
+        f"to reach it for some party"
+    )
+
+
+def lowest_challenge_value(catalog: Catalog) -> int:
+    """The smallest VD among sampleable threats: the least an encounter can cost.
+
+    ``lowest_challenge_value(catalog) == 10``
+    """
+    pool = catalog.sampleable_threats
+    if not pool:
+        raise ValueError(f"catalog has no sampleable threats; excluded {catalog.excluded_threats}")
+    return min(spec.challenge_value for spec in pool.values())
+
+
+def _draw_levels_and_budget(
+    rng: Random, catalog: Catalog, settings: SamplingSettings
+) -> tuple[list[int], float]:
     sizes = sorted(settings.party_size_weights)
     weights = [settings.party_size_weights[size] for size in sizes]
     party_size = rng.choices(sizes, weights)[0]
     levels = sample_party_nex(rng, catalog.nex_levels, settings, party_size)
-    party = tuple(
-        sample_agent_build(rng, catalog, settings, f"agent{index}", nex)
-        for index, nex in enumerate(levels, start=1)
-    )
     ratio = rng.uniform(*settings.challenge_ratio_range)
-    budget = ratio * sum(levels)
-    return EncounterSpec(party, sample_threat_ids(rng, catalog, budget, settings.max_threats))
+    return levels, ratio * sum(levels)
 
 
 def sample_party_nex(
@@ -69,16 +101,16 @@ def sample_threat_ids(
 ) -> tuple[str, ...]:
     """Sampleable threats, with replacement, that fit the remaining VD budget.
 
-    Stops when no threat fits or ``max_threats`` is reached. The first draw always happens: if
-    nothing fits the budget at all, it comes from the lowest-VD threats.
+    Stops when no threat fits or ``max_threats`` is reached. The budget must afford the
+    lowest-VD threat, so every encounter has at least one threat and never exceeds its budget.
     ``sample_threat_ids(rng, catalog, budget=60.0, max_threats=12) -> ("zombie", "caiman")``
     """
+    lowest = lowest_challenge_value(catalog)
+    if budget < lowest:
+        raise ValueError(f"budget must be >= the lowest threat VD {lowest}, got {budget!r}")
     pool = sorted(catalog.sampleable_threats.items())
-    if not pool:
-        raise ValueError(f"catalog has no sampleable threats; excluded {catalog.excluded_threats}")
-    lowest = min(spec.challenge_value for _, spec in pool)
     chosen: list[str] = []
-    remaining = max(budget, lowest)
+    remaining = budget
     while len(chosen) < max_threats:
         fitting = [(tid, spec) for tid, spec in pool if spec.challenge_value <= remaining]
         if not fitting:
