@@ -1,0 +1,30 @@
+/// <reference types="vitest/config" />
+import { resolve } from "node:path";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+// Two HTML entries instead of a client router: the Python server only serves static files from
+// web/dist, so /apresentacao/ has to exist as its own index.html.
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    outDir: "dist",
+    emptyOutDir: true,
+    sourcemap: false,
+    rollupOptions: {
+      input: {
+        calculator: resolve(__dirname, "index.html"),
+        presentation: resolve(__dirname, "apresentacao/index.html"),
+      },
+    },
+  },
+  server: {
+    proxy: { "/api": "http://127.0.0.1:8000" },
+  },
+  test: {
+    environment: "jsdom",
+    globals: true,
+    setupFiles: ["./src/test-setup.ts"],
+    css: false,
+  },
+});

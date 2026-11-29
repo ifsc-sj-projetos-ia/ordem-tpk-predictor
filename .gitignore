@@ -29,3 +29,10 @@ reports/experiments/*
 !reports/experiments/summary.md
 !reports/experiments/summary.json
 reports/small/
+
+# Interface build tooling (web/)
+web/node_modules/
+
+# tasteskill checker state, browsers and screenshots; only the waivers are kept
+.taste-skill/*
+!.taste-skill/waivers.json
