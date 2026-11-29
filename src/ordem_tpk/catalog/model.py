@@ -1,0 +1,38 @@
+"""The loaded catalog: every spec the simulator and the dataset generator draw from."""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+from ordem_tpk.rules.agents import ClassRules, ProtectionSpec, WeaponSpec
+from ordem_tpk.rules.threats import ThreatSpec
+
+
+@dataclass(frozen=True)
+class Catalog:
+    """Rules numbers plus threats, keyed by their config ids.
+
+    ``excluded_threats`` lists threat ids kept in the catalog but never sampled into
+    encounters (docs/adr/0003). ``encounter_balance`` maps easy/balanced/hard to the ratio
+    of summed threat VD over summed party NEX (rulebook p. 177).
+    """
+
+    nex_levels: tuple[int, ...]
+    classes: Mapping[str, ClassRules]
+    weapons: Mapping[str, WeaponSpec]
+    protections: Mapping[str, ProtectionSpec]
+    threats: Mapping[str, ThreatSpec]
+    excluded_threats: frozenset[str]
+    encounter_balance: Mapping[str, float]
+    defense_base: int = 10
+
+    @property
+    def sampleable_threats(self) -> dict[str, ThreatSpec]:
+        """Threats the encounter sampler may draw.
+
+        ``catalog.sampleable_threats["blood_zombie"].challenge_value``
+        """
+        return {
+            threat_id: spec
+            for threat_id, spec in self.threats.items()
+            if threat_id not in self.excluded_threats
+        }
