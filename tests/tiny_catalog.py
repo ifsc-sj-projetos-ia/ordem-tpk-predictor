@@ -112,7 +112,7 @@ def tiny_settings(**overrides: Any) -> SamplingSettings:
         "item_limits_by_nex": ITEM_LIMITS_BY_NEX,
         "max_nex": 50,
         "nex_offset_probability": 0.2,
-        "challenge_ratio_range": (0.25, 2.25),
+        "challenge_ratio_by_nex": ((5, (0.25, 2.25)),),
         "max_threats": 12,
         "lower_attribute_to_zero_probability": 0.25,
         "attack_attribute_focus_probability": 0.8,

@@ -5,6 +5,7 @@ import pytest
 import yaml
 
 from ordem_tpk.dataset.settings import (
+    challenge_ratio_range_at,
     item_limits_at,
     parse_character_rules,
     parse_sampling_settings,
@@ -26,7 +27,7 @@ def sampling_section(**overrides: Any) -> dict[str, Any]:
 
 def test_repo_configs_parse() -> None:
     settings = parse_sampling_settings(sampling_section(), load_config("rules.yaml"))
-    assert settings.challenge_ratio_range == (0.25, 2.25)
+    assert settings.challenge_ratio_by_nex[0] == (5, (0.75, 2.75))
     assert settings.party_size_weights[3] == 4.0
     assert settings.excluded_weapons == frozenset({"unarmed"})
     assert settings.attack_training_probability["combatant"] == 1.0
@@ -51,6 +52,25 @@ def test_item_limits_at_takes_the_highest_step_reached(nex: int, limits: dict[in
     assert item_limits_at(tiny_settings(), nex) == limits
 
 
+RATIO_STEPS = ((5, (1.0, 2.0)), (15, (0.5, 1.0)))
+
+
+@pytest.mark.parametrize(
+    ("nex_mean", "ratio_range"), [(5, (1.0, 2.0)), (12.5, (1.0, 2.0)), (15, (0.5, 1.0))]
+)
+def test_ratio_range_follows_the_party_mean_nex(
+    nex_mean: float, ratio_range: tuple[float, float]
+) -> None:
+    settings = tiny_settings(challenge_ratio_by_nex=RATIO_STEPS)
+    assert challenge_ratio_range_at(settings, nex_mean) == ratio_range
+
+
+def test_ratio_range_below_every_step_is_rejected() -> None:
+    settings = tiny_settings(challenge_ratio_by_nex=((15, (0.5, 1.0)),))
+    with pytest.raises(ValueError, match=r"no step at or below NEX 10; expected one of \[15\]"):
+        challenge_ratio_range_at(settings, 10)
+
+
 def test_item_limits_below_every_step_are_empty() -> None:
     assert item_limits_at(tiny_settings(item_limits_by_nex=((15, {1: 3}),)), 10) == {}
 
@@ -65,12 +85,13 @@ def test_character_rules_follow_rules_yaml() -> None:
 @pytest.mark.parametrize(
     ("overrides", "message"),
     [
-        ({"challenge_ratio_range": [1.5, 0.5]}, "0 < low <= high"),
-        ({"challenge_ratio_range": [0, 0.5]}, "0 < low <= high"),
+        ({"challenge_ratio_by_nex": {5: [1.5, 0.5]}}, r"0 < low <= high, got \[1.5, 0.5\]"),
+        ({"challenge_ratio_by_nex": {5: [0, 0.5]}}, "0 < low <= high"),
+        ({"challenge_ratio_by_nex": {}}, "challenge_ratio_by_nex must map NEX to a value"),
         ({"party_size_weights": {0: 1}}, "sizes >= 1"),
         ({"party_size_weights": {2: 0}}, "positive weights"),
         ({"party_size_weights": {}}, "got {}"),
-        ({"item_limits_by_nex": {}}, r"item_limits_by_nex must map NEX to \{category: count\}"),
+        ({"item_limits_by_nex": {}}, "item_limits_by_nex must map NEX to a value per step"),
         ({"item_limits_by_nex": {5: {0: 1}}}, "categories 1-4 to counts >= 0, got {0: 1}"),
         ({"item_limits_by_nex": {5: {5: 1}}}, "categories 1-4"),
         ({"item_limits_by_nex": {5: {1: -1}}}, "counts >= 0"),

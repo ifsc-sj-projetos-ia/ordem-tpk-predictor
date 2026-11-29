@@ -9,7 +9,7 @@ from random import Random
 
 from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.dataset.characters import sample_agent_build
-from ordem_tpk.dataset.settings import SamplingSettings
+from ordem_tpk.dataset.settings import SamplingSettings, challenge_ratio_range_at
 from ordem_tpk.rules.agents import AgentBuild
 
 # Redraws of party and ratio before giving up; at the configured ranges a redraw is rare.
@@ -47,7 +47,7 @@ def sample_encounter(rng: Random, catalog: Catalog, settings: SamplingSettings) 
             )
     raise ValueError(
         f"no VD budget reached the lowest threat VD {lowest} in {MAX_ENCOUNTER_ATTEMPTS} "
-        f"draws; expected challenge_ratio_range {settings.challenge_ratio_range} x summed NEX "
+        f"draws; expected challenge_ratio_by_nex {settings.challenge_ratio_by_nex} x summed NEX "
         f"to reach it for some party"
     )
 
@@ -70,7 +70,7 @@ def _draw_levels_and_budget(
     weights = [settings.party_size_weights[size] for size in sizes]
     party_size = rng.choices(sizes, weights)[0]
     levels = sample_party_nex(rng, catalog.nex_levels, settings, party_size)
-    ratio = rng.uniform(*settings.challenge_ratio_range)
+    ratio = rng.uniform(*challenge_ratio_range_at(settings, sum(levels) / party_size))
     return levels, ratio * sum(levels)
 
 

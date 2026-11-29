@@ -4,7 +4,7 @@ Parsed from already-loaded YAML mappings (``sampling:`` in configs/encounters.ya
 attribute and grade sections of configs/rules.yaml); reading the files is the caller's job.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -29,6 +29,8 @@ class CharacterRules:
 CategoryLimits = Mapping[int, int]
 # Categories a rank limits; 0 is unlimited (rulebook p. 52).
 LIMITED_CATEGORIES = range(1, 5)
+# (lowest NEX, value) pairs in ascending NEX: each value holds from its NEX up to the next.
+type NexSteps[T] = tuple[tuple[int, T], ...]
 
 
 @dataclass(frozen=True)
@@ -36,11 +38,12 @@ class SamplingSettings:
     """Everything the encounter sampler draws from besides the catalog."""
 
     party_size_weights: Mapping[int, float]
-    # (lowest NEX, limits) steps, ascending: the rank assumed from that NEX up (docs/adr/0005).
-    item_limits_by_nex: tuple[tuple[int, CategoryLimits], ...]
+    # The rank assumed from each NEX up (docs/adr/0005).
+    item_limits_by_nex: NexSteps[CategoryLimits]
     max_nex: int
     nex_offset_probability: float
-    challenge_ratio_range: tuple[float, float]
+    # Target summed VD / summed NEX range, by party mean NEX (docs/adr/0005).
+    challenge_ratio_by_nex: NexSteps[tuple[float, float]]
     max_threats: int
     lower_attribute_to_zero_probability: float
     attack_attribute_focus_probability: float
@@ -79,18 +82,12 @@ def parse_sampling_settings(
 
     ``parse_sampling_settings(encounters["sampling"], rules).max_nex == 50``
     """
-    low, high = (float(bound) for bound in sampling["challenge_ratio_range"])
-    if not 0 < low <= high:
-        raise ValueError(
-            f"challenge_ratio_range must be [low, high] with 0 < low <= high, got "
-            f"{sampling['challenge_ratio_range']!r}"
-        )
     return SamplingSettings(
         party_size_weights=_party_size_weights(sampling["party_size_weights"]),
-        item_limits_by_nex=_item_limits_by_nex(sampling["item_limits_by_nex"]),
+        item_limits_by_nex=_nex_steps(sampling, "item_limits_by_nex", _category_limits),
         max_nex=_at_least_one(sampling, "max_nex"),
         nex_offset_probability=_probability(sampling["nex_offset_probability"]),
-        challenge_ratio_range=(low, high),
+        challenge_ratio_by_nex=_nex_steps(sampling, "challenge_ratio_by_nex", _ratio_range),
         max_threats=_at_least_one(sampling, "max_threats"),
         lower_attribute_to_zero_probability=_probability(
             sampling["lower_attribute_to_zero_probability"]
@@ -116,19 +113,35 @@ def _party_size_weights(raw: Mapping[Any, Any]) -> dict[int, float]:
     return weights
 
 
-def _item_limits_by_nex(raw: Mapping[Any, Any]) -> tuple[tuple[int, CategoryLimits], ...]:
-    steps = tuple(
-        (int(nex), _category_limits(limits)) for nex, limits in sorted(raw.items(), key=_int_key)
-    )
+def _nex_steps[T](
+    section: Mapping[str, Any], key: str, parse_value: Callable[[Any], T]
+) -> NexSteps[T]:
+    raw: Mapping[Any, Any] = section[key]
+    steps = tuple((int(nex), parse_value(value)) for nex, value in sorted(raw.items(), key=_nex))
     if not steps:
-        raise ValueError(
-            f"item_limits_by_nex must map NEX to {{category: count}}, got {dict(raw)!r}"
-        )
+        raise ValueError(f"{key} must map NEX to a value per step, got {dict(raw)!r}")
     return steps
 
 
-def _int_key(item: tuple[Any, Any]) -> int:
+def _nex(item: tuple[Any, Any]) -> int:
     return int(item[0])
+
+
+def _step_at[T](steps: NexSteps[T], nex: float) -> T | None:
+    value = None
+    for lowest_nex, step_value in steps:
+        if nex >= lowest_nex:
+            value = step_value
+    return value
+
+
+def _ratio_range(raw: Any) -> tuple[float, float]:
+    low, high = (float(bound) for bound in raw)
+    if not 0 < low <= high:
+        raise ValueError(
+            f"challenge ratio range must be [low, high] with 0 < low <= high, got {raw!r}"
+        )
+    return low, high
 
 
 def _category_limits(raw: Mapping[Any, Any]) -> dict[int, int]:
@@ -143,11 +156,21 @@ def item_limits_at(settings: SamplingSettings, nex: int) -> CategoryLimits:
 
     ``item_limits_at(settings, nex=5) == {1: 2}`` (a recruit, rulebook p. 52)
     """
-    limits: CategoryLimits = {}
-    for lowest_nex, step_limits in settings.item_limits_by_nex:
-        if nex >= lowest_nex:
-            limits = step_limits
-    return limits
+    return _step_at(settings.item_limits_by_nex, nex) or {}
+
+
+def challenge_ratio_range_at(settings: SamplingSettings, nex_mean: float) -> tuple[float, float]:
+    """The target VD/NEX ratio range for a party of mean NEX ``nex_mean``.
+
+    ``challenge_ratio_range_at(settings, nex_mean=12.5) == (0.75, 2.75)``
+    """
+    ratio_range = _step_at(settings.challenge_ratio_by_nex, nex_mean)
+    if ratio_range is None:
+        raise ValueError(
+            f"challenge_ratio_by_nex has no step at or below NEX {nex_mean}; expected one of "
+            f"{[nex for nex, _ in settings.challenge_ratio_by_nex]} to start at the lowest NEX"
+        )
+    return ratio_range
 
 
 def _at_least_one(section: Mapping[str, Any], key: str) -> int:

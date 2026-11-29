@@ -60,6 +60,16 @@ def test_realised_ratios_span_easy_to_deadly() -> None:
     assert max(ratios) > 1.5
 
 
+def test_high_nex_parties_draw_from_their_own_ratio_range() -> None:
+    steps = ((5, (2.0, 2.0)), (30, (0.5, 0.5)))
+    settings = tiny_settings(challenge_ratio_by_nex=steps, nex_offset_probability=0.0)
+    for seed in SEEDS:
+        encounter = sample_encounter(Random(seed), tiny_catalog(), settings)
+        nex_sum = sum(build.nex for build in encounter.party)
+        ceiling = 0.5 if nex_sum / len(encounter.party) >= 30 else 2.0
+        assert sum(CHALLENGE[tid] for tid in encounter.threat_ids) <= ceiling * nex_sum
+
+
 def test_threats_fill_the_budget_without_exceeding_it() -> None:
     for seed in SEEDS:
         chosen = sample_threat_ids(Random(seed), tiny_catalog(), budget=130.0, max_threats=12)
