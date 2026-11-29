@@ -15,6 +15,11 @@ from ordem_tpk.rules.agents import AgentBuild, ClassRules, ProtectionSpec, Weapo
 # Attack grades in rulebook order (p. 11); each step after "trained" needs one grade raise.
 ATTACK_GRADES = ("untrained", "trained", "veteran", "expert")
 
+# A typical fighter at creation (9 points, rulebook p. 13-14); NEX increases then go to the
+# attributes that matter in combat, in this order.
+SUGGESTED_CREATION = {"agility": 2, "strength": 3, "intellect": 1, "presence": 1, "vigor": 2}
+INCREASE_ORDER = ("strength", "vigor", "agility")
+
 
 @dataclass(frozen=True)
 class AgentChoice:
@@ -34,6 +39,22 @@ def increases_at(rules: CharacterRules, nex: int) -> int:
     ``increases_at(rules, nex=50) == 2``
     """
     return sum(nex >= mark for mark in rules.increase_at_nex)
+
+
+def suggested_attributes(rules: CharacterRules, nex: int) -> dict[str, int]:
+    """A legal attribute set at ``nex`` to prefill the form.
+
+    ``attribute_problems(rules, suggested_attributes(rules, 50), 50) == []``
+    """
+    attributes = dict(SUGGESTED_CREATION)
+    for step in range(increases_at(rules, nex)):
+        open_slots = [name for name in INCREASE_ORDER if attributes[name] < rules.max_value]
+        # Every combat attribute maxed: the remaining increases go to the others.
+        candidates = open_slots or [
+            name for name in rules.attribute_names if attributes[name] < rules.max_value
+        ]
+        attributes[candidates[step % len(candidates)]] += 1
+    return attributes
 
 
 def expected_attribute_total(rules: CharacterRules, nex: int) -> int:

@@ -13,9 +13,10 @@ from ordem_tpk.demo.party_form import (
     expected_attribute_total,
     grade_problems,
     protection_options,
+    suggested_attributes,
     weapon_options,
 )
-from tests.tiny_catalog import CHARACTER_RULES, LIGHT, tiny_catalog
+from tests.tiny_catalog import CHARACTER_RULES, LIGHT, NEX_LEVELS, tiny_catalog
 
 CATALOG = tiny_catalog()
 CREATION = {"agility": 2, "strength": 3, "intellect": 1, "presence": 1, "vigor": 2}
@@ -151,3 +152,21 @@ def test_build_ranged_agent_without_protection() -> None:
 def test_build_illegal_choice_raises_with_problems() -> None:
     with pytest.raises(ValueError, match="is illegal; expected no problems, got"):
         build_from_choice(CATALOG, CHARACTER_RULES, replace(CHOICE, nex=20), "agent1")
+
+
+@pytest.mark.parametrize("nex", NEX_LEVELS)
+def test_suggested_attributes_are_legal_at_every_nex(nex: int) -> None:
+    suggested = suggested_attributes(CHARACTER_RULES, nex)
+    assert attribute_problems(CHARACTER_RULES, suggested, nex) == []
+
+
+def test_suggested_attributes_overflow_to_other_attributes() -> None:
+    rules = replace(CHARACTER_RULES, max_value=3, increase_at_nex=(20, 50))
+    assert suggested_attributes(rules, 50) == CREATION | {"vigor": 3, "agility": 3}
+    capped = replace(CHARACTER_RULES, max_value=3)
+    assert suggested_attributes(capped, 99) == CREATION | {
+        "vigor": 3,
+        "agility": 3,
+        "intellect": 2,
+        "presence": 2,
+    }
