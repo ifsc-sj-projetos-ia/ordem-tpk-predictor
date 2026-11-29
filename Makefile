@@ -1,5 +1,6 @@
 .PHONY: verify format hooks rulebook-text data reference demo train demo-check experiments reproduce-small \
-	data-generic reference-generic train-generic serve
+	data-generic reference-generic train-generic serve \
+	web-install web-dev web-build web-verify
 
 # scikit-learn's OpenMP threads oversubscribe the CPU when several test suites run at once
 # (a pytest stalled for 25+ minutes on 2026-11-29); two threads each keeps them moving.
@@ -104,3 +105,18 @@ reproduce-small:
 		$(SMALL_DATA) $(SMALL_REFERENCE)
 	uv run python scripts/train_model.py --data $(SMALL_DATA) --reference $(SMALL_REFERENCE) \
 		--out models/small --reports reports/small
+
+# React interface (web/). Needs Node; kept out of `make verify` because CI's Python job and the
+# machine running it may have none. The built web/dist is committed, so serving it needs only uv.
+web-install:
+	cd web && npm ci
+
+# Dev server on http://localhost:5173 with /api proxied to the backend on 127.0.0.1:8000.
+web-dev:
+	cd web && npm run dev
+
+web-build:
+	cd web && npm run build
+
+web-verify:
+	cd web && npm run verify
