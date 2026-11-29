@@ -27,7 +27,7 @@ class CharacterRules:
 
 # Item category -> how many items of it a rank may take per mission (rulebook p. 52).
 CategoryLimits = Mapping[int, int]
-# Categories a rank limits; 0 is unlimited (rulebook p. 52).
+# Categories a rank limits; 0 is unlimited (rulebook p. 53).
 LIMITED_CATEGORIES = range(1, 5)
 # (lowest NEX, value) pairs in ascending NEX: each value holds from its NEX up to the next.
 type NexSteps[T] = tuple[tuple[int, T], ...]

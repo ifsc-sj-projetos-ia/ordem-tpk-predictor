@@ -12,20 +12,31 @@ ao mestre. As que mudam a força do grupo ficam registradas aqui, com o valor em
 
 ### Patente a partir do NEX
 
-A patente limita quantos itens de cada categoria (I a IV) o agente leva por missão; categoria 0
-é livre (livro p. 52, Tabela 3.1). O livro liga a patente a pontos de prestígio (PP), não ao
-NEX. Supomos:
+A patente limita quantos itens de cada categoria (I a IV) o agente leva por missão (livro
+p. 52, Tabela 3.1); categoria 0 é livre (regra do limite de itens, livro p. 53). O livro liga
+a patente a pontos de prestígio (PP), não ao NEX. Supomos:
 
 - uma missão por nível de NEX (o grupo sobe de NEX a cada missão concluída, livro p. 170);
-- 10 PP por missão (caso resolvido, sem pistas extras, livro p. 52).
+- 10 PP por missão (caso resolvido, sem pistas extras, livro p. 53, Tabela 3.2).
+
+Cada pista adicional vale +2 PP (Tabela 3.2), então um grupo que acha pistas extras sobe de
+patente antes do que a tabela abaixo supõe; mortes de inocentes ou do grupo (–2 e –5 PP)
+atrasam. A suposição é a de um grupo que só resolve o caso.
 
 Assim o nível k de NEX (NEX 5% = nível 0) tem 10k PP: recruta até NEX 10%, operador a partir
 de 15% (20 PP), agente especial a partir de 30% (50 PP), oficial de operações a partir de 55%
 (100 PP). Agente de elite (200 PP) não é alcançado até NEX 99%. A tabela vai em
-`item_limits_by_nex`, e a arma sorteada só pode ser de uma categoria com vaga na patente.
+`item_limits_by_nex`.
 
-A proteção leve (categoria I) não entra na conta: toda patente da tabela libera ao menos dois
-itens de categoria I, então arma e proteção sempre cabem juntas.
+O equipamento inteiro conta no limite: arma, munição e proteção. Armas de fogo e de disparo
+precisam de munição, que é um item à parte (o preço da arma não inclui munição, livro p. 55;
+tabela de armas, p. 56-57): flechas são categoria 0, balas curtas (pistola, revólver,
+submetralhadora) são 0, balas longas (fuzil de caça, de assalto e de precisão) e cartuchos
+(espingarda) são I. Supomos um item de munição por missão. O sorteio decide a proteção
+primeiro (com a probabilidade da classe, e só se couber na patente) e depois escolhe a arma
+entre as que cabem junto com a munição no que sobrou. Um recruta (2 × I) de proteção leve
+(I) fica então com arma de categoria I e munição 0, ou com arma 0; fuzil de caça ou
+espingarda (arma I + munição I) só sem proteção.
 
 ### Atributo de ataque primeiro
 
@@ -59,3 +70,10 @@ Consequências:
 - Mudou o simulador ou o catálogo, a calibração precisa ser refeita com um novo piloto.
 - Um orçamento de VD abaixo da ameaça mais barata agora sorteia de novo grupo e razão (até 100
   tentativas) em vez de forçar uma ameaça de VD 10, que distorcia a razão realizada.
+- Esse novo sorteio é amostragem por rejeição e trunca a distribuição em NEX baixo. Medido
+  com o catálogo real (VD mínimo 10, 200 mil sorteios): no geral 98,5% dos sorteios passam,
+  mas um agente sozinho de NEX médio abaixo de 10% passa em só 37% (precisa de razão ≥ 2,0
+  na faixa [0,75; 2,75]), sozinho em 10-20% em 76% e dupla abaixo de 10% em 92%; de três
+  agentes para cima passa sempre. Assim, grupos de 1 agente caem de 7,7% para 6,5% do
+  dataset, e os solos de NEX 5% só aparecem com razão entre 2,0 e 2,75. O modelo vê menos
+  desses encontros e com razão mais alta do que a faixa configurada sugere.

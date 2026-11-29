@@ -12,7 +12,9 @@ from ordem_tpk.dataset.characters import sample_agent_build
 from ordem_tpk.dataset.settings import SamplingSettings, challenge_ratio_range_at
 from ordem_tpk.rules.agents import AgentBuild
 
-# Redraws of party and ratio before giving up; at the configured ranges a redraw is rare.
+# Redraws of party and ratio before giving up. A redraw is rejection sampling: it truncates
+# the party-size mix and the ratio at low NEX (a NEX 5 solo agent passes only with ratio >= 2;
+# measured rates in docs/adr/0005).
 MAX_ENCOUNTER_ATTEMPTS = 100
 
 
