@@ -19,8 +19,8 @@ COMBATANT = ClassRules(
 OCCULTIST = ClassRules("occultist", 12, 2, frozenset({"simple_weapons"}))
 SWORD = WeaponSpec("sword", 1, 8, 19, 2, "melee", "slashing", "tactical_weapons", 1)
 PISTOL = WeaponSpec("pistol", 1, 12, 18, 2, "firing", "ballistic", "simple_weapons", 1)
-LIGHT = ProtectionSpec("light", 5, "light_protection")
-HEAVY = ProtectionSpec("heavy", 10, "heavy_protection", {"ballistic": 2})
+LIGHT = ProtectionSpec("light", 5, "light_protection", category=1)
+HEAVY = ProtectionSpec("heavy", 10, "heavy_protection", {"ballistic": 2}, category=2)
 ATTRIBUTES = {"agility": 2, "strength": 3, "intellect": 1, "presence": 1, "vigor": 2}
 
 

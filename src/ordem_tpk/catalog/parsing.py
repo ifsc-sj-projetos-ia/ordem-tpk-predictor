@@ -110,7 +110,8 @@ def parse_weapon(name: str, entry: object) -> WeaponSpec | None:
     """One weapons-table row, or None for an entry without category such as unarmed.
 
     ``parse_weapon("knife", {"category": 0, "damage": [1, 4], "critical": [19, 2],
-    "kind": "melee", "type": "slashing"}).threat_range == 19``
+    "kind": "melee", "type": "slashing"}).threat_range == 19``; a firing weapon may add
+    ``"ammo_category": 1`` for the ammunition item it needs (rulebook p. 56-57).
     """
     where = f"weapons.{name}"
     fields = require_mapping(entry, where)
@@ -132,13 +133,19 @@ def parse_weapon(name: str, entry: object) -> WeaponSpec | None:
         damage_type=require_str(require_key(fields, "type", where), f"{where}.type"),
         proficiency="tactical_weapons" if tactical else "simple_weapons",
         category=require_int(category, f"{where}.category"),
+        ammo_category=_optional_int(fields, "ammo_category", where),
     )
+
+
+def _optional_int(fields: Mapping[str, Any], key: str, where: str) -> int | None:
+    value = fields.get(key)
+    return None if value is None else require_int(value, f"{where}.{key}")
 
 
 def parse_protection(name: str, entry: object) -> ProtectionSpec:
     """One protections-table row (rulebook p. 62).
 
-    ``parse_protection("heavy", {"defense": 10, "resistance": {"ballistic": 2}})``
+    ``parse_protection("heavy", {"defense": 10, "category": 2, "resistance": {"ballistic": 2}})``
     """
     where = f"protections.{name}"
     if name not in PROTECTION_PROFICIENCY:
@@ -152,6 +159,7 @@ def parse_protection(name: str, entry: object) -> ProtectionSpec:
         defense=require_int(require_key(fields, "defense", where), f"{where}.defense"),
         proficiency=PROTECTION_PROFICIENCY[name],
         resistances=_parse_resistances(resistances, f"{where}.resistance"),
+        category=require_int(require_key(fields, "category", where), f"{where}.category"),
     )
 
 

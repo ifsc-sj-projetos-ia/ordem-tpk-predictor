@@ -31,8 +31,10 @@ class WeaponSpec:
     kind: str
     damage_type: str
     proficiency: str
-    # Item category 0-IV (rulebook p. 52): a rank takes only so many of each per mission.
+    # Item category 0-IV (rulebook p. 53): a rank takes only so many of each per mission.
     category: int
+    # Category of the ammunition item a firing weapon needs (p. 56-57), None without ammo.
+    ammo_category: int | None = None
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,8 @@ class ProtectionSpec:
     defense: int
     proficiency: str
     resistances: Mapping[str, int] = field(default_factory=dict)
+    # Item category (p. 62), counted against the rank's item limits like any other item.
+    category: int = field(kw_only=True)
 
 
 @dataclass(frozen=True)

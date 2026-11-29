@@ -120,6 +120,25 @@ def test_weapons_carry_their_item_category() -> None:
     assert (weapons["stick"].category, weapons["blade"].category) == (0, 1)
 
 
+def test_weapons_carry_their_ammo_category() -> None:
+    doc = rules_doc()
+    doc["weapons"]["blade"]["ammo_category"] = 1
+    weapons = parse_rules(doc).weapons
+    assert (weapons["stick"].ammo_category, weapons["blade"].ammo_category) == (None, 1)
+
+
+def test_non_integer_ammo_category_is_rejected() -> None:
+    doc = rules_doc()
+    doc["weapons"]["blade"]["ammo_category"] = "I"
+    with pytest.raises(ValueError, match="weapons.blade.ammo_category must be an int, got 'I'"):
+        parse_rules(doc)
+
+
+def test_protections_carry_their_item_category() -> None:
+    protections = parse_rules(rules_doc()).protections
+    assert (protections["light"].category, protections["heavy"].category) == (1, 2)
+
+
 def test_non_integer_weapon_category_is_rejected() -> None:
     doc = rules_doc()
     doc["weapons"]["blade"]["category"] = "II"
@@ -142,7 +161,7 @@ def test_shield_needs_heavy_protection_proficiency() -> None:
 
 def test_unknown_protection_is_rejected() -> None:
     doc = rules_doc()
-    doc["protections"]["cape"] = {"defense": 1}
+    doc["protections"]["cape"] = {"defense": 1, "category": 0}
     with pytest.raises(ValueError, match="unknown protection 'cape'"):
         parse_rules(doc)
 
