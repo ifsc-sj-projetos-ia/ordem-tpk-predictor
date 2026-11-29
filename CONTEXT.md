@@ -3,10 +3,55 @@
 Cada termo do jogo tem um único nome em inglês no código. Um termo novo entra aqui no mesmo
 commit em que é usado pela primeira vez.
 
+## Encontro
+
 | Termo no livro | Nome no código | Significado |
 |---|---|---|
 | TPK | `tpk` | Todos os agentes fora de combate ao mesmo tempo |
 | Agente | `agent` | Personagem jogador |
-| Criatura | `creature` | Inimigo controlado pelo mestre |
-| Encontro | `encounter` | Uma party contra um grupo de criaturas |
-| NEX | `nex` | Nível de exposição paranormal do agente |
+| Criatura | `creature` | Inimigo paranormal controlado pelo mestre |
+| Ameaça | `threat` | Qualquer inimigo: criatura, pessoa ou animal |
+| Encontro | `encounter` | Uma party contra um grupo de ameaças |
+| VD (valor de desafio) | `challenge_value` | Força de uma ameaça, comparada com o NEX |
+| NEX | `nex` | Nível de exposição paranormal do agente (5% a 99%) |
+
+## Personagem
+
+| Termo no livro | Nome no código | Significado |
+|---|---|---|
+| Combatente | `combatant` | Classe |
+| Especialista | `specialist` | Classe |
+| Ocultista | `occultist` | Classe |
+| Agilidade, Força, Intelecto, Presença, Vigor | `agility`, `strength`, `intellect`, `presence`, `vigor` | Atributos |
+| PV (pontos de vida) | `hit_points` | Vida; em 0 o agente fica morrendo |
+| PE (pontos de esforço) | `effort_points` | Recurso para habilidades de classe |
+| SAN (sanidade) | `sanity` | Resistência mental |
+| Defesa | `defense` | DT dos ataques contra o ser |
+| DT | `dc` | Dificuldade de um teste |
+| Leigo, treinado, veterano, expert | `untrained`, `trained`, `veteran`, `expert` | Graus de perícia |
+| Luta | `melee` | Perícia de ataque corpo a corpo (Força) |
+| Pontaria | `ranged` | Perícia de ataque à distância (Agilidade) |
+| Fortitude, Reflexos, Vontade | `fortitude`, `reflexes`, `will` | Perícias de resistência |
+| Ataque especial | `special_attack` | Poder do combatente: PE por +5 em ataque ou dano |
+
+## Combate
+
+| Termo no livro | Nome no código | Significado |
+|---|---|---|
+| Agredir | `attack` | Ação padrão de atacar |
+| Margem de ameaça | `threat_range` | Menor valor do d20 que causa crítico |
+| Multiplicador | `multiplier` | Quantas vezes os dados de dano multiplicam no crítico |
+| Morrendo | `dying` | Em 0 PV; morre ao iniciar 3 turnos assim na cena |
+| Dano massivo | `massive_damage` | Dano ≥ metade dos PV de uma vez exige Fortitude |
+| Proteção | `protection` | Armadura: soma Defesa |
+| RD (resistência a dano) | `resistance` | Reduz o dano de um tipo |
+| Arma de disparo/fogo | `firing` | Não soma Força ao dano |
+| Arremesso | `thrown` | Soma Força ao dano |
+
+## Tipos de dano e elementos
+
+| Termo no livro | Nome no código |
+|---|---|
+| Balístico, corte, impacto, perfuração | `ballistic`, `slashing`, `impact`, `piercing` |
+| Fogo, frio, eletricidade, químico, mental | `fire`, `cold`, `electricity`, `chemical`, `mental` |
+| Sangue, Morte, Conhecimento, Energia, Medo | `blood`, `death`, `knowledge`, `energy`, `fear` |

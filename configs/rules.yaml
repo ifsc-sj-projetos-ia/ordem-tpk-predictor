@@ -1,0 +1,164 @@
+# Combat rules for Ordem Paranormal RPG, 1st edition (rulebook v1.3).
+# Every number cites its BOOK page (PDF page - 10) and was checked against the page image.
+# Scope: level-1 simulator (attacks, Defense, damage, criticals, HP, dying). Rituals, Sanity,
+# positioning and class powers are out of scope; see "deferred" at the bottom.
+
+tests:
+  # Roll one d20 per attribute point, keep the highest, add the skill grade bonus.  # p. 9
+  keep: highest
+  # Attribute 0: roll 2d20 and keep the lowest.  # p. 14
+  zero_attribute: {dice: 2, keep: lowest}
+  # Success when result >= DC (for attacks, the target's Defense).  # p. 9, p. 82
+  success_when: result_gte_dc
+
+skill_grades:  # p. 11
+  untrained: 0
+  trained: 5
+  veteran: 10
+  expert: 15
+
+attributes:  # p. 13-14
+  names: [agility, strength, intellect, presence, vigor]
+  start_value: 1
+  points_to_distribute: 4
+  may_lower_one_to_zero_for_extra_point: true
+  max_at_creation: 3
+  # +1 to one attribute at these NEX values, never above 5.  # p. 26
+  increase_at_nex: [20, 50, 80, 95]
+  max_value: 5
+
+nex_levels: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 99]
+
+# Two training grade raises: 2 + Intellect trained skills go up one grade.  # p. 26
+training_grade_raise_at_nex: [35, 70]
+
+# Hit points = initial + vigor, then + (per_level + vigor) for each NEX level after the first.
+classes:
+  combatant:  # p. 25
+    hit_points: {initial: 20, per_level: 4, add_vigor: true}
+    effort_points: {initial: 2, per_level: 2, add_presence: true}
+    sanity: {initial: 12, per_level: 3}
+    trained_skills: [melee_or_ranged, fortitude_or_reflexes]
+    proficiencies: [simple_weapons, tactical_weapons, light_protection]
+    # Special Attack: spend PE for +5 per step on the attack test or damage roll.  # p. 24
+    special_attack:
+      - {from_nex: 5, cost: 2, bonus: 5}
+      - {from_nex: 25, cost: 3, bonus: 10}
+      - {from_nex: 55, cost: 4, bonus: 15}
+      - {from_nex: 85, cost: 5, bonus: 20}
+  specialist:  # p. 29
+    hit_points: {initial: 16, per_level: 3, add_vigor: true}
+    effort_points: {initial: 3, per_level: 3, add_presence: true}
+    sanity: {initial: 16, per_level: 4}
+    trained_skills: []  # 7 + Intellect of choice
+    proficiencies: [simple_weapons, light_protection]
+  occultist:  # p. 33
+    hit_points: {initial: 12, per_level: 2, add_vigor: true}
+    effort_points: {initial: 4, per_level: 4, add_presence: true}
+    sanity: {initial: 20, per_level: 5}
+    trained_skills: [occultism, will]
+    proficiencies: [simple_weapons]
+
+defense:  # p. 36
+  base: 10
+  add_attribute: agility
+
+skills:
+  # Attack test uses Melee (Strength) or Ranged (Agility).  # p. 82
+  melee: {attribute: strength}
+  ranged: {attribute: agility}
+  initiative: {attribute: agility}  # p. 15
+  fortitude: {attribute: vigor}
+  reflexes: {attribute: agility}
+
+attack:
+  # Melee and thrown weapons add Strength to damage; firing weapons add nothing.  # p. 82
+  damage_adds_strength: [melee, thrown]
+  # Attacking with a non-proficient weapon: -2 dice on the attack test.  # p. 54
+  non_proficient_dice_penalty: 2
+  critical:
+    # No threat range listed = 20; no multiplier listed = x2.  # p. 82
+    default_threat_range: 20
+    default_multiplier: 2
+    # Only weapon dice multiply; flat bonuses and extra dice do not.  # p. 82
+    multiplies: weapon_dice_only
+
+initiative:  # p. 83
+  # The GM rolls once for all enemies, using the lowest enemy bonus.
+  enemies_roll_once_with_lowest_bonus: true
+  reroll_each_round: false
+
+turn:  # p. 84
+  actions: [standard, move]  # one attack (Agredir) per standard action
+
+wounds:  # p. 88
+  # At 0 HP: unconscious and dying. Starting 3 turns dying in the same scene = death.
+  dying_turns_to_death: 3
+  hit_points_floor: 0
+  # Any healing of 1+ HP ends unconscious; dying ends only with Medicine DC 20.
+  stabilize_dc: 20
+  # Taking >= half max HP at once without dropping to 0: Fortitude DC 15 + 2 per 10 damage,
+  # failure drops to 0 HP.
+  massive_damage: {threshold_fraction: 0.5, base_dc: 15, dc_step: 2, damage_step: 10}
+
+# Weapons: dice "1d6/1d8" = one hand / two hands.  # p. 56-57
+weapons:
+  # Simple melee
+  pistol_whip: {category: 0, damage: [1, 4], critical: [20, 2], kind: melee, type: impact}
+  knife: {category: 0, damage: [1, 4], critical: [19, 2], kind: melee, type: slashing}
+  hammer: {category: 0, damage: [1, 6], critical: [20, 2], kind: melee, type: impact}
+  dagger: {category: 0, damage: [1, 4], critical: [20, 3], kind: melee, type: piercing}
+  baton: {category: 0, damage: [1, 6], critical: [20, 2], kind: melee, type: impact}
+  machete: {category: 0, damage: [1, 6], critical: [19, 2], kind: melee, type: slashing}
+  spear: {category: 0, damage: [1, 6], critical: [20, 2], kind: melee, type: piercing}
+  staff: {category: 0, damage: [1, 6], critical: [20, 2], kind: melee, type: impact}
+  # Simple firing (two hands)
+  bow: {category: 0, damage: [1, 6], critical: [20, 3], kind: firing, type: piercing}
+  crossbow: {category: 0, damage: [1, 8], critical: [19, 2], kind: firing, type: piercing}
+  # Simple firearms
+  pistol: {category: 1, damage: [1, 12], critical: [18, 2], kind: firing, type: ballistic}
+  revolver: {category: 1, damage: [2, 6], critical: [19, 3], kind: firing, type: ballistic}
+  hunting_rifle: {category: 1, damage: [2, 8], critical: [19, 3], kind: firing, type: ballistic}
+  # Tactical melee
+  hatchet: {category: 0, damage: [1, 6], critical: [20, 3], kind: melee, type: slashing, tactical: true}
+  nunchaku: {category: 0, damage: [1, 8], critical: [20, 2], kind: melee, type: impact, tactical: true}
+  chain: {category: 0, damage: [1, 8], critical: [20, 2], kind: melee, type: impact, tactical: true}
+  sword: {category: 1, damage: [1, 8], critical: [19, 2], kind: melee, type: slashing, tactical: true}
+  rapier: {category: 1, damage: [1, 6], critical: [18, 2], kind: melee, type: slashing, tactical: true}
+  axe: {category: 1, damage: [1, 8], critical: [20, 3], kind: melee, type: slashing, tactical: true}
+  mace: {category: 1, damage: [2, 4], critical: [20, 2], kind: melee, type: impact, tactical: true}
+  battleaxe: {category: 1, damage: [1, 12], critical: [20, 3], kind: melee, type: slashing, tactical: true}
+  scythe: {category: 1, damage: [2, 4], critical: [20, 4], kind: melee, type: slashing, tactical: true}
+  katana: {category: 1, damage: [1, 10], critical: [19, 2], kind: melee, type: slashing, tactical: true}
+  sledgehammer: {category: 1, damage: [3, 4], critical: [20, 2], kind: melee, type: impact, tactical: true}
+  greatsword: {category: 1, damage: [2, 6], critical: [19, 2], kind: melee, type: slashing, tactical: true}
+  chainsaw: {category: 1, damage: [3, 6], critical: [20, 2], kind: melee, type: slashing, tactical: true}
+  # Tactical firing
+  compound_bow: {category: 1, damage: [1, 10], critical: [20, 3], kind: firing, type: piercing, tactical: true}
+  arbalest: {category: 1, damage: [1, 12], critical: [19, 2], kind: firing, type: piercing, tactical: true}
+  submachine_gun: {category: 1, damage: [2, 6], critical: [19, 3], kind: firing, type: ballistic, tactical: true}
+  shotgun: {category: 1, damage: [4, 6], critical: [20, 3], kind: firing, type: ballistic, tactical: true}
+  assault_rifle: {category: 2, damage: [2, 10], critical: [19, 3], kind: firing, type: ballistic, tactical: true}
+  sniper_rifle: {category: 3, damage: [2, 10], critical: [19, 3], kind: firing, type: ballistic, tactical: true}
+  # Unarmed: light melee, 1d3 non-lethal.  # p. 57
+  unarmed: {category: null, damage: [1, 3], critical: [20, 2], kind: melee, type: impact, non_lethal: true}
+
+protections:  # p. 62
+  light: {defense: 5, category: 1}
+  heavy: {defense: 10, category: 2, resistance: {ballistic: 2, slashing: 2, impact: 2, piercing: 2}}
+  shield: {defense: 2, category: 1}
+
+# Encounter balance rule: compare the sum of threat VD with the sum of party NEX.  # p. 177
+# This is the baseline the model must beat.
+encounter_balance:
+  easy: 0.5
+  balanced: 1.0
+  hard: 1.5
+
+# Rules read but deferred past the level-1 simulator.
+deferred:
+  - defensive_reactions  # block, counterattack, dodge (p. 88)
+  - special_situations   # flanking, cover, prone (p. 89)
+  - rituals_and_sanity   # mental damage, disturbing presence
+  - class_powers_and_tracks
+  - surprise             # p. 83
