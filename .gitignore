@@ -1,6 +1,9 @@
 # Rulebook (copyrighted) and anything derived from it stays local (see CLAUDE.md "Rulebook")
 livro/
 
+# Agent worktrees and tool state live here; never part of the project
+.claude/
+
 # Planning and specification documents (see CLAUDE.md "Git Conventions")
 plans/
 
