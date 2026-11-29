@@ -2,9 +2,9 @@
 
 CPU only, seeded: the same parquet and seed give the same model on any machine.
 
-Usage:
-    uv run python scripts/train_model.py --data data/raw/combats.parquet \
-        --reference data/reference/encounters.parquet --out models --reports reports
+Usage (``make train`` runs this on the default paths):
+    uv run python scripts/train_model.py --data data/raw/encounters.parquet \
+        --reference data/reference/reference.parquet --out models --reports reports
 """
 
 import argparse

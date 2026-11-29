@@ -1,4 +1,4 @@
-.PHONY: verify format hooks rulebook-text data reference demo
+.PHONY: verify format hooks rulebook-text data reference demo train
 
 # Dataset sizes; override on the command line, e.g. `make data N=10000`.
 N ?= 50000
@@ -35,3 +35,13 @@ reference:
 # Game-master demo in the browser (http://localhost:8501).
 demo:
 	uv run streamlit run app/streamlit_app.py
+
+# Trains the surrogate on the simulated dataset; scores it against the Monte Carlo
+# reference set too when one has been generated.
+TRAIN_DATA := data/raw/encounters.parquet
+REFERENCE_DATA := data/reference/reference.parquet
+
+train:
+	uv run python scripts/train_model.py --data $(TRAIN_DATA) \
+		$(if $(wildcard $(REFERENCE_DATA)),--reference $(REFERENCE_DATA)) \
+		--out models --reports reports
