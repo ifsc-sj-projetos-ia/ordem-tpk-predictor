@@ -36,9 +36,9 @@ def timing_caption(simulated: MonteCarloEstimate) -> str:
     """How long the live simulation took, for the caption under the table.
 
     >>> timing_caption(MonteCarloEstimate(0.1, 0.2, 1000, 0.334))
-    '1000 simulações em 0,33 s (0,33 ms por combate)'
+    '1.000 simulações em 0,33 s (0,33 ms por combate)'
     """
     per_combat = simulated.seconds * 1000 / simulated.simulations
     total = format_decimal(simulated.seconds)
     each = format_decimal(per_combat)
-    return f"{simulated.simulations} simulações em {total} s ({each} ms por combate)"
+    return f"{format_count(simulated.simulations)} simulações em {total} s ({each} ms por combate)"

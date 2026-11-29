@@ -19,4 +19,4 @@ def test_table_without_model_shows_dashes() -> None:
 
 
 def test_timing_caption() -> None:
-    assert timing_caption(ESTIMATE) == "1000 simulações em 0,50 s (0,50 ms por combate)"
+    assert timing_caption(ESTIMATE) == "1.000 simulações em 0,50 s (0,50 ms por combate)"
