@@ -69,6 +69,7 @@ omit = [
     "src/ordem_tpk/catalog/files.py",
     "src/ordem_tpk/dataset/parquet.py",
     "src/ordem_tpk/model/artifact_files.py",
+    "src/ordem_tpk/model/report_figures.py",
 ]
 
 [[tool.mypy.overrides]]
