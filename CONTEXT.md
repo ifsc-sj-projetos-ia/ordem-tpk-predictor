@@ -14,6 +14,8 @@ commit em que é usado pela primeira vez.
 | Encontro | `encounter` | Uma party contra um grupo de ameaças |
 | VD (valor de desafio) | `challenge_value` | Força de uma ameaça, comparada com o NEX |
 | NEX | `nex` | Nível de exposição paranormal do agente (5% a 99%) |
+| Ficha | `stat block` (`ThreatSpec`) | Estatísticas impressas de uma ameaça |
+| Ameaça genérica | `generic_threat` | Ameaça sintética de um VD, derivada das fichas reais (ADR 0004) |
 
 ## Personagem
 
