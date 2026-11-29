@@ -69,3 +69,9 @@ omit = [
     "src/ordem_tpk/catalog/files.py",
     "src/ordem_tpk/dataset/parquet.py",
 ]
+
+[[tool.mypy.overrides]]
+# These libraries ship without type information; the model package wraps them behind
+# typed functions and protocols so the Any stops at that boundary.
+module = ["sklearn.*", "shap.*", "joblib.*"]
+ignore_missing_imports = true
