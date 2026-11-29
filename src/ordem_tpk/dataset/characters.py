@@ -4,11 +4,17 @@ Legality follows configs/rules.yaml (rulebook p. 11, 13-14, 26); the remaining c
 the "sensible player" heuristics set in the ``sampling:`` section of configs/encounters.yaml.
 """
 
-from collections.abc import Mapping, Sequence
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
 from random import Random
 
 from ordem_tpk.catalog.model import Catalog
-from ordem_tpk.dataset.settings import CharacterRules, SamplingSettings, item_limits_at
+from ordem_tpk.dataset.settings import (
+    CategoryLimits,
+    CharacterRules,
+    SamplingSettings,
+    item_limits_at,
+)
 from ordem_tpk.rules.agents import AgentBuild, ClassRules, ProtectionSpec, WeaponSpec
 
 STRENGTH, AGILITY = "strength", "agility"
@@ -19,6 +25,9 @@ def sample_agent_build(
 ) -> AgentBuild:
     """One agent of a uniformly drawn class at ``nex``.
 
+    Protection is decided first and the weapon takes what the rank's item limits leave, so
+    weapon + ammunition + protection always fit (rulebook p. 53, docs/adr/0005).
+
     ``sample_agent_build(Random(7), catalog, settings, "agent1", nex=20).class_rules.name``
     """
     class_rules = catalog.classes[rng.choice(sorted(catalog.classes))]
@@ -26,11 +35,13 @@ def sample_agent_build(
     attributes = sample_attributes(
         rng, settings.character_rules, settings.lower_attribute_to_zero_probability, nex, focus
     )
-    usable = usable_weapons(catalog, settings, class_rules, nex)
+    limits = item_limits_at(settings, nex)
+    protection = sample_protection(rng, catalog, settings, class_rules, limits)
+    worn = () if protection is None else (protection.category,)
+    usable = usable_weapons(catalog, settings, class_rules, nex, worn)
     weapon = choose_weapon(rng, usable, settings.weapon_choice_top, attributes)
     skill = "melee" if weapon.kind == "melee" else "ranged"
     grade = sample_attack_grade(rng, settings, class_rules.name, nex)
-    protection = sample_protection(rng, catalog, settings, class_rules)
     return AgentBuild(name, class_rules, nex, attributes, weapon, protection, {skill: grade})
 
 
@@ -99,13 +110,43 @@ def _raise_focus(attributes: dict[str, int], focus: str | None, points: int, cap
     return points - raised
 
 
+def loadout_fits(limits: CategoryLimits, categories: Iterable[int]) -> bool:
+    """Whether items of these categories fit the rank's per-category limits together.
+
+    Category 0 is never limited (rulebook p. 53).
+
+    >>> loadout_fits({1: 2}, [1, 1, 0])
+    True
+    >>> loadout_fits({1: 2}, [1, 1, 1])
+    False
+    """
+    counts = Counter(category for category in categories if category != 0)
+    return all(limits.get(category, 0) >= count for category, count in counts.items())
+
+
+def weapon_item_categories(weapon: WeaponSpec) -> tuple[int, ...]:
+    """The weapon's item category plus its ammunition's, which is a separate item (p. 56-57).
+
+    >>> weapon_item_categories(WeaponSpec("shotgun", 4, 6, 20, 3, "firing", "ballistic", "t", 1, 1))
+    (1, 1)
+    """
+    if weapon.ammo_category is None:
+        return (weapon.category,)
+    return (weapon.category, weapon.ammo_category)
+
+
 def usable_weapons(
-    catalog: Catalog, settings: SamplingSettings, class_rules: ClassRules, nex: int
+    catalog: Catalog,
+    settings: SamplingSettings,
+    class_rules: ClassRules,
+    nex: int,
+    worn_categories: Sequence[int] = (),
 ) -> list[WeaponSpec]:
     """Weapons the class is proficient in, not excluded, and allowed to the rank at ``nex``.
 
-    Category 0 is never limited; any other needs a slot in the rank's item limits
-    (rulebook p. 52, rank assumed from NEX per docs/adr/0005).
+    The weapon, its ammunition and the items already worn (``worn_categories``, e.g. the
+    protection) must fit the rank's item limits together (rulebook p. 53, rank assumed from
+    NEX per docs/adr/0005).
     ``[w.name for w in usable_weapons(catalog, settings, occultist, nex=5)] -> ["bow", ...]``
     """
     limits = item_limits_at(settings, nex)
@@ -114,13 +155,13 @@ def usable_weapons(
         for _, weapon in sorted(catalog.weapons.items())
         if weapon.proficiency in class_rules.proficiencies
         and weapon.name not in settings.excluded_weapons
-        and (weapon.category == 0 or limits.get(weapon.category, 0) >= 1)
+        and loadout_fits(limits, (*weapon_item_categories(weapon), *worn_categories))
     ]
     if not usable:
         raise ValueError(
             f"class {class_rules.name!r} has no usable weapon at NEX {nex}; proficiencies "
             f"{sorted(class_rules.proficiencies)}, excluded {sorted(settings.excluded_weapons)}, "
-            f"item limits {dict(limits)}"
+            f"item limits {dict(limits)}, worn categories {list(worn_categories)}"
         )
     return usable
 
@@ -171,14 +212,21 @@ def sample_attack_grade(rng: Random, settings: SamplingSettings, class_name: str
 
 
 def sample_protection(
-    rng: Random, catalog: Catalog, settings: SamplingSettings, class_rules: ClassRules
+    rng: Random,
+    catalog: Catalog,
+    settings: SamplingSettings,
+    class_rules: ClassRules,
+    limits: CategoryLimits,
 ) -> ProtectionSpec | None:
-    """The configured protection, worn with the class's probability if proficient.
+    """The configured protection, worn with the class's probability if proficient and the
+    rank's item ``limits`` have room for it.
 
-    ``sample_protection(rng, catalog, settings, occultist) is None``
+    ``sample_protection(rng, catalog, settings, occultist, {1: 2}) is None``
     """
     protection = catalog.protections.get(settings.protection)
     if protection is None or protection.proficiency not in class_rules.proficiencies:
+        return None
+    if not loadout_fits(limits, (protection.category,)):
         return None
     if rng.random() >= settings.protection_probability.get(class_rules.name, 0.0):
         return None

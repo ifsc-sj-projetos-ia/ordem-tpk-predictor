@@ -1,18 +1,24 @@
 from dataclasses import replace
+from pathlib import Path
 from random import Random
 
 import pytest
+import yaml
 
+from ordem_tpk.catalog.files import load_catalog
 from ordem_tpk.dataset.characters import (
     choose_weapon,
+    loadout_fits,
     sample_agent_build,
     sample_attack_focus,
     sample_attack_grade,
     sample_attributes,
     sample_protection,
     usable_weapons,
+    weapon_item_categories,
     weapon_strength,
 )
+from ordem_tpk.dataset.settings import item_limits_at, parse_sampling_settings
 from ordem_tpk.rules.agents import AgentBuild, ClassRules, WeaponSpec
 from tests.tiny_catalog import (
     CHARACTER_RULES,
@@ -210,8 +216,59 @@ def test_combatants_sometimes_wear_light_protection() -> None:
 
 def test_missing_protection_in_catalog_means_none() -> None:
     catalog = replace(tiny_catalog(), protections={})
-    assert sample_protection(Random(1), catalog, tiny_settings(), COMBATANT) is None
+    assert sample_protection(Random(1), catalog, tiny_settings(), COMBATANT, {1: 2}) is None
+
+
+def test_protection_needs_a_free_slot_in_the_rank() -> None:
+    settings = tiny_settings(protection_probability={"combatant": 1.0})
+    worn = sample_protection(Random(1), tiny_catalog(), settings, COMBATANT, {1: 2})
+    assert worn == LIGHT
+    assert sample_protection(Random(1), tiny_catalog(), settings, COMBATANT, {2: 1}) is None
+
+
+@pytest.mark.parametrize(
+    ("categories", "fits"),
+    [([], True), ([0, 0, 0], True), ([1, 1], True), ([1, 1, 1], False), ([2], False)],
+)
+def test_loadout_fits_counts_every_limited_item(categories: list[int], fits: bool) -> None:
+    assert loadout_fits({1: 2}, categories) is fits
+
+
+def test_weapon_item_categories_add_the_ammunition() -> None:
+    assert weapon_item_categories(SHOTGUN) == (1, 1)
+    assert weapon_item_categories(SWORD) == (1,)
+
+
+def test_worn_protection_leaves_no_room_for_weapon_and_long_ammo() -> None:
+    # Regression: a recruit (2 x I) in light protection (I) used to take a shotgun (I) and
+    # its shells (I), three category I items.
+    names = {w.name for w in usable_weapons(tiny_catalog(), tiny_settings(), COMBATANT, 5, (1,))}
+    assert "shotgun" not in names
+    assert {"pistol", "sword"} <= names
+
+
+def test_nex_5_recruit_loadout_never_exceeds_the_rank_limit() -> None:
+    limits = item_limits_at(tiny_settings(), 5)
+    for build in builds_at(5):
+        worn = () if build.protection is None else (build.protection.category,)
+        assert loadout_fits(limits, (*weapon_item_categories(build.weapon), *worn))
 
 
 def test_every_class_is_drawn() -> None:
     assert {b.class_rules.name for b in builds_at(5)} == {"combatant", "specialist", "occultist"}
+
+
+def test_project_config_recruit_loadout_fits_the_rank() -> None:
+    # The shipped weapons table: hunting rifle and shotgun need category I ammunition.
+    configs = Path(__file__).parents[2] / "configs"
+    rules = yaml.safe_load((configs / "rules.yaml").read_text())
+    sampling = yaml.safe_load((configs / "encounters.yaml").read_text())["sampling"]
+    settings = parse_sampling_settings(sampling, rules)
+    catalog = load_catalog(
+        configs / "rules.yaml", configs / "generic_threats.yaml", configs / "encounters.yaml"
+    )
+    limits = item_limits_at(settings, 5)
+    for seed in SEEDS:
+        build = sample_agent_build(Random(seed), catalog, settings, "a", nex=5)
+        worn = () if build.protection is None else (build.protection.category,)
+        assert loadout_fits(limits, (*weapon_item_categories(build.weapon), *worn))
