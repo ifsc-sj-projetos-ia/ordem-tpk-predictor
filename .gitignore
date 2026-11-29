@@ -1,0 +1,22 @@
+# Rulebook (copyrighted) and anything derived from it stays local (see CLAUDE.md "Rulebook")
+livro/
+
+# Planning and specification documents (see CLAUDE.md "Git Conventions")
+plans/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Generated artifacts: reproducible from scripts with fixed seeds
+data/raw/*
+data/processed/*
+data/reference/*
+models/*
+!**/.gitkeep

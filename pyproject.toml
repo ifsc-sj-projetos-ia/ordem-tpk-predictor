@@ -1,0 +1,56 @@
+[project]
+name = "ordem-tpk"
+version = "0.1.0"
+description = "TPK probability predictor for Ordem Paranormal RPG encounters"
+readme = "README.md"
+license = "MIT"
+authors = [
+    { name = "Luis Renato", email = "renato.hnbi@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13",
+    "pypdf>=5.0",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "pytest-randomly>=3.16",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "B", "UP", "SIM", "C90", "PL", "RET", "PTH"]
+
+[tool.ruff.lint.mccabe]
+# Approximates the CLAUDE.md "max 2 levels of indentation" rule; it still accepts three.
+max-complexity = 5
+
+[tool.ruff.lint.pylint]
+max-statements = 20
+max-args = 5
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR2004"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=ordem_tpk --cov-report=term-missing --cov-fail-under=100"
+
+[tool.coverage.run]
+branch = true
+# I/O adapters left unverified (see CLAUDE.md "Tests"). A test audits this list.
+omit = []
