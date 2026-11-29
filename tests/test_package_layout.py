@@ -14,6 +14,7 @@ import pytest
         "ordem_tpk.model",
         "ordem_tpk.catalog",
         "ordem_tpk.demo",
+        "ordem_tpk.presentation",
     ],
 )
 def test_layer_package_documents_its_responsibility(module_name: str) -> None:

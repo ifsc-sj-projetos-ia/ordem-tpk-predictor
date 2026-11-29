@@ -86,3 +86,8 @@ Mecânicas que o simulador não modela; a demo as lista no aviso fixo (RF01.e).
 | Tranquilo, tenso, perigoso, mortal | `calm`, `tense`, `dangerous`, `deadly` | Veredito por P(TPK): < 5%, 5–15%, 15–35%, > 35% (RF01.b) |
 | Fora do que o modelo viu no treino | `outside_training` | Encontro fora da região que o sorteador do dataset cobre (RF02.f) |
 | Resposta principal | `monte_carlo_leads` | Qual número a tela destaca: o modelo, ou a simulação quando o modelo não serve |
+
+## Apresentação
+
+| Veredito (tranquilo, tenso, perigoso, mortal) | `verdict` | Palavra e cor da faixa de P(TPK): <5%, 5–15%, 15–35%, >35% (RF01.b) |
+| "x em 100 combates" | `natural_frequency` | Probabilidade dita como frequência (RF01.a) |
