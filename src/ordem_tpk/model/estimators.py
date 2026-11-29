@@ -138,9 +138,10 @@ class MainModelSearch:
 class MainModel:
     """The product model for one label.
 
-    ``calibrated`` gives the probabilities; ``booster`` is the uncalibrated gradient
-    boosting refit on the whole training set with the chosen hyperparameters, kept for
-    SHAP, which explains trees and not the isotonic step on top of them.
+    ``calibrated`` gives the probabilities; ``booster`` is the very gradient boosting
+    inside it, fit on the whole training set, whose log-odds the isotonic map turns into
+    probabilities. SHAP explains ``booster``, so every probability is a monotone function
+    of the quantity SHAP decomposes.
     """
 
     calibrated: ProbabilisticClassifier
@@ -153,6 +154,10 @@ def fit_main_model(
 ) -> MainModel:
     """Pick hyperparameters by grouped-CV log loss, then calibrate isotonically on the same folds.
 
+    ``ensemble=False`` fits the isotonic map on out-of-fold scores and a single booster on
+    all of ``features``; the default ensemble would average one booster and one map per
+    fold, and no single tree model would explain its output.
+
     >>> fit_main_model(features, labels, folds, MainModelSearch(grid, seed=0))  # doctest: +SKIP
     """
     grid_search = GridSearchCV(
@@ -161,14 +166,17 @@ def fit_main_model(
         scoring="neg_log_loss",
         cv=folds,
         n_jobs=search.n_jobs,
+        refit=False,  # the calibrator below fits the one booster that ships
     ).fit(features, labels)
     calibrated = CalibratedClassifierCV(
         build_boosting(search.seed).set_params(**grid_search.best_params_),
         method="isotonic",
         cv=folds,
+        ensemble=False,
     ).fit(features, labels)
+    (fitted,) = calibrated.calibrated_classifiers_
     return MainModel(
         calibrated=calibrated,
-        booster=grid_search.best_estimator_,
+        booster=fitted.estimator,
         best_params=dict(grid_search.best_params_),
     )
