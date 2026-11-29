@@ -23,13 +23,12 @@ export function EncounterSlide(props: EncounterSlideProps) {
   const shown = (phase: Phase) => isRevealed(step, phase);
   return (
     <div className="slide slide--encounter">
-      <p className="micro">
-        Combate {props.number} de {props.total}
-      </p>
-      <h1 id="pres-title" className="slide__title">
-        {encounter.label ?? ROLE_TITLES[encounter.role]}
-      </h1>
-      <Lineup catalog={catalog} encounter={encounter} />
+      <div className="slide__head">
+        <h1 id="pres-title" className="slide__title">
+          {encounter.label ?? ROLE_TITLES[encounter.role]}
+        </h1>
+        <Lineup catalog={catalog} encounter={encounter} />
+      </div>
       <div className="verdicts">
         <Reveal shown={shown("book")} className="verdict">
           <p className="micro">O livro diz</p>
@@ -118,8 +117,9 @@ function SimulatorResult({ slot }: { slot?: SimulationSlot }) {
       <BigProbability value={p.value} />
       <p className="verdict__sub num">
         {p.low !== undefined && p.high !== undefined ? `${formatInterval(p.low, p.high)} · ` : ""}
-        {formatCount(n)} em {formatElapsed(elapsed)}
+        {formatElapsed(elapsed)}
       </p>
+      <p className="visually-hidden">{formatCount(n)} combates simulados</p>
     </>
   );
 }
@@ -128,15 +128,17 @@ function Lineup({ catalog, encounter }: { catalog: Catalog; encounter: Presentat
   return (
     <div className="lineup">
       <ul className="lineup__party" aria-label="Grupo">
-        {encounter.party.map((agent, i) => (
-          <li key={`${agent.name}-${i}`} className="lineup__agent">
-            <span className="agent__letter" aria-hidden="true">
-              {CLASS_LETTER[agent.class]}
-            </span>
-            <span className="visually-hidden">
-              {catalog.classes.find((c) => c.id === agent.class)?.label}
-            </span>
-            <span className="num">NEX {agent.nex}</span>
+        {nexGroups(encounter).map(([nex, agents]) => (
+          <li key={nex} className="lineup__agent">
+            {agents.map((agent, i) => (
+              <span key={`${agent.name}-${i}`} className="agent__letter" title={agent.name}>
+                {CLASS_LETTER[agent.class]}
+                <span className="visually-hidden">
+                  {catalog.classes.find((c) => c.id === agent.class)?.label}
+                </span>
+              </span>
+            ))}
+            <span className="num">NEX {nex}</span>
           </li>
         ))}
       </ul>
@@ -154,4 +156,14 @@ function Lineup({ catalog, encounter }: { catalog: Catalog; encounter: Presentat
       </ul>
     </div>
   );
+}
+
+/** Agents grouped by NEX, so a party at one NEX reads as one chip: [C][E][O] NEX 25. */
+function nexGroups(
+  encounter: PresentationEncounter,
+): Array<[number, PresentationEncounter["party"]]> {
+  const groups = new Map<number, PresentationEncounter["party"]>();
+  for (const agent of encounter.party)
+    groups.set(agent.nex, [...(groups.get(agent.nex) ?? []), agent]);
+  return [...groups.entries()];
 }

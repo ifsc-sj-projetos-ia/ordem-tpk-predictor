@@ -9,10 +9,9 @@ export const ROLE_TITLES: Record<PresentationRole, string> = {
 };
 
 export const ROLE_LIMITATIONS: Record<PresentationRole, string> = {
-  book_says_balanced_but_deadly:
-    "Sem rituais e poderes de classe, agentes de NEX alto rendem menos aqui do que na mesa.",
-  easy: "Posicionamento e cobertura não entram: na mesa o mestre ainda pode virar o jogo.",
-  near_certain_tpk: "Fuga, negociação e reações não entram: na mesa o grupo ainda pode recuar.",
+  book_says_balanced_but_deadly: "Sem rituais e poderes, NEX alto rende menos aqui que na mesa.",
+  easy: "Sem posicionamento e cobertura: a mesa ainda pode virar o jogo.",
+  near_certain_tpk: "Sem fuga nem reações: na mesa o grupo ainda pode recuar.",
 };
 
 const MAIN_MODEL = "boosting_calibrated";

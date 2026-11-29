@@ -27,7 +27,8 @@ export function perHundred(probability: number): string {
 
 /** A 95% interval as "15–19%". */
 export function formatInterval(low: number, high: number): string {
-  return `${Math.round(low * 100)}–${Math.round(high * 100)}%`;
+  const [from, to] = [Math.round(low * 100), Math.round(high * 100)];
+  return from === to ? `${from}%` : `${from}–${to}%`;
 }
 
 /** Elapsed simulation time: milliseconds under a second, seconds with one decimal above. */

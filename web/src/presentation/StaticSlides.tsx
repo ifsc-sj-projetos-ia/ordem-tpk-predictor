@@ -1,21 +1,52 @@
 import type { TrainingReport } from "../api/types";
 import { formatCount } from "../shared/format";
+import { Mark } from "../shared/Mark";
 import { metricRows } from "./script";
 
-export function IntroSlide({ status }: { status?: string }) {
+export interface EncounterPreview {
+  title: string;
+  summary: string;
+}
+
+interface IntroSlideProps {
+  status?: string;
+  previews?: EncounterPreview[];
+  onJump?: (encounter: number) => void;
+}
+
+export function IntroSlide({ status, previews = [], onJump }: IntroSlideProps) {
   return (
     <div className="slide slide--intro">
-      <p className="micro">Ordem Paranormal · 1ª edição</p>
-      <h1 id="pres-title" className="slide__title slide__title--xl">
-        Risco de TPK em três combates
-      </h1>
-      <p className="slide__lead">
-        O que o livro diz, o que o modelo estima e o que {formatCount(1000)} simulações confirmam.
-      </p>
-      {status && (
-        <p className="slide__status" role="status">
-          {status}
+      <div className="intro__text">
+        <p className="micro">Ordem Paranormal · 1ª edição</p>
+        <h1 id="pres-title" className="slide__title slide__title--xl">
+          Risco de TPK em três combates
+        </h1>
+        <p className="slide__lead">
+          O que o livro diz, o que o modelo estima e o que {formatCount(1000)} simulações confirmam.
         </p>
+        {status && (
+          <p className="slide__status" role="status">
+            {status}
+          </p>
+        )}
+      </div>
+      {previews.length > 0 ? (
+        <ol className="intro__list" aria-label="Combates">
+          {previews.map((preview, i) => (
+            <li key={preview.title}>
+              <button type="button" className="intro__item" onClick={() => onJump?.(i)}>
+                <span className="intro__n num">{i + 1}</span>
+                <span className="intro__body">
+                  <span className="intro__title">{preview.title}</span>
+                  <span className="intro__summary num">{preview.summary}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <Mark className="intro__mark" />
       )}
     </div>
   );

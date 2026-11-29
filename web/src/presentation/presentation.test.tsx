@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { MockTpkApi } from "../api/mock";
 import { MOCK_CATALOG } from "../api/mockCatalog";
 import { Presentation } from "./PresentationPage";
 import { mainModelName, metricRows } from "./script";
-import { buildSteps, isRevealed, keyDelta, moveStep } from "./steps";
+import { buildSteps, isRevealed, keyDelta, moveStep, stepFromHash, stepHash } from "./steps";
 
 describe("steps", () => {
   const steps = buildSteps(3);
@@ -30,6 +30,12 @@ describe("steps", () => {
     expect(keyDelta("Home", 4, 20)).toBe(-4);
     expect(keyDelta("End", 4, 20)).toBe(15);
     expect(keyDelta("a", 4, 20)).toBeNull();
+  });
+
+  it("round-trips the step through the address hash", () => {
+    expect(stepFromHash(stepHash(7))).toBe(7);
+    expect(stepFromHash("")).toBe(0);
+    expect(stepFromHash("#outro")).toBe(0);
   });
 
   it("reveals parts cumulatively", () => {
@@ -63,6 +69,8 @@ describe("metric rows", () => {
 
 describe("Presentation", () => {
   const noSleep = async () => undefined;
+  // The component keeps its step in the address; each test starts from the intro.
+  beforeEach(() => window.history.replaceState(null, "", "/apresentacao/"));
 
   it("walks the script with the keyboard and the buttons", async () => {
     render(<Presentation api={new MockTpkApi(undefined, noSleep)} catalog={MOCK_CATALOG} />);
@@ -83,6 +91,6 @@ describe("Presentation", () => {
     render(<Presentation api={new MockTpkApi(undefined, noSleep)} catalog={MOCK_CATALOG} />);
     await screen.findByText("1 / 20");
     for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(await screen.findByText(/1\.000 em \d+ ms/)).toBeInTheDocument();
+    expect(await screen.findByText(/\d+(–\d+)?% · \d+ ms/)).toBeInTheDocument();
   });
 });

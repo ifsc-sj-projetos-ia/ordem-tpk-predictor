@@ -1,36 +1,42 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Catalog, Prediction, PresentationScript, Simulation, TpkApi } from "../api/types";
+import type {
+  Catalog,
+  Prediction,
+  PresentationEncounter,
+  PresentationScript,
+  Simulation,
+  TpkApi,
+} from "../api/types";
 import { SIMULATION_COUNT, SIMULATION_SEED } from "../calculator/usePrediction";
 import { TopBar } from "../shared/TopBar";
 import { useBackend } from "../shared/useBackend";
 import { EncounterSlide } from "./EncounterSlide";
-import { IntroSlide, MetricsSlide } from "./StaticSlides";
-import { buildSteps, keyDelta, moveStep, type Step } from "./steps";
+import { ROLE_TITLES } from "./script";
+import { IntroSlide, MetricsSlide, type EncounterPreview } from "./StaticSlides";
+import { buildSteps, keyDelta, moveStep, stepFromHash, stepHash, type Step } from "./steps";
 
 export function PresentationPage() {
   const backend = useBackend();
   return (
     <>
       <TopBar screen="presentation" mocked={backend.status === "ready" && backend.api.mocked} />
-      <main id="top">
-        {backend.status === "ready" ? (
-          <Presentation api={backend.api} catalog={backend.catalog} />
-        ) : (
-          <section className="hero pres" data-enter aria-labelledby="pres-title">
-            <div className="wrap">
-              <div className="hero-text pres__stage">
-                <IntroSlide
-                  status={
-                    backend.status === "loading"
-                      ? "Carregando os encontros…"
-                      : "O servidor não respondeu."
-                  }
-                />
-              </div>
+      {backend.status === "ready" ? (
+        <Presentation api={backend.api} catalog={backend.catalog} />
+      ) : (
+        <section className="hero pres" data-enter aria-labelledby="pres-title">
+          <div className="wrap">
+            <div className="hero-text pres__stage">
+              <IntroSlide
+                status={
+                  backend.status === "loading"
+                    ? "Carregando os encontros…"
+                    : "O servidor não respondeu."
+                }
+              />
             </div>
-          </section>
-        )}
-      </main>
+          </div>
+        </section>
+      )}
     </>
   );
 }
@@ -43,7 +49,7 @@ export function Presentation({ api, catalog }: { api: TpkApi; catalog: Catalog }
   const [failed, setFailed] = useState(false);
   const [predictions, setPredictions] = useState<Record<number, Prediction>>({});
   const [simulations, setSimulations] = useState<Record<number, SimulationSlot>>({});
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => stepFromHash(window.location.hash));
 
   useEffect(() => {
     let live = true;
@@ -66,6 +72,11 @@ export function Presentation({ api, catalog }: { api: TpkApi; catalog: Catalog }
 
   const steps = useMemo(() => buildSteps(script?.encounters.length ?? 0), [script]);
   const step: Step = steps[index] ?? { kind: "intro" };
+  // The step lives in the address (#passo-5), so a reload during the presentation resumes in place.
+  useEffect(() => {
+    window.history.replaceState(null, "", stepHash(index));
+  }, [index]);
+
   const go = useCallback(
     (delta: number) => setIndex((i) => moveStep(i, delta, steps.length)),
     [steps.length],
@@ -120,6 +131,12 @@ export function Presentation({ api, catalog }: { api: TpkApi; catalog: Catalog }
                     ? undefined
                     : "Carregando os encontros…"
               }
+              previews={script?.encounters.map((encounter) => encounterPreview(encounter, catalog))}
+              onJump={(encounter) =>
+                setIndex(
+                  steps.findIndex((s) => s.kind === "encounter" && s.encounter === encounter),
+                )
+              }
             />
           )}
           {step.kind === "encounter" && script?.encounters[step.encounter] && (
@@ -135,7 +152,12 @@ export function Presentation({ api, catalog }: { api: TpkApi; catalog: Catalog }
             />
           )}
           {step.kind === "metrics" && <MetricsSlide metrics={script?.metrics ?? null} />}
-          <nav className="pres__controls" aria-label="Passos da apresentação">
+          <div className="pres__controls" role="group" aria-label="Passos da apresentação">
+            <span className="pres__where micro">
+              {step.kind === "encounter" && script
+                ? `Combate ${step.encounter + 1} de ${script.encounters.length}`
+                : ""}
+            </span>
             <button
               type="button"
               className="btn btn--secondary"
@@ -155,9 +177,28 @@ export function Presentation({ api, catalog }: { api: TpkApi; catalog: Catalog }
             >
               Próximo
             </button>
-          </nav>
+          </div>
         </div>
       </div>
     </section>
   );
+}
+
+/** "4 agentes · NEX 25 · VD 100": the size of a scripted fight, for the intro list. */
+export function encounterPreview(
+  encounter: PresentationEncounter,
+  catalog: Catalog,
+): EncounterPreview {
+  const nexes = [...new Set(encounter.party.map((agent) => agent.nex))].sort((a, b) => a - b);
+  const nex = nexes.length > 1 ? `${nexes[0]}–${nexes.at(-1)}` : String(nexes[0] ?? "—");
+  const vd = encounter.threats.reduce(
+    (sum, pick) =>
+      sum + (catalog.threats.find((t) => t.id === pick.id)?.challenge_value ?? 0) * pick.count,
+    0,
+  );
+  const agents = encounter.party.length === 1 ? "1 agente" : `${encounter.party.length} agentes`;
+  return {
+    title: encounter.label ?? ROLE_TITLES[encounter.role],
+    summary: `${agents} · NEX ${nex} · VD ${vd}`,
+  };
 }

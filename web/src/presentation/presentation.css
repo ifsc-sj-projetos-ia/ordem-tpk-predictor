@@ -1,16 +1,28 @@
 /* Presentation mode for a projector: the main numbers at 96px or more, body text at 28px or
    more, no forms. Sizes follow the screen height so 1280x720 and 1920x1080 both fit. */
 
+/* a projector is often 1920 wide: use it rather than the 1280 reading column (bar included) */
+:root:has(main > .pres) {
+  --container: 1600px;
+}
 .pres {
   --pres-body: max(28px, 3.2vh);
   --pres-big: max(96px, 13vh);
 }
+/* At least the screen, and taller rather than overlapping if a long threat list wraps. */
 main > .hero.pres {
+  height: auto;
+  min-height: 100svh;
   padding-top: calc(var(--nav) + var(--s-6));
   padding-bottom: var(--s-6);
 }
+main > .hero.pres > .wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--nav) - 2 * var(--s-6));
+}
 .pres__stage {
-  height: 100%;
+  flex: 1;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   gap: var(--s-5);
@@ -18,14 +30,14 @@ main > .hero.pres {
 .slide {
   display: flex;
   flex-direction: column;
-  gap: var(--s-5);
+  gap: var(--s-4);
   min-height: 0;
 }
 .slide .micro {
   font-size: max(16px, 1.7vh);
 }
 .slide__title {
-  font-size: max(44px, 6vh);
+  font-size: max(40px, 5.4vh);
   font-weight: 500;
   line-height: 1.04;
 }
@@ -34,7 +46,70 @@ main > .hero.pres {
   max-width: 16ch;
 }
 .slide--intro {
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: var(--gutter);
+}
+.intro__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+.intro__list {
+  display: grid;
+  gap: var(--s-3);
+}
+.intro__item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  width: 100%;
+  padding: var(--s-5);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--m-out, 120ms) var(--ease),
+    border-color var(--m-out, 120ms) var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .intro__item:hover {
+    transform: translateY(-2px);
+    border-color: var(--line-strong);
+    transition-duration: 180ms;
+  }
+}
+.intro__n {
+  display: grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  flex: none;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-sm);
+  color: var(--danger-text);
+  font-size: var(--pres-body);
+}
+.intro__body {
+  display: grid;
+  gap: var(--s-1);
+}
+.intro__title {
+  font: 500 var(--pres-body) / 1.2 var(--font-display);
+}
+.intro__summary {
+  font-size: max(18px, 2vh);
+  color: var(--muted);
+}
+.intro__mark {
+  width: min(100%, 40vh);
+  justify-self: center;
+  color: var(--accent);
+  opacity: 0.6;
 }
 .slide__lead,
 .slide__status,
@@ -54,13 +129,19 @@ main > .hero.pres {
   max-width: none;
 }
 
-/* ---- lineup */
-.lineup {
+/* ---- title and lineup share rows: the title, then the party, then the threats, wrapping */
+.slide__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-3) var(--s-5);
+  gap: var(--s-3) var(--s-4);
   font-size: var(--pres-body);
+}
+.slide__head .slide__title {
+  margin-right: var(--s-4);
+}
+.lineup {
+  display: contents;
 }
 .lineup__party,
 .lineup__threats {
@@ -84,6 +165,9 @@ main > .hero.pres {
   height: 1.3em;
   font-size: 0.8em;
 }
+.lineup__agent .agent__letter + .agent__letter {
+  margin-left: calc(-1 * var(--s-1));
+}
 .lineup__threat .dot {
   width: 12px;
   height: 12px;
@@ -102,13 +186,13 @@ main > .hero.pres {
   display: grid;
   align-content: start;
   gap: var(--s-2);
-  padding: var(--s-5);
+  padding: var(--s-4) var(--s-5);
   border: 1px solid var(--hairline);
   border-radius: var(--r-md);
   background: var(--panel);
 }
 .verdict__word {
-  font: 500 max(56px, 7.4vh) / 1.05 var(--font-display);
+  font: 500 max(48px, min(7vh, 3.6vw)) / 1 var(--font-display);
   letter-spacing: -0.03em;
   min-height: var(--pres-big);
   display: flex;
@@ -140,8 +224,11 @@ main > .hero.pres {
 /* ---- why and the limit */
 .slide__foot {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--gutter);
+}
+.slide__foot .why {
+  grid-column: span 2;
 }
 .why ul {
   display: grid;
@@ -204,6 +291,10 @@ main > .hero.pres {
   justify-content: flex-end;
   gap: var(--s-4);
 }
+.pres__where {
+  margin-right: auto;
+  font-size: max(16px, 1.7vh);
+}
 .pres__counter {
   font-size: 20px;
   color: var(--muted);
@@ -231,8 +322,12 @@ main > .hero.pres {
     min-height: 100svh;
   }
   .verdicts,
-  .slide__foot {
+  .slide__foot,
+  .slide--intro {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .slide__foot .why {
+    grid-column: auto;
   }
   .slide__title {
     font-size: 36px;

@@ -40,3 +40,13 @@ export function keyDelta(key: string, index: number, total: number): number | nu
   if (key === "End") return total - 1 - index;
   return null;
 }
+
+/** Step index from an address hash like "#passo-5" (1-based on screen), 0 when absent. */
+export function stepFromHash(hash: string): number {
+  const match = /^#passo-(\d+)$/.exec(hash);
+  return match ? Math.max(0, Number(match[1]) - 1) : 0;
+}
+
+export function stepHash(index: number): string {
+  return `#passo-${index + 1}`;
+}
