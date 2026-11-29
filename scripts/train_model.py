@@ -28,6 +28,11 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--data", type=Path, required=True, help="simulated combats (parquet)")
     parser.add_argument("--reference", type=Path, help="Monte Carlo reference set (parquet)")
     parser.add_argument("--out", type=Path, default=Path("models"), help="predictor folder")
+    parser.add_argument(
+        "--model-name",
+        default=PREDICTOR_FILENAME,
+        help="predictor file name; the generic catalog's model is tpk_predictor_generic.joblib",
+    )
     parser.add_argument("--reports", type=Path, default=Path("reports"), help="reports folder")
     parser.add_argument("--seed", type=int, default=0, help="seed for splits and models")
     parser.add_argument("--jobs", type=int, default=-1, help="CPU workers, -1 uses all cores")
@@ -41,7 +46,7 @@ def main(argv: list[str] | None = None) -> None:
     config = TrainingConfig(seed=arguments.seed, n_jobs=arguments.jobs)
     trained = train_surrogate(combats, config, reference)
     print(metrics_table(trained.report))
-    predictor_path = arguments.out / PREDICTOR_FILENAME
+    predictor_path = arguments.out / arguments.model_name
     arguments.out.mkdir(parents=True, exist_ok=True)
     trained.predictor.save(predictor_path)
     write_json(report_document(trained.report), arguments.reports / "metrics.json")

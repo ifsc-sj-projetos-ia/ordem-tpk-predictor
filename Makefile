@@ -1,4 +1,5 @@
-.PHONY: verify format hooks rulebook-text data reference demo train demo-check experiments reproduce-small
+.PHONY: verify format hooks rulebook-text data reference demo train demo-check experiments reproduce-small \
+	data-generic reference-generic train-generic
 
 # scikit-learn's OpenMP threads oversubscribe the CPU when several test suites run at once
 # (a pytest stalled for 25+ minutes on 2026-11-29); two threads each keeps them moving.
@@ -49,6 +50,27 @@ train:
 	uv run python scripts/train_model.py --data $(TRAIN_DATA) \
 		$(if $(wildcard $(REFERENCE_DATA)),--reference $(REFERENCE_DATA)) \
 		--out models --reports reports
+
+# The generic catalog's own model (ADR 0004): the demo loads the model of the active catalog,
+# and a model trained on the real catalog is badly wrong on the generic threats. Always uses
+# configs/generic_threats.yaml, even when livro/ exists, so both models live side by side.
+GENERIC_THREATS := configs/generic_threats.yaml
+GENERIC_DATA := data/raw/encounters_generic.parquet
+GENERIC_REFERENCE := data/reference/reference_generic.parquet
+
+data-generic:
+	uv run python scripts/generate_dataset.py --threats $(GENERIC_THREATS) --n $(N) --seed 0 \
+		--out $(GENERIC_DATA)
+
+reference-generic:
+	uv run python scripts/generate_dataset.py --threats $(GENERIC_THREATS) --reference \
+		--encounters-count $(REFERENCE_K) --simulations $(REFERENCE_M) --seed 1 \
+		--out $(GENERIC_REFERENCE)
+
+train-generic:
+	uv run python scripts/train_model.py --data $(GENERIC_DATA) \
+		$(if $(wildcard $(GENERIC_REFERENCE)),--reference $(GENERIC_REFERENCE)) \
+		--out models --model-name tpk_predictor_generic.joblib --reports reports/generic
 
 # Pre-flight before a demo (RF04.a): imports, catalog, model + one prediction, a small
 # Monte Carlo and the presentation script, in under 60 s; prints OK/FALHA per item.
