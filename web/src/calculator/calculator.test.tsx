@@ -100,4 +100,24 @@ describe("Calculator", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirmar com 1.000 simulações" }));
     expect(await screen.findByText(/1\.000 combates em \d+ ms/)).toBeInTheDocument();
   });
+
+  it("edits a sheet in the drawer and shows the problem next to the field", async () => {
+    render(
+      <Calculator api={new MockTpkApi(undefined, async () => undefined)} catalog={MOCK_CATALOG} />,
+    );
+    await screen.findByText("Tenso");
+    fireEvent.click(screen.getByRole("button", { name: /^Editar ficha de Agente 1/ }));
+    const drawer = await screen.findByRole("dialog", { hidden: true });
+    expect(within(drawer).getByText("Ficha de Agente 1")).toBeInTheDocument();
+    const raise = within(drawer).getByRole("button", { name: "Aumentar Força", hidden: true });
+    fireEvent.click(raise);
+    expect(
+      await within(drawer).findByText(
+        "Força acima de 3 só com aumento de NEX.",
+        {},
+        { timeout: 2000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Corrija os campos marcados")).toBeInTheDocument();
+  });
 });
