@@ -1,7 +1,7 @@
 """Build an agent's combat stats from class, NEX, attributes and gear (rulebook ch. 1 and 3)."""
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
@@ -50,6 +50,22 @@ class ProtectionSpec:
 
 
 @dataclass(frozen=True)
+class StatOverrides:
+    """Values a sheet sets by hand in place of the rulebook formulas; None keeps the formula.
+
+    The simulator does not model class powers, origins or tracks, so a GM matching a paper
+    sheet writes the final number here. ``attack_bonus`` and ``damage_bonus`` replace the flat
+    part of the attack test and of the weapon damage; ``resistances`` replaces the whole table.
+    """
+
+    max_hit_points: int | None = None
+    defense: int | None = None
+    attack_bonus: int | None = None
+    damage_bonus: int | None = None
+    resistances: Mapping[str, int] | None = None
+
+
+@dataclass(frozen=True)
 class AgentBuild:
     """Everything that defines one agent's combat profile."""
 
@@ -60,6 +76,7 @@ class AgentBuild:
     weapon: WeaponSpec
     protection: ProtectionSpec | None
     grades: Mapping[str, int]  # skill -> grade bonus (0, 5, 10, 15)
+    overrides: StatOverrides = field(default_factory=StatOverrides)
 
 
 def hit_points_at(class_rules: ClassRules, vigor: int, nex: int, nex_levels: Sequence[int]) -> int:
@@ -97,9 +114,18 @@ def weapon_attack(build: AgentBuild) -> Attack:
 
 
 def build_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: int = 10) -> Being:
-    """A fresh agent ready for combat.
+    """A fresh agent ready for combat: the rulebook formulas, then the sheet's overrides.
 
     ``build_agent(build, nex_levels=[5, 10, 15]).max_hit_points``
+    """
+    return apply_overrides(rulebook_agent(build, nex_levels, defense_base), build.overrides)
+
+
+def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: int = 10) -> Being:
+    """A fresh agent from the rulebook formulas alone, ignoring ``build.overrides``.
+
+    What a sheet would show before any manual adjustment:
+    ``rulebook_agent(build, nex_levels=[5, 10, 15]).defense``
     """
     protection = build.protection
     if protection and protection.proficiency not in build.class_rules.proficiencies:
@@ -119,3 +145,33 @@ def build_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: int 
         fortitude=CheckBonus(attributes["vigor"], build.grades.get("fortitude", 0)),
         defenses=DamageDefenses(resistances=dict(protection.resistances) if protection else {}),
     )
+
+
+def apply_overrides(agent: Being, overrides: StatOverrides) -> Being:
+    """A fresh copy of ``agent`` with every set override in place of the computed value.
+
+    ``apply_overrides(agent, StatOverrides(defense=20)).defense == 20``
+    """
+    resistances = agent.defenses.resistances
+    if overrides.resistances is not None:
+        resistances = dict(overrides.resistances)
+    return replace(
+        agent,
+        defense=_chosen(overrides.defense, agent.defense),
+        max_hit_points=_chosen(overrides.max_hit_points, agent.max_hit_points),
+        attacks=tuple(_override_attack(attack, overrides) for attack in agent.attacks),
+        defenses=replace(agent.defenses, resistances=resistances),
+    )
+
+
+def _override_attack(attack: Attack, overrides: StatOverrides) -> Attack:
+    check = replace(attack.check, bonus=_chosen(overrides.attack_bonus, attack.check.bonus))
+    damage = tuple(
+        replace(component, bonus=_chosen(overrides.damage_bonus, component.bonus))
+        for component in attack.damage
+    )
+    return replace(attack, check=check, damage=damage)
+
+
+def _chosen(override: int | None, computed: int) -> int:
+    return computed if override is None else override

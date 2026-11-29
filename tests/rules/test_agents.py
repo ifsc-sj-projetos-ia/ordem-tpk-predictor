@@ -4,9 +4,11 @@ from ordem_tpk.rules.agents import (
     AgentBuild,
     ClassRules,
     ProtectionSpec,
+    StatOverrides,
     WeaponSpec,
     build_agent,
     hit_points_at,
+    rulebook_agent,
 )
 from ordem_tpk.rules.being import CheckBonus, Side
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
@@ -100,3 +102,36 @@ def test_spawned_threats_are_independent_copies() -> None:
     first, second = spawn_threat(spec, 1), spawn_threat(spec, 2)
     first.hit_points = 3
     assert (second.hit_points, second.name, second.side) == (45, "blood_zombie#2", Side.THREATS)
+
+
+def test_build_without_overrides_matches_the_rulebook() -> None:
+    build = make_build()
+    assert build_agent(build, NEX_LEVELS) == rulebook_agent(build, NEX_LEVELS)
+
+
+def test_overrides_replace_the_computed_numbers() -> None:
+    overrides = StatOverrides(
+        max_hit_points=40, defense=21, attack_bonus=12, damage_bonus=7, resistances={"fire": 5}
+    )
+    agent = build_agent(make_build(overrides=overrides), NEX_LEVELS)
+    attack = agent.attacks[0]
+    assert (agent.max_hit_points, agent.hit_points, agent.defense) == (40, 40, 21)
+    assert attack.check == CheckBonus(3, 12)  # dice still come from Strength
+    assert attack.damage == (DamageComponent(1, 8, 7, "slashing"),)
+    assert agent.defenses.resistances == {"fire": 5}
+
+
+def test_partial_overrides_keep_the_other_formulas() -> None:
+    agent = build_agent(make_build(overrides=StatOverrides(defense=25)), NEX_LEVELS)
+    assert (agent.defense, agent.max_hit_points) == (25, 28)
+    assert agent.attacks[0].check == CheckBonus(3, 5)
+
+
+def test_rulebook_agent_ignores_overrides() -> None:
+    build = make_build(overrides=StatOverrides(max_hit_points=99))
+    assert rulebook_agent(build, NEX_LEVELS).max_hit_points == 28
+
+
+def test_override_to_zero_hit_points_is_rejected() -> None:
+    with pytest.raises(ValueError, match="got 0"):
+        build_agent(make_build(overrides=StatOverrides(max_hit_points=0)), NEX_LEVELS)
