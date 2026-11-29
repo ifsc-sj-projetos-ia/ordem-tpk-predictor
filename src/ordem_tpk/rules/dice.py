@@ -1,0 +1,62 @@
+"""Dice rolls: d20 tests (keep highest/lowest) and damage dice sums."""
+
+from dataclasses import dataclass
+from random import Random
+
+D20_SIDES = 20
+
+
+@dataclass(frozen=True)
+class DicePool:
+    """How many d20 a test rolls and which one it keeps."""
+
+    count: int
+    keep_highest: bool
+
+
+@dataclass(frozen=True)
+class TestRoll:
+    """A resolved test: the kept d20 face and the final total with bonus."""
+
+    kept_face: int
+    total: int
+
+
+def dice_pool(attribute: int, dice_modifier: int = 0) -> DicePool:
+    """Resolve how many d20 a test rolls.
+
+    One die per attribute point, keep the highest (rulebook p. 9). Attribute 0 rolls 2d20 and
+    keeps the lowest (p. 14), which equals 1 die with a -1 die penalty. A penalty that would
+    leave fewer than 1 die rolls that many dice as a bonus instead and keeps the lowest (p. 11).
+
+    >>> dice_pool(3)
+    DicePool(count=3, keep_highest=True)
+    >>> dice_pool(0)
+    DicePool(count=2, keep_highest=False)
+    """
+    base = max(attribute, 1)
+    modifier = dice_modifier - (1 if attribute == 0 else 0)
+    if base + modifier >= 1:
+        return DicePool(count=base + modifier, keep_highest=True)
+    return DicePool(count=base - modifier, keep_highest=False)
+
+
+def roll_test(rng: Random, attribute: int, bonus: int, dice_modifier: int = 0) -> TestRoll:
+    """Roll a d20 test and return the kept face and the total.
+
+    >>> roll_test(Random(1), attribute=2, bonus=5).total >= 6
+    True
+    """
+    pool = dice_pool(attribute, dice_modifier)
+    faces = [rng.randint(1, D20_SIDES) for _ in range(pool.count)]
+    kept = max(faces) if pool.keep_highest else min(faces)
+    return TestRoll(kept_face=kept, total=kept + bonus)
+
+
+def roll_dice_sum(rng: Random, count: int, sides: int) -> int:
+    """Sum ``count`` dice of ``sides`` faces.
+
+    >>> 2 <= roll_dice_sum(Random(1), count=2, sides=6) <= 12
+    True
+    """
+    return sum(rng.randint(1, sides) for _ in range(count))
