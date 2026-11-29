@@ -15,7 +15,8 @@ from tests.tiny_catalog import CHARACTER_RULES, tiny_catalog, tiny_settings
 
 # Light protection with its real item category (rulebook p. 62), so rank limits apply.
 CATALOG = replace(
-    tiny_catalog(), protections={"light": ProtectionSpec("light", 5, "light_protection", {}, 1)}
+    tiny_catalog(),
+    protections={"light": ProtectionSpec("light", 5, "light_protection", {}, category=1)},
 )
 SETTINGS = tiny_settings()
 CREATION = {"agility": 2, "strength": 3, "intellect": 1, "presence": 1, "vigor": 2}

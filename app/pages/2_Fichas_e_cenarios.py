@@ -13,8 +13,9 @@ import streamlit as st
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.demo.encounter_form import threat_lineup, threat_options
 from ordem_tpk.demo.files import load_demo_context
+from ordem_tpk.demo.formatting import format_probability
 from ordem_tpk.demo.labels import BALANCE_LABELS, CLASS_LABELS, label
-from ordem_tpk.demo.presentation import comparison_table, format_probability, timing_caption
+from ordem_tpk.demo.presentation import comparison_table, timing_caption
 from ordem_tpk.demo.risk import PredictorStatus, RiskPredictor, load_predictor
 from ordem_tpk.demo.simulation import DEFAULT_SIMULATIONS, estimate_by_simulation
 from ordem_tpk.demo.sources import MODEL_FILE, DemoContext, catalog_source

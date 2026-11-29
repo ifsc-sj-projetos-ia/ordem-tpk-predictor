@@ -9,7 +9,8 @@ from dataclasses import dataclass
 
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.demo.encounter_form import EncounterAssessment, assess_encounter
-from ordem_tpk.demo.presentation import NOT_AVAILABLE, format_probability
+from ordem_tpk.demo.formatting import format_probability
+from ordem_tpk.demo.presentation import NOT_AVAILABLE
 from ordem_tpk.demo.risk import RiskEstimate, RiskPredictor
 from ordem_tpk.demo.sources import DemoContext
 from ordem_tpk.sheets.legality import build_from_sheet
