@@ -5,6 +5,7 @@ Prints OK or FALHA per item and exits non-zero if any fails. Run before a demo:
 """
 
 import importlib
+import json
 import sys
 import time
 from pathlib import Path
@@ -16,6 +17,7 @@ from ordem_tpk.demo.formatting import format_probability
 from ordem_tpk.demo.simulation import estimate_by_simulation
 from ordem_tpk.demo.sources import DemoContext, catalog_source
 from ordem_tpk.presentation.checks import Check, exit_status, report_line, run_checks
+from ordem_tpk.presentation.scoreboard import build_scoreboard
 from ordem_tpk.presentation.script import (
     PresentationScript,
     catalog_kind,
@@ -28,7 +30,17 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_FILE = REPO_ROOT / "configs/presentation.yaml"
 BUDGET_SECONDS = 60.0
 SMALL_SIMULATIONS = 200
-LIBRARIES = ("streamlit", "pandas", "pyarrow", "sklearn", "shap", "matplotlib", "yaml")
+LIBRARIES = (
+    "fastapi",
+    "uvicorn",
+    "streamlit",
+    "pandas",
+    "pyarrow",
+    "sklearn",
+    "shap",
+    "matplotlib",
+    "yaml",
+)
 
 
 def check_imports() -> str:
@@ -92,6 +104,17 @@ class PresentationChecks:
         )
         return f"P(TPK) {format_probability(estimate.p_tpk)} em {seconds_text(estimate.seconds)}"
 
+    def closing(self) -> str:
+        # The closing screen: the scoreboard of this catalog's model and its calibration figure.
+        source = self.context.source
+        metrics = source.reports_path / "metrics.json"
+        figure = source.reports_path / "figures/calibration_curves.png"
+        missing = [str(path) for path in (metrics, figure) if not path.exists()]
+        if missing:
+            raise FileNotFoundError(f"faltam {', '.join(missing)}; rode {source.train_command}")
+        board = build_scoreboard(json.loads(metrics.read_text(encoding="utf-8")))
+        return f"{len(board.rows)} linhas no placar e a figura de calibração ({board.caption})"
+
     def _first_spec(self) -> EncounterSpec:
         encounter = self.script().encounters[0]
         settings = self.context.settings
@@ -106,6 +129,7 @@ class PresentationChecks:
             ("roteiro da apresentação", self.presentation),
             ("modelo e uma previsão", self.model),
             (f"Monte Carlo ({SMALL_SIMULATIONS} simulações)", self.monte_carlo),
+            ("fechamento", self.closing),
         ]
 
 
