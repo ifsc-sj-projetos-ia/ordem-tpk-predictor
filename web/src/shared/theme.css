@@ -1,0 +1,183 @@
+/* Fonts are bundled, not fetched from Google: the machine may have no internet. */
+@font-face {
+  font-family: "Epilogue";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/epilogue-latin-wght-normal.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("../fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+/* start.mjs brand --page software --bg #0E0E10 --ink #EDEBE6 --accent #C8102E --surface #16161A
+   --type epilogue --radius sharp, kept as printed. Dark is the default theme. */
+:root {
+  --p-bg: #0e0e10;
+  --p-surface: #16161a;
+  --p-ink: #edebe6;
+  --p-muted: #868584;
+  --p-accent: #c8102e;
+  --p-accent-ink: #ffffff;
+  --p-action: #c8102e;
+  --p-action-ink: #ffffff;
+  --p-inv-bg: #edebe6;
+  --p-inv-surface: #dbd9d5;
+  --p-inv-ink: #0e0e10;
+  --p-inv-muted: #585858;
+  --p-inv-accent: #c8102e;
+  --p-inv-accent-ink: #ffffff;
+  --p-inv-action: #c8102e;
+  --p-inv-action-ink: #ffffff;
+  --font-display: "Epilogue", system-ui, sans-serif;
+  --font-text: "Epilogue", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+  --ly-scale: 0.97;
+}
+
+/* App tokens on top of the printed palette. --danger-text is the accent lifted to 4.5:1 for
+   small red words on the ground; the filled accent itself is only for the primary button and
+   the risk bar. Element dots: Energia is purple in the book, cyan here (no violet). */
+:root {
+  color-scheme: dark;
+  --danger-text: #f0485f;
+  --hairline: #2a2a2e;
+  --panel: var(--p-surface);
+  --el-blood: #d6213d;
+  --el-death: #7d7f86;
+  --el-knowledge: #d9a520;
+  --el-energy: #22d3ee;
+  --el-fear: #edebe6;
+}
+
+/* start.mjs brand --page software --bg #F6F4EF --ink #121214 --accent #B00020, for the light theme. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --p-bg: #f6f4ef;
+  --p-surface: #eceae4;
+  --p-ink: #121214;
+  --p-muted: #666565;
+  --p-accent: #b00020;
+  --p-accent-ink: #f6f4ef;
+  --p-action: #b00020;
+  --p-action-ink: #f6f4ef;
+  --p-inv-bg: #121214;
+  --p-inv-surface: #1f1f20;
+  --p-inv-ink: #f6f4ef;
+  --p-inv-muted: #969593;
+  --danger-text: #b00020;
+  --hairline: #d9d6cf;
+  --el-death: #5d5f66;
+  --el-knowledge: #9a6f00;
+  --el-energy: #0e8fa6;
+  --el-fear: #121214;
+}
+
+body {
+  background: var(--bg);
+}
+
+/* Uppercase tracked micro-labels: the brief asks for them as the Ordem dossier look. */
+.micro {
+  font: 500 var(--t-label) / 1.4 var(--font-text);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- top bar */
+.topbar {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+}
+.topbar .nav__logo {
+  font-size: 18px;
+  letter-spacing: 0;
+  gap: var(--s-3);
+}
+.topbar__mark {
+  width: 22px;
+  height: 22px;
+  color: var(--accent);
+}
+.topbar__links {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin-left: auto;
+}
+.topbar__links .nav__link {
+  height: 44px;
+}
+.topbar__badge {
+  font: 500 var(--t-label) / 1 var(--font-text);
+  color: var(--muted);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-sm);
+  padding: 6px var(--s-2);
+  white-space: nowrap;
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--r-btn);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background-color var(--m-in, 150ms) var(--ease),
+    border-color var(--m-in, 150ms) var(--ease);
+}
+.icon-btn:hover {
+  background: color-mix(in oklab, var(--ink) 8%, var(--bg));
+}
+.icon-btn:active {
+  transform: translateY(1px) scale(0.985);
+}
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 639px) {
+  .topbar {
+    gap: var(--s-2);
+  }
+  .topbar .nav__logo span {
+    display: none;
+  }
+  .topbar__links .nav__link {
+    padding: 0 var(--s-2);
+    font-size: 14px;
+  }
+  .topbar__badge {
+    display: none;
+  }
+}
