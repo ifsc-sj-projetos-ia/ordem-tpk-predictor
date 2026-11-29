@@ -1,0 +1,156 @@
+import { useEffect, useMemo, useReducer, useState } from "react";
+import type { AgentSheet, Catalog, TpkApi } from "../api/types";
+import { CLASS_ORDER } from "../shared/labels";
+import { TopBar } from "../shared/TopBar";
+import { useBackend } from "../shared/useBackend";
+import { AgentDrawer } from "./AgentDrawer";
+import { EMPTY_ENCOUNTER, encounterReducer, nextAgentName } from "./encounterState";
+import { PartyPanel } from "./PartyPanel";
+import { ResultPanel } from "./ResultPanel";
+import { ThreatPanel } from "./ThreatPanel";
+import { usePrediction, useSimulation } from "./usePrediction";
+
+export function CalculatorPage() {
+  const backend = useBackend();
+  return (
+    <>
+      <TopBar screen="calculator" mocked={backend.status === "ready" && backend.api.mocked} />
+      <main id="top">
+        <section className="hero calc" data-enter aria-labelledby="calc-title">
+          <div className="wrap">
+            <div className="hero-text calc__grid">
+              <h1 id="calc-title" className="calc__title">
+                Risco de TPK para mestres de Ordem Paranormal
+              </h1>
+              {backend.status === "ready" ? (
+                <Calculator api={backend.api} catalog={backend.catalog} />
+              ) : (
+                <BackendStatus backend={backend} />
+              )}
+            </div>
+          </div>
+        </section>
+      </main>
+    </>
+  );
+}
+
+function BackendStatus({
+  backend,
+}: {
+  backend: Exclude<ReturnType<typeof useBackend>, { status: "ready" }>;
+}) {
+  if (backend.status === "loading")
+    return (
+      <p className="calc__status" role="status">
+        Carregando o catálogo…
+      </p>
+    );
+  return (
+    <div className="calc__status" role="alert">
+      <p>O servidor não respondeu. Rode o backend e tente de novo.</p>
+      <button type="button" className="btn btn--secondary" onClick={backend.retry}>
+        Tentar de novo
+      </button>
+    </div>
+  );
+}
+
+const DEFAULT_NEX = 10;
+
+export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) {
+  const [encounter, dispatch] = useReducer(encounterReducer, EMPTY_ENCOUNTER);
+  const [editing, setEditing] = useState<number | null>(null);
+  const prediction = usePrediction(api, encounter);
+  const simulation = useSimulation(api, encounter);
+
+  useEffect(() => {
+    let live = true;
+    startingEncounter(api, catalog).then((start) => live && dispatch({ type: "load", ...start }));
+    return () => {
+      live = false;
+    };
+  }, [api, catalog]);
+
+  const problems = useMemo(
+    () => (prediction.status === "ready" ? prediction.prediction.problems : []),
+    [prediction],
+  );
+
+  const addAgent = async () => {
+    const cls = CLASS_ORDER[encounter.party.length % CLASS_ORDER.length] ?? "combatant";
+    const nex = encounter.party[0]?.nex ?? DEFAULT_NEX;
+    const agent = await api.suggestAgent(cls, nex);
+    dispatch({ type: "add_agent", agent: { ...agent, name: nextAgentName(encounter.party) } });
+  };
+
+  const setPartyNex = async (nex: number) => {
+    const party = await Promise.all(
+      encounter.party.map(async (agent) => ({
+        ...(await api.suggestAgent(agent.class, nex)),
+        name: agent.name,
+      })),
+    );
+    dispatch({ type: "replace_party", party });
+  };
+
+  const editingAgent = editing === null ? undefined : encounter.party[editing];
+
+  return (
+    <>
+      <PartyPanel
+        catalog={catalog}
+        party={encounter.party}
+        problems={problems}
+        onAdd={addAgent}
+        onEdit={setEditing}
+        onRemove={(index) => dispatch({ type: "remove_agent", index })}
+        onPartyNex={setPartyNex}
+      />
+      <ThreatPanel
+        catalog={catalog}
+        threats={encounter.threats}
+        problems={problems}
+        onCount={(id, count) => dispatch({ type: "set_threat_count", id, count })}
+      />
+      <ResultPanel
+        prediction={prediction}
+        simulation={simulation.state}
+        onSimulate={simulation.run}
+      />
+      {editingAgent && editing !== null && (
+        <AgentDrawer
+          api={api}
+          catalog={catalog}
+          agent={editingAgent}
+          index={editing}
+          problems={problems}
+          onChange={(agent: AgentSheet) =>
+            dispatch({ type: "replace_agent", index: editing, agent })
+          }
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </>
+  );
+}
+
+/** A preset party and scenario when the server has them, else three suggested agents and no threats. */
+async function startingEncounter(api: TpkApi, catalog: Catalog) {
+  try {
+    const presets = await api.presets();
+    const party = presets.parties[0]?.party;
+    const threats = presets.scenarios[0]?.threats;
+    if (party?.length && threats) return { party, threats };
+  } catch {
+    // presets are optional (RF03); fall through to suggestions
+  }
+  const nex = catalog.nex_levels.includes(DEFAULT_NEX) ? DEFAULT_NEX : (catalog.nex_levels[0] ?? 5);
+  const party = await Promise.all(
+    CLASS_ORDER.map(async (cls, i) => ({
+      ...(await api.suggestAgent(cls, nex)),
+      name: `Agente ${i + 1}`,
+    })),
+  );
+  return { party, threats: [] };
+}
