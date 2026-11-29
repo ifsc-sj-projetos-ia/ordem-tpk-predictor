@@ -1,0 +1,102 @@
+import pytest
+
+from ordem_tpk.rules.agents import (
+    AgentBuild,
+    ClassRules,
+    ProtectionSpec,
+    WeaponSpec,
+    build_agent,
+    hit_points_at,
+)
+from ordem_tpk.rules.being import CheckBonus, Side
+from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
+from ordem_tpk.rules.threats import ThreatSpec, spawn_threat
+
+NEX_LEVELS = [5, 10, 15, 20, 25]
+COMBATANT = ClassRules(
+    "combatant", 20, 4, frozenset({"simple_weapons", "tactical_weapons", "light_protection"})
+)
+OCCULTIST = ClassRules("occultist", 12, 2, frozenset({"simple_weapons"}))
+SWORD = WeaponSpec("sword", 1, 8, 19, 2, "melee", "slashing", "tactical_weapons")
+PISTOL = WeaponSpec("pistol", 1, 12, 18, 2, "firing", "ballistic", "simple_weapons")
+LIGHT = ProtectionSpec("light", 5, "light_protection")
+HEAVY = ProtectionSpec("heavy", 10, "heavy_protection", {"ballistic": 2})
+ATTRIBUTES = {"agility": 2, "strength": 3, "intellect": 1, "presence": 1, "vigor": 2}
+
+
+def make_build(class_rules: ClassRules = COMBATANT, **overrides: object) -> AgentBuild:
+    fields: dict[str, object] = {
+        "name": "agent",
+        "class_rules": class_rules,
+        "nex": 10,
+        "attributes": ATTRIBUTES,
+        "weapon": SWORD,
+        "protection": LIGHT,
+        "grades": {"melee": 5, "initiative": 5},
+    }
+    fields.update(overrides)
+    return AgentBuild(**fields)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("class_rules", "vigor", "nex", "expected"),
+    [
+        (COMBATANT, 2, 5, 22),  # p. 25: 20 + Vigor
+        (COMBATANT, 2, 10, 28),  # + 4 + Vigor
+        (OCCULTIST, 1, 25, 13 + 4 * 3),  # p. 33: 12 + 1, then 4 levels of 2 + 1
+    ],
+)
+def test_hit_points_follow_class_progression(
+    class_rules: ClassRules, vigor: int, nex: int, expected: int
+) -> None:
+    assert hit_points_at(class_rules, vigor, nex, NEX_LEVELS) == expected
+
+
+def test_hit_points_reject_unknown_nex() -> None:
+    with pytest.raises(ValueError, match="got 12"):
+        hit_points_at(COMBATANT, 2, 12, NEX_LEVELS)
+
+
+def test_combatant_with_sword_and_light_protection() -> None:
+    agent = build_agent(make_build(), NEX_LEVELS)
+    attack = agent.attacks[0]
+    assert agent.defense == 10 + 2 + 5  # p. 36: 10 + Agility + protection
+    assert agent.max_hit_points == 28
+    assert attack.check == CheckBonus(3, 5)  # Melee uses Strength
+    assert attack.damage == (DamageComponent(1, 8, 3, "slashing"),)  # sword + Strength
+    assert (attack.threat_range, attack.multiplier) == (19, 2)
+    assert agent.initiative == CheckBonus(2, 5)
+    assert agent.side is Side.PARTY
+
+
+def test_firearm_uses_agility_and_adds_no_strength() -> None:
+    agent = build_agent(make_build(OCCULTIST, weapon=PISTOL, protection=None), NEX_LEVELS)
+    attack = agent.attacks[0]
+    assert attack.check == CheckBonus(2, 0)
+    assert attack.damage == (DamageComponent(1, 12, 0, "ballistic"),)
+    assert agent.defense == 12
+
+
+def test_non_proficient_weapon_is_rejected() -> None:
+    with pytest.raises(ValueError, match="lacks proficiency 'tactical_weapons'"):
+        build_agent(make_build(OCCULTIST, protection=None), NEX_LEVELS)
+
+
+def test_non_proficient_protection_is_rejected() -> None:
+    with pytest.raises(ValueError, match="lacks proficiency 'heavy_protection'"):
+        build_agent(make_build(protection=HEAVY), NEX_LEVELS)
+
+
+def test_protection_resistance_reaches_the_being() -> None:
+    heavy_combatant = ClassRules("combatant", 20, 4, COMBATANT.proficiencies | {"heavy_protection"})
+    agent = build_agent(make_build(heavy_combatant, protection=HEAVY), NEX_LEVELS)
+    assert agent.defenses.resistances == {"ballistic": 2}
+
+
+def test_spawned_threats_are_independent_copies() -> None:
+    spec = ThreatSpec(
+        "blood_zombie", 20, 17, 45, CheckBonus(2, 5), CheckBonus(2, 5), (), DamageDefenses()
+    )
+    first, second = spawn_threat(spec, 1), spawn_threat(spec, 2)
+    first.hit_points = 3
+    assert (second.hit_points, second.name, second.side) == (45, "blood_zombie#2", Side.THREATS)
