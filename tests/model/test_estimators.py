@@ -4,6 +4,7 @@ import pytest
 from sklearn.metrics import roc_auc_score
 
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
+from ordem_tpk.model.columns import feature_matrix
 from ordem_tpk.model.estimators import (
     MainModel,
     MainModelSearch,
@@ -12,7 +13,6 @@ from ordem_tpk.model.estimators import (
     build_logistic,
     build_random_forest,
     build_rulebook_baseline,
-    feature_matrix,
     fit_main_model,
     monotonic_constraints,
     positive_probability,

@@ -11,6 +11,7 @@ from dataclasses import dataclass, field, replace
 import pandas as pd
 
 from ordem_tpk.dataset.schema import LABEL_COLUMNS
+from ordem_tpk.model.columns import feature_matrix, require_columns
 from ordem_tpk.model.estimators import (
     HyperparameterGrid,
     MainModel,
@@ -19,10 +20,8 @@ from ordem_tpk.model.estimators import (
     build_logistic,
     build_random_forest,
     build_rulebook_baseline,
-    feature_matrix,
     fit_main_model,
     positive_probability,
-    require_columns,
 )
 from ordem_tpk.model.evaluation import (
     ClassificationMetrics,

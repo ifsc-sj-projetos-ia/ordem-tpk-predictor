@@ -14,7 +14,8 @@ import pandas as pd
 
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
 from ordem_tpk.model.artifact_files import dump_object, load_object
-from ordem_tpk.model.estimators import MainModel, feature_matrix, positive_probability
+from ordem_tpk.model.columns import feature_matrix
+from ordem_tpk.model.estimators import MainModel, positive_probability
 from ordem_tpk.model.explanation import BoostingExplainer, FeatureContribution, top_contributions
 
 DEFAULT_TOP_FACTORS = 3

@@ -1,7 +1,8 @@
 import pytest
 
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
-from ordem_tpk.model.estimators import build_boosting, feature_matrix
+from ordem_tpk.model.columns import feature_matrix
+from ordem_tpk.model.estimators import build_boosting
 from ordem_tpk.model.explanation import BoostingExplainer, global_importance, top_contributions
 from tests.model.synthetic import synthetic_dataset
 
