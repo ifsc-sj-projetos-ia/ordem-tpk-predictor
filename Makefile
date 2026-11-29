@@ -1,4 +1,4 @@
-.PHONY: verify format hooks rulebook-text data reference
+.PHONY: verify format hooks rulebook-text data reference demo
 
 # Dataset sizes; override on the command line, e.g. `make data N=10000`.
 N ?= 50000
@@ -31,3 +31,7 @@ data:
 reference:
 	uv run python scripts/generate_dataset.py --reference --encounters-count $(REFERENCE_K) \
 		--simulations $(REFERENCE_M) --seed 1 --out data/reference/reference.parquet
+
+# Game-master demo in the browser (http://localhost:8501).
+demo:
+	uv run streamlit run app/streamlit_app.py
