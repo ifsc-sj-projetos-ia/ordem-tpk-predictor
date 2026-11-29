@@ -25,3 +25,4 @@ models/*
 reports/experiments/*
 !reports/experiments/summary.md
 !reports/experiments/summary.json
+reports/small/

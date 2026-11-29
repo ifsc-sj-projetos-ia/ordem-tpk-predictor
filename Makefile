@@ -1,4 +1,4 @@
-.PHONY: verify format hooks rulebook-text data reference demo train demo-check experiments
+.PHONY: verify format hooks rulebook-text data reference demo train demo-check experiments reproduce-small
 
 # Dataset sizes; override on the command line, e.g. `make data N=10000`.
 N ?= 50000
@@ -56,3 +56,21 @@ demo-check:
 experiments:
 	uv run python scripts/run_experiments.py --data $(TRAIN_DATA) --reference $(REFERENCE_DATA) \
 		--out reports/experiments
+
+# Whole pipeline at small scale with the versioned generic threats only (no rulebook needed):
+# dataset, Monte Carlo reference, training and the metrics table, in a few minutes on a CPU.
+# Outputs stay apart from the full run: data/*/small.parquet, models/small, reports/small.
+SMALL_N ?= 5000
+SMALL_THREATS := configs/generic_threats.yaml
+SMALL_DATA := data/raw/small.parquet
+SMALL_REFERENCE := data/reference/small.parquet
+
+reproduce-small:
+	uv run python scripts/generate_dataset.py --threats $(SMALL_THREATS) --n $(SMALL_N) \
+		--seed 0 --out $(SMALL_DATA)
+	uv run python scripts/generate_dataset.py --threats $(SMALL_THREATS) --reference \
+		--encounters-count 100 --simulations 200 --seed 1 --out $(SMALL_REFERENCE)
+	uv run python -c "import hashlib, sys; [print(hashlib.sha256(open(p, 'rb').read()).hexdigest(), p) for p in sys.argv[1:]]" \
+		$(SMALL_DATA) $(SMALL_REFERENCE)
+	uv run python scripts/train_model.py --data $(SMALL_DATA) --reference $(SMALL_REFERENCE) \
+		--out models/small --reports reports/small
