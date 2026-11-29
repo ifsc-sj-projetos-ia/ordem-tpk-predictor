@@ -70,6 +70,7 @@ addopts = "--cov=ordem_tpk --cov-report=term-missing --cov-fail-under=100"
 branch = true
 # I/O adapters left unverified (see CLAUDE.md "Tests"). A test audits this list.
 omit = [
+    "src/ordem_tpk/api/__main__.py",
     "src/ordem_tpk/catalog/files.py",
     "src/ordem_tpk/dataset/parquet.py",
     "src/ordem_tpk/demo/files.py",

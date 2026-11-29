@@ -16,6 +16,7 @@ import pytest
         "ordem_tpk.demo",
         "ordem_tpk.presentation",
         "ordem_tpk.sheets",
+        "ordem_tpk.api",
     ],
 )
 def test_layer_package_documents_its_responsibility(module_name: str) -> None:

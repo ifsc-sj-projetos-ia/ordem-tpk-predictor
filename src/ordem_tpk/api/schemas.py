@@ -1,0 +1,227 @@
+"""Request and response bodies of docs/api.md as Pydantic models.
+
+Requests check only the shape (types, required keys, counts >= 1); the rules check stays in
+``sheets.legality`` so every rule has one Portuguese message. Keys are English, as in the
+contract; ``class`` is a Python keyword, so its field is ``class_name`` with an alias.
+"""
+
+from collections.abc import Mapping
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from ordem_tpk.demo.simulation import DEFAULT_SEED, DEFAULT_SIMULATIONS
+
+# A live run above this takes more than the 3 s budget of docs/api.md on a CPU.
+MAX_SIMULATIONS = 10_000
+
+
+class Body(BaseModel):
+    """Unknown keys are refused, so a typo in a field name is a problem, not a silent default."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+
+class Adjustment(Body):
+    value: int
+    note: str = ""
+
+
+class ResistancesAdjustment(Body):
+    value: dict[str, int]
+    note: str = ""
+
+
+class Overrides(Body):
+    max_hit_points: Adjustment | None = None
+    defense: Adjustment | None = None
+    attack_bonus: Adjustment | None = None
+    damage_bonus: Adjustment | None = None
+    resistances: ResistancesAdjustment | None = None
+
+
+class AgentSheet(Body):
+    name: str = Field(min_length=1)
+    class_name: str = Field(alias="class")
+    nex: int
+    attributes: dict[str, int]
+    # Skill -> grade bonus (0, 5, 10, 15); the bonuses come from configs/rules.yaml.
+    grades: dict[str, int] = Field(default_factory=dict)
+    weapon: str
+    protection: str | None = None
+    overrides: Overrides | None = None
+
+
+class ThreatPick(Body):
+    id: str
+    count: int = Field(ge=1)
+
+
+class Encounter(Body):
+    party: list[AgentSheet] = Field(min_length=1)
+    threats: list[ThreatPick] = Field(min_length=1)
+
+
+class SimulationRequest(Encounter):
+    n: int = Field(default=DEFAULT_SIMULATIONS, ge=1, le=MAX_SIMULATIONS)
+    seed: int = DEFAULT_SEED
+
+
+class SuggestRequest(Body):
+    class_name: str = Field(alias="class")
+    nex: int
+
+
+class Problem(BaseModel):
+    field: str
+    message: str
+
+
+class Probability(BaseModel):
+    value: float
+    low: float | None = None
+    high: float | None = None
+
+
+class Labelled(BaseModel):
+    id: str
+    label: str
+
+
+class Factor(BaseModel):
+    text: str
+    direction: Literal["up", "down"]
+
+
+class Book(BaseModel):
+    vd_sum: float
+    nex_sum: float
+    ratio: float
+    band: str
+    label: str
+
+
+class ModelAnswer(BaseModel):
+    available: bool
+    p_tpk: Probability | None = None
+    p_any_death: Probability | None = None
+    verdict: Labelled | None = None
+    factors: list[Factor] | None = None
+
+
+class Notice(BaseModel):
+    id: str
+    text: str
+
+
+class Prediction(BaseModel):
+    valid: bool
+    problems: list[Problem] = Field(default_factory=list)
+    book: Book | None = None
+    model: ModelAnswer | None = None
+    in_training_range: bool | None = None
+    notices: list[Notice] = Field(default_factory=list)
+
+
+class Rounds(BaseModel):
+    median: float
+    p10: float
+    p90: float
+
+
+class Simulation(BaseModel):
+    n: int
+    elapsed_ms: int
+    p_tpk: Probability
+    p_any_death: Probability
+    rounds: Rounds
+    model_disagrees: bool
+
+
+class ClassOption(BaseModel):
+    id: str
+    label: str
+    weapons: list[str]
+    protections: list[str]
+
+
+class WeaponOption(BaseModel):
+    id: str
+    label: str
+    damage: str
+    critical: str
+    kind: str
+
+
+class ProtectionOption(BaseModel):
+    id: str
+    label: str
+    defense: int
+
+
+class ThreatOption(BaseModel):
+    id: str
+    label: str
+    challenge_value: int
+    category: str | None = None
+    element: str | None = None
+
+
+class Limits(BaseModel):
+    max_threats: int
+    party_size: tuple[int, int]
+
+
+class CatalogView(BaseModel):
+    # "real" or "generic" (docs/adr/0001, 0004).
+    source: str
+    nex_levels: list[int]
+    classes: list[ClassOption]
+    weapons: list[WeaponOption]
+    protections: list[ProtectionOption]
+    threats: list[ThreatOption]
+    limits: Limits
+    balance: Mapping[str, float]
+
+
+class PartyPresetView(BaseModel):
+    id: str
+    label: str
+    nex: int
+    party: list[AgentSheet]
+
+
+class ScenarioPresetView(BaseModel):
+    id: str
+    label: str
+    threats: list[ThreatPick]
+
+
+class Presets(BaseModel):
+    parties: list[PartyPresetView]
+    scenarios: list[ScenarioPresetView]
+
+
+class ScoreboardView(BaseModel):
+    columns: list[str]
+    rows: list[list[str]]
+    caption: str
+
+
+class ScriptedEncounterView(BaseModel):
+    key: str
+    role: str
+    title: str
+    story: str
+    takeaway: str
+    party: list[AgentSheet]
+    threats: list[ThreatPick]
+
+
+class PresentationView(BaseModel):
+    # "real" or "generic" (docs/adr/0001, 0004).
+    source: str
+    simulations: int
+    seed: int
+    encounters: list[ScriptedEncounterView]
+    scoreboard: ScoreboardView | None = None

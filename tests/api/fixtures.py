@@ -1,0 +1,88 @@
+"""A tiny ApiContext for the API tests: tiny catalog, fake predictors, no files read."""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from ordem_tpk.api.app import create_app
+from ordem_tpk.api.context import ApiContext
+from ordem_tpk.demo.party_form import AgentChoice
+from ordem_tpk.demo.risk import PredictorStatus
+from ordem_tpk.demo.sources import CatalogSource, DemoContext
+from ordem_tpk.presentation.script import PresentationScript, ScriptedEncounter
+from ordem_tpk.sheets.presets import parse_party_presets, parse_scenario_presets
+from tests.sheets.preset_docs import CREATION, party_doc, scenario_doc
+from tests.tiny_catalog import tiny_catalog, tiny_settings
+
+SOURCE = CatalogSource(Path("r"), Path("t"), Path("e"), is_real=False)
+DEMO = DemoContext(SOURCE, tiny_catalog(), tiny_settings(), {"zombie": "Zumbi"})
+WIDE_REGION = {"threat_count": (1.0, 12.0)}
+
+AGENT: dict[str, Any] = {
+    "name": "Ana",
+    "class": "combatant",
+    "nex": 5,
+    "attributes": CREATION,
+    "grades": {"melee": 5},
+    "weapon": "sword",
+    "protection": "light",
+}
+ENCOUNTER: dict[str, Any] = {"party": [AGENT], "threats": [{"id": "zombie", "count": 1}]}
+
+SCRIPTED = ScriptedEncounter(
+    key="balanced_but_deadly",
+    title="Equilibrado pelo livro",
+    story="Uma agente contra um zumbi.",
+    takeaway="O livro erra.",
+    party=(AgentChoice("combatant", 5, CREATION, "sword", "light", "trained"),),
+    threats=(("zombie", 1),),
+)
+
+
+@dataclass(frozen=True)
+class FixedEstimate:
+    p_tpk: float
+    p_any_death: float
+    top_factors: Sequence[tuple[str, float]] = field(default_factory=list)
+
+
+class FixedPredictor:
+    """A model that always answers ``p_tpk`` and weighs the threats' strongest VD."""
+
+    def __init__(self, p_tpk: float) -> None:
+        self.p_tpk = p_tpk
+
+    def predict(self, features: Mapping[str, float]) -> FixedEstimate:
+        factors = [("challenge_value_max", 1.2), ("party_size", -0.3)]
+        return FixedEstimate(self.p_tpk, min(1.0, self.p_tpk + 0.1), factors)
+
+
+class BrokenPredictor:
+    """Loads, then fails on every encounter, like a model pickled by other library versions."""
+
+    def predict(self, features: Mapping[str, float]) -> FixedEstimate:
+        raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
+
+
+def api_context(**changes: Any) -> ApiContext:
+    """The tiny context with a 50% model; keyword arguments replace its fields."""
+    context = ApiContext(
+        demo=DEMO,
+        predictor=PredictorStatus(FixedPredictor(0.5), None),
+        region=WIDE_REGION,
+        threat_tags={"zombie": ("creature", "blood")},
+        parties=parse_party_presets({"parties": [party_doc()]}),
+        scenarios=parse_scenario_presets({"scenarios": [scenario_doc()]}),
+        script=PresentationScript(simulations=100, seed=7, encounters=(SCRIPTED,)),
+        metrics=None,
+        web_dist=Path("/nonexistent/web/dist"),
+    )
+    return replace(context, **changes)
+
+
+def client(**changes: Any) -> TestClient:
+    """A test client over ``api_context(**changes)``."""
+    return TestClient(create_app(api_context(**changes)))

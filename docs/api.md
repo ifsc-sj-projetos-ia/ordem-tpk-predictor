@@ -25,7 +25,7 @@ simulações).
 // ThreatPick: uma ameaça escolhida
 {"id": "blood_zombie", "count": 2}
 
-// Problem: um erro de validação para mostrar perto do campo
+// Problem: um erro de validação para mostrar perto do campo (sempre em português)
 {"field": "party[0].attributes.strength", "message": "Força acima de 3 só com aumento de NEX."}
 
 // Probability: probabilidade com intervalo (Monte Carlo) ou sem (modelo)
@@ -54,7 +54,7 @@ Tudo que a interface precisa para montar os formulários.
 ### `POST /api/agents/suggest`
 
 Uma ficha legal pronta para a classe e o NEX pedidos. Corpo: `{"class": "combatant", "nex": 10}`.
-Resposta: `AgentSheet`.
+Resposta: `AgentSheet` (nome "Agente 1"). Classe ou NEX inexistente: 422 com `problems`.
 
 ### `POST /api/encounter/predict`
 
@@ -71,16 +71,22 @@ Resposta instantânea do modelo para um encontro. Corpo:
     "p_tpk": {"value": 0.18},
     "p_any_death": {"value": 0.52},
     "verdict": {"id": "deadly", "label": "Mortal"},   // calm | tense | dangerous | deadly
-    "factors": [{"text": "As ameaças derrubam a party em ~3 rodadas.", "direction": "up"}]
-  },
+    "factors": [{"text": "A ameaça mais forte tem VD 60: aumenta um pouco o perigo", "direction": "up"}]
+  },                               // sem modelo: "model": {"available": false} e um aviso
   "in_training_range": true,
   "notices": [{"id": "book_disagrees", "text": "O livro diz equilibrado, mas a simulação mostra risco alto."}]
 }
 ```
 
+Ids de `notices`: `model_unavailable` (sem arquivo do modelo, ou só o modelo do outro catálogo),
+`model_failed` (o modelo falhou neste encontro), `outside_training` (fora do que o modelo viu no
+treino; o texto traz os motivos) e `book_disagrees`. Com `valid: false` a resposta é 200 e traz
+só `valid` e `problems`.
+
 ### `POST /api/encounter/simulate`
 
-Monte Carlo ao vivo. Corpo: `{"party": [...], "threats": [...], "n": 1000, "seed": 0}`.
+Monte Carlo ao vivo. Corpo: `{"party": [...], "threats": [...], "n": 1000, "seed": 42}`
+(`n` de 1 a 10.000, padrão 1.000; `seed` padrão 42). Encontro inválido: 422 com `problems`.
 
 ```jsonc
 {
@@ -97,14 +103,46 @@ Monte Carlo ao vivo. Corpo: `{"party": [...], "threats": [...], "n": 1000, "seed
 
 Os encontros roteirizados do modo apresentação, para o catálogo ativo: party, ameaças e o papel
 de cada um na história (`book_says_balanced_but_deadly`, `easy`, `near_certain_tpk`), mais as
-métricas do modelo contra o livro (de `reports/metrics.json`) quando existirem.
+métricas do modelo contra o livro (de `reports/metrics.json`, ou `reports/generic/metrics.json`
+no catálogo genérico) quando existirem.
+
+```jsonc
+{
+  "source": "generic",
+  "simulations": 1000, "seed": 2026,           // Monte Carlo ao vivo do roteiro
+  "encounters": [{
+    "key": "balanced_but_deadly", "role": "book_says_balanced_but_deadly",
+    "title": "Equilibrado pelo livro", "story": "...", "takeaway": "...",
+    "party": [AgentSheet], "threats": [ThreatPick]
+  }],
+  "scoreboard": {                              // ausente sem relatório de métricas
+    "columns": ["Medida (rótulo TPK)", "Regra do livro (p. 177)", "Modelo treinado"],
+    "rows": [["Separa encontros perigosos de seguros (AUC; 1 é perfeito)", "0,83", "0,97"]],
+    "caption": "Medido em 9.855 encontros que o modelo não viu no treino."
+  }
+}
+```
 
 ### `GET /api/presets`
 
 Parties e cenários prontos (RF03): `{"parties": [{"id", "label", "nex", "party": [AgentSheet]}],
 "scenarios": [{"id", "label", "threats": [ThreatPick]}]}`.
 
+## Erros
+
+Em todas as respostas, um campo opcional sem valor fica de fora (nunca `null`): uma ficha sem
+proteção volta sem a chave `protection`.
+
+
+Corpo que não é JSON, campo faltando, tipo errado ou campo desconhecido: **422** com
+`{"valid": false, "problems": [Problem]}`, o mesmo formato em todos os endpoints. `field` é o
+caminho no corpo (`party[0].attributes.strength`, `threats[1].count`). Nunca 500 por entrada
+inválida.
+
 ## Servir a interface
 
 O mesmo processo serve a API em `/api` e a interface já construída (`web/dist`) em `/`, para a
-demo rodar em qualquer máquina só com `uv run` e sem Node.
+demo rodar em qualquer máquina só com `uv run` e sem Node: `make serve` (ou `uv run python -m ordem_tpk.api`)
+abre em <http://127.0.0.1:8000>. Qualquer caminho fora de `/api` que não seja arquivo devolve
+`index.html` (recarregar `/apresentacao` funciona). Sem `web/dist`, `/` mostra um aviso para
+rodar `make web-build`.

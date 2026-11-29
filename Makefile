@@ -1,5 +1,5 @@
 .PHONY: verify format hooks rulebook-text data reference demo train demo-check experiments reproduce-small \
-	data-generic reference-generic train-generic
+	data-generic reference-generic train-generic serve
 
 # scikit-learn's OpenMP threads oversubscribe the CPU when several test suites run at once
 # (a pytest stalled for 25+ minutes on 2026-11-29); two threads each keeps them moving.
@@ -71,6 +71,10 @@ train-generic:
 	uv run python scripts/train_model.py --data $(GENERIC_DATA) \
 		$(if $(wildcard $(GENERIC_REFERENCE)),--reference $(GENERIC_REFERENCE)) \
 		--out models --model-name tpk_predictor_generic.joblib --reports reports/generic
+
+# The API and the built React interface (web/dist) on http://127.0.0.1:8000.
+serve:
+	uv run python -m ordem_tpk.api
 
 # Pre-flight before a demo (RF04.a): imports, catalog, model + one prediction, a small
 # Monte Carlo and the presentation script, in under 60 s; prints OK/FALHA per item.

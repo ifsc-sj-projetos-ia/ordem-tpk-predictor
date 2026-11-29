@@ -1,0 +1,252 @@
+"""Every endpoint of docs/api.md over the tiny context: shapes, problems and fallbacks."""
+
+from typing import Any
+
+import pytest
+
+from ordem_tpk.demo.risk import PredictorStatus
+from tests.api.fixtures import AGENT, ENCOUNTER, BrokenPredictor, FixedPredictor, client
+from tests.presentation.test_scoreboard import metrics_report
+
+
+def test_catalog_lists_the_form_options() -> None:
+    body = client().get("/api/catalog").json()
+    assert body["source"] == "generic"
+    assert body["nex_levels"][-1] == 50
+    combatant = next(item for item in body["classes"] if item["id"] == "combatant")
+    assert combatant["label"] == "Combatente"
+    assert "sword" in combatant["weapons"]
+    assert "unarmed" not in [weapon["id"] for weapon in body["weapons"]]
+    sword = next(item for item in body["weapons"] if item["id"] == "sword")
+    assert sword == {
+        "id": "sword",
+        "label": "Espada",
+        "damage": "1d8",
+        "critical": "19/x2",
+        "kind": "melee",
+    }
+    assert body["protections"] == [{"id": "light", "label": "Proteção leve", "defense": 5}]
+    assert body["threats"][0] == {
+        "id": "zombie",
+        "label": "Zumbi",
+        "challenge_value": 20,
+        "category": "creature",
+        "element": "blood",
+    }
+    assert body["limits"] == {"max_threats": 12, "party_size": [1, 4]}
+    assert body["balance"] == {"easy": 0.5, "balanced": 1.0, "hard": 1.5}
+
+
+@pytest.mark.parametrize(("class_name", "nex"), [("combatant", 5), ("occultist", 40)])
+def test_suggested_sheet_is_legal(class_name: str, nex: int) -> None:
+    api = client()
+    sheet = api.post("/api/agents/suggest", json={"class": class_name, "nex": nex}).json()
+    assert sheet["class"] == class_name
+    assert sheet["nex"] == nex
+    encounter = {"party": [sheet], "threats": [{"id": "zombie", "count": 1}]}
+    assert api.post("/api/encounter/predict", json=encounter).json()["problems"] == []
+
+
+def test_suggestion_for_an_unknown_class_and_nex_is_a_problem() -> None:
+    response = client().post("/api/agents/suggest", json={"class": "pilot", "nex": 7})
+    assert response.status_code == 422
+    assert [problem["field"] for problem in response.json()["problems"]] == ["class", "nex"]
+
+
+def test_prediction_has_book_model_and_notices() -> None:
+    body = client().post("/api/encounter/predict", json=ENCOUNTER).json()
+    assert body["valid"] is True
+    assert body["book"] == {
+        "vd_sum": 20.0,
+        "nex_sum": 5.0,
+        "ratio": 4.0,
+        "band": "very_hard",
+        "label": "Muito difícil",
+    }
+    model = body["model"]
+    assert model["available"] is True
+    assert model["p_tpk"] == {"value": 0.5}
+    assert model["verdict"] == {"id": "deadly", "label": "Mortal"}
+    assert model["factors"][0] == {
+        "text": "A ameaça mais forte tem VD 20: aumenta muito o perigo",
+        "direction": "up",
+    }
+    assert model["factors"][1]["direction"] == "down"
+    assert body["in_training_range"] is True
+
+
+def test_book_disagreement_is_a_notice() -> None:
+    encounter = {**ENCOUNTER, "party": [AGENT, {**AGENT, "name": "Beto"}] * 2}
+    body = client().post("/api/encounter/predict", json=encounter).json()
+    assert body["book"]["band"] == "balanced"
+    assert [notice["id"] for notice in body["notices"]] == ["book_disagrees"]
+
+
+def test_outside_training_is_flagged_with_reasons() -> None:
+    encounter = {**ENCOUNTER, "threats": [{"id": "zombie", "count": 2}]}
+    body = client(region={"threat_count": (1.0, 1.0)}).post(
+        "/api/encounter/predict", json=encounter
+    )
+    prediction = body.json()
+    assert prediction["in_training_range"] is False
+    outside = next(notice for notice in prediction["notices"] if notice["id"] == "outside_training")
+    assert "Número de ameaças: 2 (no treino: de 1 a 1)" in outside["text"]
+
+
+def test_mixed_nex_party_is_outside_training() -> None:
+    veteran = {**AGENT, "name": "Beto", "nex": 50, "attributes": {**AGENT["attributes"]}}
+    veteran["attributes"].update(strength=4, vigor=3)
+    body = client().post("/api/encounter/predict", json={**ENCOUNTER, "party": [AGENT, veteran]})
+    assert body.json()["in_training_range"] is False
+
+
+def test_missing_model_leaves_only_a_notice() -> None:
+    status = PredictorStatus(None, "Modelo não encontrado.")
+    body = client(predictor=status).post("/api/encounter/predict", json=ENCOUNTER).json()
+    assert body["model"] == {"available": False}
+    assert body["notices"][0] == {"id": "model_unavailable", "text": "Modelo não encontrado."}
+
+
+def test_failing_model_becomes_a_notice_not_a_500() -> None:
+    status = PredictorStatus(BrokenPredictor(), None)
+    response = client(predictor=status).post("/api/encounter/predict", json=ENCOUNTER)
+    assert response.status_code == 200
+    assert response.json()["model"] == {"available": False}
+    assert response.json()["notices"][0]["id"] == "model_failed"
+
+
+@pytest.mark.parametrize(
+    ("change", "field"),
+    [
+        ({"party": [{**AGENT, "nex": 7}]}, "party[0].nex"),
+        ({"party": [{**AGENT, "grades": {"melee": 7}}]}, "party[0].grades.melee"),
+        ({"party": [{**AGENT, "weapon": "lasergun"}]}, "party[0].weapon"),
+        ({"party": [{**AGENT, "name": f"A{n}"} for n in range(5)]}, "party"),
+        ({"threats": [{"id": "ghost", "count": 1}]}, "threats[0].id"),
+        ({"threats": [{"id": "zombie", "count": 13}]}, "threats"),
+    ],
+)
+def test_rules_problems_carry_their_field(change: dict[str, Any], field: str) -> None:
+    body = client().post("/api/encounter/predict", json={**ENCOUNTER, **change}).json()
+    assert body["valid"] is False
+    assert field in [problem["field"] for problem in body["problems"]]
+    assert "model" not in body
+
+
+@pytest.mark.parametrize(
+    ("payload", "field", "message"),
+    [
+        ({"threats": []}, "party", "Campo obrigatório."),
+        ({**ENCOUNTER, "threats": []}, "threats", "Precisa de pelo menos 1 item(ns)."),
+        ({**ENCOUNTER, "party": [{**AGENT, "nex": "dez"}]}, "party[0].nex", "Deve ser um número"),
+        (
+            {**ENCOUNTER, "party": [{**AGENT, "classe": "x"}]},
+            "party[0].classe",
+            "Campo desconhecido.",
+        ),
+        (
+            {**ENCOUNTER, "threats": [{"id": "zombie", "count": 0}]},
+            "threats[0].count",
+            "pelo menos 1",
+        ),
+    ],
+)
+def test_shape_problems_are_portuguese_with_paths(
+    payload: dict[str, Any], field: str, message: str
+) -> None:
+    response = client().post("/api/encounter/predict", json=payload)
+    assert response.status_code == 422
+    problems = {problem["field"]: problem["message"] for problem in response.json()["problems"]}
+    assert message in problems[field]
+
+
+def test_malformed_json_is_a_problem_too() -> None:
+    response = client().post(
+        "/api/encounter/simulate", content="{", headers={"content-type": "application/json"}
+    )
+    assert response.status_code == 422
+    assert response.json()["problems"][0]["message"] == (
+        "O corpo da requisição não é um JSON válido."
+    )
+
+
+def test_overrides_reach_the_simulation() -> None:
+    sturdy = {**AGENT, "overrides": {"max_hit_points": {"value": 400, "note": "Teste"}}}
+    api = client()
+    plain = api.post("/api/encounter/simulate", json={**ENCOUNTER, "n": 50}).json()
+    tough = api.post(
+        "/api/encounter/simulate",
+        json={"party": [sturdy], **{"threats": ENCOUNTER["threats"], "n": 50}},
+    ).json()
+    assert tough["p_tpk"]["value"] < plain["p_tpk"]["value"]
+
+
+def test_simulation_has_intervals_rounds_and_model_gap() -> None:
+    body = client().post("/api/encounter/simulate", json={**ENCOUNTER, "n": 200, "seed": 3}).json()
+    assert body["n"] == 200
+    assert body["elapsed_ms"] >= 0
+    tpk = body["p_tpk"]
+    assert tpk["low"] <= tpk["value"] <= tpk["high"]
+    assert body["rounds"]["p10"] <= body["rounds"]["median"] <= body["rounds"]["p90"]
+    # A lone NEX 5 agent against a zombie: the 50% model is far from the simulation.
+    assert body["model_disagrees"] is (abs(tpk["value"] - 0.5) > 0.10)
+
+
+def test_same_seed_gives_the_same_simulation() -> None:
+    api = client()
+    first = api.post("/api/encounter/simulate", json={**ENCOUNTER, "n": 30, "seed": 1}).json()
+    again = api.post("/api/encounter/simulate", json={**ENCOUNTER, "n": 30, "seed": 1}).json()
+    assert first["p_tpk"] == again["p_tpk"]
+
+
+def test_single_combat_is_its_own_spread() -> None:
+    body = client().post("/api/encounter/simulate", json={**ENCOUNTER, "n": 1}).json()
+    rounds = body["rounds"]
+    assert rounds["p10"] == rounds["median"] == rounds["p90"]
+
+
+def test_simulation_without_model_never_disagrees() -> None:
+    api = client(predictor=PredictorStatus(None, "sem modelo"))
+    assert api.post("/api/encounter/simulate", json=ENCOUNTER).json()["model_disagrees"] is False
+
+
+def test_simulation_close_to_the_model_agrees() -> None:
+    api = client()
+    simulated = api.post("/api/encounter/simulate", json=ENCOUNTER).json()["p_tpk"]["value"]
+    close = client(predictor=PredictorStatus(FixedPredictor(simulated), None))
+    assert close.post("/api/encounter/simulate", json=ENCOUNTER).json()["model_disagrees"] is False
+
+
+def test_illegal_simulation_is_refused_with_problems() -> None:
+    response = client().post(
+        "/api/encounter/simulate", json={**ENCOUNTER, "party": [{**AGENT, "nex": 7}]}
+    )
+    assert response.status_code == 422
+    assert response.json()["valid"] is False
+
+
+def test_presentation_lists_roles_and_scoreboard() -> None:
+    body = client(metrics=metrics_report()).get("/api/presentation").json()
+    assert (body["source"], body["simulations"], body["seed"]) == ("generic", 100, 7)
+    (encounter,) = body["encounters"]
+    assert encounter["role"] == "book_says_balanced_but_deadly"
+    assert encounter["party"][0]["name"] == "Agente 1"
+    assert encounter["party"][0]["grades"] == {"melee": 5}
+    assert encounter["threats"] == [{"id": "zombie", "count": 1}]
+    assert body["scoreboard"]["caption"].startswith("Medido em 9.932 encontros")
+    assert body["scoreboard"]["rows"][0][2] == "0,97"
+
+
+@pytest.mark.parametrize("metrics", [None, {"labels": {}}])
+def test_presentation_without_a_usable_report_has_no_scoreboard(metrics: Any) -> None:
+    assert "scoreboard" not in client(metrics=metrics).get("/api/presentation").json()
+
+
+def test_presets_use_the_active_catalog_version() -> None:
+    body = client().get("/api/presets").json()
+    (party,) = body["parties"]
+    assert (party["id"], party["nex"]) == ("solo", 5)
+    assert party["party"][0]["grades"] == {"melee": 5}
+    assert body["scenarios"] == [
+        {"id": "pack", "label": "Matilha", "threats": [{"id": "zombie", "count": 2}]}
+    ]

@@ -1,0 +1,142 @@
+"""The two risk answers of one encounter: the model's (instant) and the live Monte Carlo's.
+
+Both are built from the demo's pure pieces; this module only arranges them in the contract.
+"""
+
+from statistics import median, quantiles
+
+from ordem_tpk.api import schemas
+from ordem_tpk.api.context import ApiContext
+from ordem_tpk.dataset.sampling import EncounterSpec
+from ordem_tpk.demo.encounter_form import EncounterAssessment, assess_encounter
+from ordem_tpk.demo.labels import BALANCE_LABELS, label
+from ordem_tpk.demo.messages import (
+    OUTSIDE_TRAINING_NOTICE,
+    book_disagreement,
+    model_disagreement,
+    verdict_for,
+    wilson_interval,
+)
+from ordem_tpk.demo.risk import RiskEstimate, predict_or_notice
+from ordem_tpk.demo.simulation import estimate_by_simulation
+from ordem_tpk.presentation.factors import factor_effect, factor_fact
+from ordem_tpk.sheets.training_region import (
+    nex_spread_reasons,
+    out_of_training_lines,
+    outside_training,
+)
+
+
+def training_reasons(
+    context: ApiContext, spec: EncounterSpec, features: dict[str, float]
+) -> list[str]:
+    """Why the encounter is outside what the model saw, in Portuguese; empty when inside.
+
+    shortcut: configs/training_region.yaml is measured on the real catalog's dataset and serves
+    the generic model too (same sampler, bounds within a few percent); give the generic model
+    its own file if its region ever drifts.
+    ``training_reasons(context, spec, assessment.features) == []``
+    """
+    party_nex = [agent.nex for agent in spec.party]
+    return out_of_training_lines(outside_training(features, context.region)) + nex_spread_reasons(
+        context.demo.catalog.nex_levels, party_nex
+    )
+
+
+def model_estimate(
+    context: ApiContext, assessment: EncounterAssessment
+) -> tuple[RiskEstimate | None, list[schemas.Notice]]:
+    """The model's estimate, or None with a notice saying why (missing, other catalog, failed).
+
+    ``model_estimate(context, assessment)[0].p_tpk``
+    """
+    status = context.predictor
+    if status.predictor is None:
+        return None, [schemas.Notice(id="model_unavailable", text=status.notice or "")]
+    outcome = predict_or_notice(status.predictor, assessment.features)
+    if outcome.estimate is None:
+        return None, [schemas.Notice(id="model_failed", text=outcome.notice or "")]
+    return outcome.estimate, []
+
+
+def predict(context: ApiContext, spec: EncounterSpec) -> schemas.Prediction:
+    """Rulebook band, model answer, training-range check and notices of one valid encounter.
+
+    ``predict(context, spec).model.p_tpk.value``
+    """
+    assessment = assess_encounter(context.demo.catalog, spec)
+    estimate, notices = model_estimate(context, assessment)
+    reasons = training_reasons(context, spec, assessment.features)
+    if reasons:
+        notices.append(
+            schemas.Notice(
+                id="outside_training", text=" ".join([OUTSIDE_TRAINING_NOTICE, *reasons])
+            )
+        )
+    if estimate is not None:
+        clash = book_disagreement(assessment.balance.category, estimate.p_tpk)
+        notices += [schemas.Notice(id="book_disagrees", text=clash)] if clash else []
+    return schemas.Prediction(
+        valid=True,
+        book=_book(assessment),
+        model=_model_answer(estimate, assessment.features),
+        in_training_range=not reasons,
+        notices=notices,
+    )
+
+
+def _book(assessment: EncounterAssessment) -> schemas.Book:
+    balance, features = assessment.balance, assessment.features
+    return schemas.Book(
+        vd_sum=features["challenge_value_sum"],
+        nex_sum=features["nex_sum"],
+        ratio=balance.ratio,
+        band=balance.category,
+        label=label(BALANCE_LABELS, balance.category),
+    )
+
+
+def _model_answer(estimate: RiskEstimate | None, features: dict[str, float]) -> schemas.ModelAnswer:
+    if estimate is None:
+        return schemas.ModelAnswer(available=False)
+    verdict = verdict_for(estimate.p_tpk)
+    return schemas.ModelAnswer(
+        available=True,
+        p_tpk=schemas.Probability(value=estimate.p_tpk),
+        p_any_death=schemas.Probability(value=estimate.p_any_death),
+        verdict=schemas.Labelled(id=verdict.name, label=verdict.label),
+        factors=[
+            schemas.Factor(
+                text=f"{factor_fact(feature, features[feature])}: {factor_effect(contribution)}",
+                direction="up" if contribution > 0 else "down",
+            )
+            for feature, contribution in estimate.top_factors
+        ],
+    )
+
+
+def simulate(context: ApiContext, spec: EncounterSpec, runs: int, seed: int) -> schemas.Simulation:
+    """Monte Carlo of one valid encounter, with Wilson intervals and the model gap (RF01.g-h).
+
+    ``simulate(context, spec, 1000, 42).p_tpk.low``
+    """
+    estimate = estimate_by_simulation(context.demo.catalog, spec, runs, seed)
+    assessment = assess_encounter(context.demo.catalog, spec)
+    model, _ = model_estimate(context, assessment)
+    disagrees = model is not None and model_disagreement(model.p_tpk, estimate.p_tpk) is not None
+    rounds = estimate.rounds
+    # Deciles need two values; a single combat is its own median, p10 and p90.
+    deciles = quantiles(rounds, n=10, method="inclusive") if len(rounds) > 1 else [rounds[0]] * 9
+    return schemas.Simulation(
+        n=runs,
+        elapsed_ms=round(estimate.seconds * 1000),
+        p_tpk=_rate(estimate.p_tpk, runs),
+        p_any_death=_rate(estimate.p_any_death, runs),
+        rounds=schemas.Rounds(median=median(rounds), p10=deciles[0], p90=deciles[-1]),
+        model_disagrees=disagrees,
+    )
+
+
+def _rate(rate: float, runs: int) -> schemas.Probability:
+    low, high = wilson_interval(round(rate * runs), runs)
+    return schemas.Probability(value=rate, low=low, high=high)
