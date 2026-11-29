@@ -4,7 +4,7 @@
 # (worktree path + pid) and is popped by that exact tag, never by position.
 tag="pre-commit-verify:$(git rev-parse --show-toplevel):$$"
 git stash push --keep-index --include-untracked --quiet --message "$tag"
-make verify
+"$(dirname "$0")/verify-locked"
 status=$?
 ref=$(git stash list --format='%gd %gs' | grep -F "$tag" | head -n 1 | cut -d' ' -f1)
 [ -n "$ref" ] && git stash pop --quiet "$ref"

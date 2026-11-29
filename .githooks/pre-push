@@ -1,2 +1,2 @@
 #!/bin/sh
-exec make verify
+exec "$(dirname "$0")/verify-locked"

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs `make verify` holding a lock shared by every worktree of this repo, so parallel
+# agents run the suite one at a time instead of all at once (2026-11-29: six concurrent
+# suites pushed the load to ~28 on 12 cores and each commit took 10+ minutes).
+common_dir=$(cd "$(git rev-parse --git-common-dir)" && pwd)
+lock="$common_dir/verify.lock"
+if ! flock -n "$lock" true 2>/dev/null; then
+    echo "verify: another worktree is running make verify; waiting for the lock ($lock)" >&2
+fi
+exec flock "$lock" make verify
