@@ -77,7 +77,7 @@ def ratio_sweep(base: pd.DataFrame) -> pd.DataFrame:
 @pytest.fixture(scope="module")
 def main_model() -> MainModel:
     folds = grouped_folds(TRAIN, label="tpk", n_folds=3, seed=0)
-    search = MainModelSearch(grid={"learning_rate": LEARNING_RATES}, seed=0)
+    search = MainModelSearch(grid={"learning_rate": LEARNING_RATES, "max_iter": [40]}, seed=0)
     return fit_main_model(feature_matrix(TRAIN), TRAIN["tpk"], folds, search)
 
 

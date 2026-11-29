@@ -1,0 +1,185 @@
+"""Train every candidate model for every label, score them, and assemble the predictor.
+
+One grouped split serves both labels, so all models are compared on the same unseen
+encounters. The predictor keeps the main models fitted on the training side only: the
+reported test metrics are then exactly the metrics of the shipped models.
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
+
+import pandas as pd
+
+from ordem_tpk.dataset.schema import LABEL_COLUMNS
+from ordem_tpk.model.estimators import (
+    HyperparameterGrid,
+    MainModel,
+    MainModelSearch,
+    ProbabilisticClassifier,
+    build_logistic,
+    build_random_forest,
+    build_rulebook_baseline,
+    feature_matrix,
+    fit_main_model,
+    positive_probability,
+    require_columns,
+)
+from ordem_tpk.model.evaluation import (
+    ClassificationMetrics,
+    evaluate_probabilities,
+    reference_mean_absolute_error,
+)
+from ordem_tpk.model.explanation import BoostingExplainer, global_importance
+from ordem_tpk.model.predictor import TpkPredictor
+from ordem_tpk.model.splitting import GROUP_COLUMN, grouped_folds, split_by_encounter
+
+MAIN_MODEL_NAME = "boosting_calibrated"
+REFERENCE_PROBABILITY_COLUMNS: Mapping[str, str] = {
+    "tpk": "p_tpk_mc",
+    "any_agent_death": "p_any_death_mc",
+}
+# Four configurations: enough to avoid a bad learning rate or tree size, cheap enough
+# to retrain on a machine during the presentation if needed.
+DEFAULT_BOOSTING_GRID: HyperparameterGrid = {
+    "learning_rate": [0.05, 0.1],
+    "max_leaf_nodes": [15, 31],
+}
+
+
+@dataclass(frozen=True)
+class TrainingConfig:
+    """Every knob of a training run; the defaults are the reported run."""
+
+    seed: int = 0
+    test_fraction: float = 0.2
+    n_folds: int = 5
+    boosting_grid: HyperparameterGrid = field(default_factory=lambda: DEFAULT_BOOSTING_GRID)
+    forest_trees: int = 300
+    n_jobs: int | None = -1
+
+
+@dataclass(frozen=True)
+class LabelReport:
+    """Results for one label: test metrics and Monte Carlo error per model, SHAP ranking."""
+
+    test_metrics: dict[str, ClassificationMetrics]
+    reference_error: dict[str, float]
+    best_params: dict[str, float | int]
+    global_importance: dict[str, float]
+
+
+@dataclass(frozen=True)
+class TrainingReport:
+    """Sizes of the split and one :class:`LabelReport` per label."""
+
+    train_encounters: int
+    test_encounters: int
+    labels: dict[str, LabelReport]
+
+
+@dataclass(frozen=True)
+class TrainedSurrogate:
+    """What a training run produces: the shippable predictor and its report."""
+
+    predictor: TpkPredictor
+    report: TrainingReport
+
+
+@dataclass(frozen=True)
+class LabelModels:
+    """Fitted candidates for one label, the main model among them."""
+
+    main: MainModel
+    candidates: dict[str, ProbabilisticClassifier]
+
+
+def fit_label_models(train: pd.DataFrame, label: str, config: TrainingConfig) -> LabelModels:
+    """Fit the rulebook baseline, both references and the main model on ``train``.
+
+    >>> fit_label_models(train, "tpk", TrainingConfig())  # doctest: +SKIP
+    """
+    features, labels = feature_matrix(train), train[label]
+    folds = grouped_folds(train, label=label, n_folds=config.n_folds, seed=config.seed)
+    search = MainModelSearch(grid=config.boosting_grid, seed=config.seed, n_jobs=config.n_jobs)
+    main = fit_main_model(features, labels, folds, search)
+    candidates: dict[str, ProbabilisticClassifier] = {
+        "rulebook": build_rulebook_baseline(),
+        "logistic": build_logistic(),
+        "random_forest": build_random_forest(
+            n_trees=config.forest_trees, seed=config.seed, n_jobs=config.n_jobs
+        ),
+    }
+    for model in candidates.values():
+        model.fit(features, labels)
+    return LabelModels(main=main, candidates={**candidates, MAIN_MODEL_NAME: main.calibrated})
+
+
+def score_on_test(models: LabelModels, test: pd.DataFrame, label: str) -> LabelReport:
+    """Test metrics of every candidate and the main model's SHAP ranking on ``test``.
+
+    >>> score_on_test(models, test, "tpk").test_metrics["rulebook"].roc_auc  # doctest: +SKIP
+    0.71
+    """
+    features = feature_matrix(test)
+    metrics = {
+        name: evaluate_probabilities(test[label], positive_probability(model, features))
+        for name, model in models.candidates.items()
+    }
+    return LabelReport(
+        test_metrics=metrics,
+        reference_error={},
+        best_params=dict(models.main.best_params),
+        global_importance=global_importance(BoostingExplainer(models.main.booster), features),
+    )
+
+
+def reference_errors(models: LabelModels, reference: pd.DataFrame, label: str) -> dict[str, float]:
+    """Mean absolute gap to the Monte Carlo probability, per candidate.
+
+    >>> reference_errors(models, reference, "tpk")["rulebook"]  # doctest: +SKIP
+    0.12
+    """
+    expected = reference[REFERENCE_PROBABILITY_COLUMNS[label]]
+    features = feature_matrix(reference)
+    return {
+        name: reference_mean_absolute_error(positive_probability(model, features), expected)
+        for name, model in models.candidates.items()
+    }
+
+
+def report_label(
+    models: LabelModels, test: pd.DataFrame, reference: pd.DataFrame | None, label: str
+) -> LabelReport:
+    """Score one label on the test side and, when given, on the Monte Carlo reference."""
+    report = score_on_test(models, test, label)
+    if reference is None:
+        return report
+    return replace(report, reference_error=reference_errors(models, reference, label))
+
+
+def train_surrogate(
+    frame: pd.DataFrame, config: TrainingConfig, reference: pd.DataFrame | None = None
+) -> TrainedSurrogate:
+    """Split by encounter, train and score every model per label, build the predictor.
+
+    ``reference`` holds one row per encounter with the feature columns plus
+    ``p_tpk_mc`` and ``p_any_death_mc``.
+
+    >>> trained = train_surrogate(combats, TrainingConfig(), reference)  # doctest: +SKIP
+    >>> trained.predictor.save(Path("models/tpk_predictor.joblib"))  # doctest: +SKIP
+    """
+    require_columns(frame, [GROUP_COLUMN, *LABEL_COLUMNS])
+    if reference is not None:
+        require_columns(reference, list(REFERENCE_PROBABILITY_COLUMNS.values()))
+    split = split_by_encounter(
+        frame, label="tpk", test_fraction=config.test_fraction, seed=config.seed
+    )
+    train, test = frame.iloc[split.train], frame.iloc[split.test]
+    models = {label: fit_label_models(train, label, config) for label in LABEL_COLUMNS}
+    report = TrainingReport(
+        train_encounters=train[GROUP_COLUMN].nunique(),
+        test_encounters=test[GROUP_COLUMN].nunique(),
+        labels={label: report_label(models[label], test, reference, label) for label in models},
+    )
+    predictor = TpkPredictor(models["tpk"].main, models["any_agent_death"].main)
+    return TrainedSurrogate(predictor=predictor, report=report)
