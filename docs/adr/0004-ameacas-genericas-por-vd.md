@@ -19,8 +19,13 @@ catálogo real. A derivação (`ordem_tpk.catalog.generic`) é:
   por ação, dano esperado por ação e RD física média (balístico, corte, impacto, perfuração);
 - de cada ameaça real entra só o ataque de maior dano esperado (ADR 0002), contra uma Defesa
   de referência 17 (10 + Agilidade 2 + proteção leve, livro p. 36 e p. 62);
-- uma ameaça `generic_vd_N` para cada VD 10, 20, 40, 60, 80, 100, 120, 140 e 160, com os
-  traços lidos nas retas e arredondados;
+- uma ameaça `generic_vd_N` para cada VD 10, 20, 40, 60, 80, 100, 120 e 140, com os
+  traços lidos nas retas e arredondados. Para no VD 140 porque é o maior VD entre as
+  ameaças sorteáveis: as duas ameaças de VD 160 do livro estão fora do sorteio (ADR 0003), e
+  uma genérica de VD 160 seria só extrapolação das retas, sem nenhuma ficha real por perto;
+- nos dados de teste (Iniciativa, Fortitude e ataque), uma quantidade impressa abaixo de 1
+  (como –2O) fica fora da reta: ela rola vários dados e fica com o pior, então não está na
+  mesma escala das quantidades positivas;
 - um único ataque corpo a corpo de impacto, cujos dados, faces e bônus são escolhidos numa
   busca em grade para que o dano esperado contra a Defesa 17 fique a até meio ponto do valor
   da reta; nos empates, ganha a combinação com dados e bônus de peso parecido.

@@ -282,38 +282,3 @@ creatures:
     critical:
       threat_range: 20
       multiplier: 2
-- id: generic_vd_160
-  display_name: Ameaça genérica VD 160
-  challenge_value: 160
-  category: generic
-  initiative:
-    dice: 4
-    bonus: 15
-  defense: 32
-  saves:
-    fortitude:
-      dice: 3
-      bonus: 13
-  hit_points: 226
-  resistances:
-    ballistic: 8
-    slashing: 8
-    impact: 8
-    piercing: 8
-  vulnerabilities: []
-  immunities: []
-  attacks:
-  - name: strike
-    kind: melee
-    count: 2
-    test:
-      dice: 3
-      bonus: 19
-    damage:
-    - dice: 3
-      sides: 10
-      bonus: 19
-      type: impact
-    critical:
-      threat_range: 20
-      multiplier: 2
