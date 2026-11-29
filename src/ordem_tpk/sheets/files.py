@@ -11,7 +11,7 @@ from ordem_tpk.sheets.presets import (
     parse_party_presets,
     parse_scenario_presets,
 )
-from ordem_tpk.sheets.training_region import parse_training_region
+from ordem_tpk.sheets.training_region import parse_training_maxima, parse_training_region
 
 PARTY_PRESETS = Path("configs/presets/parties.yaml")
 SCENARIO_PRESETS = Path("configs/presets/scenarios.yaml")
@@ -40,6 +40,14 @@ def load_training_region(repo_root: Path) -> dict[str, tuple[float, float]]:
     ``load_training_region(Path("."))["threat_count"]``
     """
     return parse_training_region(_read_yaml(repo_root / TRAINING_REGION))
+
+
+def load_training_maxima(repo_root: Path) -> dict[str, float]:
+    """The untrimmed training maxima under ``repo_root``.
+
+    ``load_training_maxima(Path("."))["threat_count"] == 10.0``
+    """
+    return parse_training_maxima(_read_yaml(repo_root / TRAINING_REGION))
 
 
 def write_training_region(path: Path, document: dict[str, Any], header: str) -> None:

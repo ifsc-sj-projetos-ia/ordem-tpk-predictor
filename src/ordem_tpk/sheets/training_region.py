@@ -67,14 +67,28 @@ def training_region(
     }
 
 
+def training_maxima(columns: Mapping[str, Sequence[float]]) -> dict[str, float]:
+    """``feature -> largest value`` of each training column, untrimmed.
+
+    The percentile bounds trim the tails; a hard limit such as "the most threats any training
+    encounter had" needs the real maximum.
+    >>> training_maxima({"threat_count": [1.0, 10.0, 3.0]})
+    {'threat_count': 10.0}
+    """
+    return {name: max(values) for name, values in columns.items()}
+
+
 def region_document(
-    region: TrainingRegion, quantiles: tuple[float, float], source: str
+    region: TrainingRegion,
+    quantiles: tuple[float, float],
+    source: str,
+    maxima: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """The YAML-ready mapping written to configs/training_region.yaml.
 
     ``parse_training_region(region_document(region, (0.005, 0.995), "x.parquet")) == region``
     """
-    return {
+    document: dict[str, Any] = {
         "source": source,
         "quantiles": list(quantiles),
         "bounds": {
@@ -82,6 +96,24 @@ def region_document(
             for name, (low, high) in region.items()
         },
     }
+    if maxima is not None:
+        document["maxima"] = {name: round(value, 4) for name, value in maxima.items()}
+    return document
+
+
+def parse_training_maxima(document: object) -> dict[str, float]:
+    """The untrimmed ``maxima`` of a training-region document; ValueError when malformed.
+
+    ``parse_training_maxima(yaml.safe_load(text))["threat_count"] == 10.0``
+    """
+    maxima = document.get("maxima") if isinstance(document, dict) else None
+    if not isinstance(maxima, dict) or not all(
+        isinstance(value, int | float) for value in maxima.values()
+    ):
+        raise ValueError(
+            f"training region must have a 'maxima' mapping of feature: number, got {document!r}"
+        )
+    return {str(name): float(value) for name, value in maxima.items()}
 
 
 def parse_training_region(document: object) -> dict[str, tuple[float, float]]:

@@ -5,9 +5,11 @@ from ordem_tpk.sheets.training_region import (
     OutOfRange,
     out_of_training_lines,
     outside_training,
+    parse_training_maxima,
     parse_training_region,
     quantile,
     region_document,
+    training_maxima,
     training_region,
 )
 
@@ -38,6 +40,19 @@ def test_document_round_trips() -> None:
     assert document["source"] == "encounters.parquet"
     assert document["quantiles"] == [0.005, 0.995]
     assert parse_training_region(document) == REGION
+    assert "maxima" not in document
+
+
+def test_maxima_round_trip_untrimmed() -> None:
+    maxima = training_maxima({"threat_count": [1.0, 10.0, 3.0]})
+    document = region_document(REGION, (0.005, 0.995), "encounters.parquet", maxima)
+    assert parse_training_maxima(document) == {"threat_count": 10.0}
+
+
+@pytest.mark.parametrize("document", [None, {"bounds": {}}, {"maxima": {"threat_count": "10"}}])
+def test_malformed_maxima_are_rejected(document: object) -> None:
+    with pytest.raises(ValueError, match="'maxima' mapping"):
+        parse_training_maxima(document)
 
 
 @pytest.mark.parametrize(
