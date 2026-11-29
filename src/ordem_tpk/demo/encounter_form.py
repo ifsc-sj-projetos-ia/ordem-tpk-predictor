@@ -1,0 +1,129 @@
+"""The demo's encounter: chosen threats and counts, its features and its rulebook balance."""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+
+from ordem_tpk.catalog.model import Catalog
+from ordem_tpk.dataset.generate import build_encounter
+from ordem_tpk.dataset.sampling import EncounterSpec
+from ordem_tpk.model.features import encounter_features
+from ordem_tpk.rules.agents import AgentBuild
+
+
+@dataclass(frozen=True)
+class ThreatOption:
+    """One threat the GM can pick: its id, display name and VD."""
+
+    threat_id: str
+    display_name: str
+    challenge_value: int
+
+    @property
+    def option_label(self) -> str:
+        """Name plus VD, without repeating a VD the name already states.
+
+        >>> ThreatOption("zombie", "Zumbi", 20).option_label
+        'Zumbi (VD 20)'
+        >>> ThreatOption("generic_vd_20", "Ameaça genérica VD 20", 20).option_label
+        'Ameaça genérica VD 20'
+        """
+        if f"VD {self.challenge_value}" in self.display_name:
+            return self.display_name
+        return f"{self.display_name} (VD {self.challenge_value})"
+
+
+@dataclass(frozen=True)
+class BalanceVerdict:
+    """The rulebook p. 177 reading of an encounter: summed VD over summed NEX, and its band."""
+
+    ratio: float
+    category: str
+
+
+@dataclass(frozen=True)
+class EncounterAssessment:
+    """Everything the demo shows before any simulation: model features and rulebook verdict."""
+
+    features: dict[str, float]
+    balance: BalanceVerdict
+
+
+def threat_display_names(threats_doc: object) -> dict[str, str]:
+    """``id -> display_name`` from a parsed creatures document; ids without a name map to id.
+
+    ``threat_display_names(yaml.safe_load(text))["generic_vd_20"] == "Ameaça genérica VD 20"``
+    """
+    creatures = threats_doc.get("creatures", []) if isinstance(threats_doc, dict) else []
+    entries = [entry for entry in creatures if isinstance(entry, dict) and "id" in entry]
+    return {str(entry["id"]): str(entry.get("display_name", entry["id"])) for entry in entries}
+
+
+def threat_options(catalog: Catalog, display_names: Mapping[str, str]) -> list[ThreatOption]:
+    """Sampleable threats as picker options, weakest VD first, then by name.
+
+    ``threat_options(catalog, names)[0].option_label``
+    """
+    options = [
+        ThreatOption(threat_id, display_names.get(threat_id, threat_id), spec.challenge_value)
+        for threat_id, spec in catalog.sampleable_threats.items()
+    ]
+    return sorted(options, key=lambda option: (option.challenge_value, option.display_name))
+
+
+def threat_lineup(catalog: Catalog, counts: Mapping[str, int]) -> tuple[str, ...]:
+    """Each chosen threat id repeated by its count, in the order given; zero counts drop out.
+
+    >>> threat_lineup(tiny_catalog(), {"zombie": 2, "caiman": 0})  # doctest: +SKIP
+    ('zombie', 'zombie')
+    """
+    sampleable = catalog.sampleable_threats
+    unknown = sorted(threat_id for threat_id in counts if threat_id not in sampleable)
+    if unknown:
+        raise ValueError(
+            f"threats {unknown} are not sampleable; expected ids in {sorted(sampleable)}"
+        )
+    negative = {threat_id: count for threat_id, count in counts.items() if count < 0}
+    if negative:
+        raise ValueError(f"threat counts {negative} are negative; expected ints >= 0")
+    return tuple(threat_id for threat_id, count in counts.items() for _ in range(count))
+
+
+def encounter_problems(party: Sequence[AgentBuild], threat_ids: Sequence[str]) -> list[str]:
+    """Why the encounter cannot be assessed yet, in Portuguese; empty when it can.
+
+    ``encounter_problems([], ("zombie",)) == ["Adicione pelo menos um agente."]``
+    """
+    problems = []
+    if not party:
+        problems.append("Adicione pelo menos um agente.")
+    if not threat_ids:
+        problems.append("Adicione pelo menos uma ameaça.")
+    return problems
+
+
+def classify_balance(balance: Mapping[str, float], ratio: float) -> str:
+    """The rulebook p. 177 band of a VD/NEX ratio.
+
+    Within [easy, hard] the nearest anchor wins; outside it the book warns the fight is
+    probably too easy or too hard, which the demo shows as very_easy / very_hard.
+
+    >>> classify_balance({"easy": 0.5, "balanced": 1.0, "hard": 1.5}, 0.8)
+    'balanced'
+    """
+    if ratio < balance["easy"]:
+        return "very_easy"
+    if ratio > balance["hard"]:
+        return "very_hard"
+    return min(("easy", "balanced", "hard"), key=lambda band: abs(balance[band] - ratio))
+
+
+def assess_encounter(catalog: Catalog, spec: EncounterSpec) -> EncounterAssessment:
+    """Model features of fresh beings plus the rulebook verdict of one encounter.
+
+    ``assess_encounter(catalog, EncounterSpec(party, ("zombie",))).balance.category``
+    """
+    features = encounter_features(*build_encounter(catalog, spec))
+    ratio = features["challenge_to_nex_ratio"]
+    return EncounterAssessment(
+        features, BalanceVerdict(ratio, classify_balance(catalog.encounter_balance, ratio))
+    )

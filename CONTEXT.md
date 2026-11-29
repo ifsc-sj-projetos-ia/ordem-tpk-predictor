@@ -16,6 +16,8 @@ commit em que é usado pela primeira vez.
 | VD (valor de desafio) | `challenge_value` | Força de uma ameaça, comparada com o NEX |
 | NEX | `nex` | Nível de exposição paranormal do agente (5% a 99%) |
 | Ficha | `stat block` (`ThreatSpec`) | Estatísticas impressas de uma ameaça |
+| Fácil, equilibrado, difícil | `easy`, `balanced`, `hard` | Faixas do combate pela razão soma de VD / soma de NEX (livro p. 177) |
+| Muito fácil, muito difícil | `very_easy`, `very_hard` | Razão abaixo de fácil ou acima de difícil; o livro manda evitar |
 | Ameaça genérica | `generic_threat` | Ameaça sintética de um VD, derivada das fichas reais (ADR 0004) |
 
 ## Personagem
