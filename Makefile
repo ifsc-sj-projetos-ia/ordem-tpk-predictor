@@ -1,4 +1,4 @@
-.PHONY: verify format hooks rulebook-text data reference demo train
+.PHONY: verify format hooks rulebook-text data reference demo train demo-check
 
 # Dataset sizes; override on the command line, e.g. `make data N=10000`.
 N ?= 50000
@@ -45,3 +45,8 @@ train:
 	uv run python scripts/train_model.py --data $(TRAIN_DATA) \
 		$(if $(wildcard $(REFERENCE_DATA)),--reference $(REFERENCE_DATA)) \
 		--out models --reports reports
+
+# Pre-flight before a demo (RF04.a): imports, catalog, model + one prediction, a small
+# Monte Carlo and the presentation script, in under 60 s; prints OK/FALHA per item.
+demo-check:
+	uv run python scripts/demo_check.py
