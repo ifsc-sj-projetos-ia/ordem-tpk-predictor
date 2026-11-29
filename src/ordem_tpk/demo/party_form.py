@@ -15,6 +15,10 @@ from ordem_tpk.rules.agents import AgentBuild, ClassRules, ProtectionSpec, Weapo
 # Attack grades in rulebook order (p. 11); each step after "trained" needs one grade raise.
 ATTACK_GRADES = ("untrained", "trained", "veteran", "expert")
 
+# Classes trained in an attack skill by definition: a combatant is trained in Melee or
+# Ranged (rulebook p. 25), so "untrained" is not a legal choice for them.
+ALWAYS_TRAINED_IN_ATTACK = frozenset({"combatant"})
+
 # A typical fighter at creation (9 points, rulebook p. 13-14); NEX increases then go to the
 # attributes that matter in combat, in this order.
 SUGGESTED_CREATION = {"agility": 2, "strength": 3, "intellect": 1, "presence": 1, "vigor": 2}
@@ -143,6 +147,28 @@ def grade_problems(rules: CharacterRules, attack_grade: str, nex: int) -> list[s
     return [f"O grau de ataque escolhido só fica disponível a partir do NEX {raise_nex}%."]
 
 
+def attack_grade_options(class_name: str) -> tuple[str, ...]:
+    """The attack grades the form offers ``class_name``: no "untrained" for combatants.
+
+    >>> attack_grade_options("combatant")
+    ('trained', 'veteran', 'expert')
+    """
+    if class_name in ALWAYS_TRAINED_IN_ATTACK:
+        return ATTACK_GRADES[1:]
+    return ATTACK_GRADES
+
+
+def training_problems(choice: AgentChoice) -> list[str]:
+    """Why the class cannot be untrained in its attack skill, in Portuguese; empty when fine.
+
+    ``training_problems(untrained_combatant) == ["Combatente é sempre treinado ..."]``
+    """
+    if choice.attack_grade in attack_grade_options(choice.class_name):
+        return []
+    class_label = label(CLASS_LABELS, choice.class_name)
+    return [f"{class_label} é sempre treinado em Luta ou Pontaria (livro p. 25)."]
+
+
 def attack_grade_bonus(rules: CharacterRules, attack_grade: str) -> int:
     """The skill bonus of a grade: 0 untrained, then the configured trained/veteran/expert.
 
@@ -219,6 +245,7 @@ def choice_problems(catalog: Catalog, rules: CharacterRules, choice: AgentChoice
         nex_problems
         + attribute_problems(rules, choice.attributes, choice.nex)
         + grade_problems(rules, choice.attack_grade, choice.nex)
+        + training_problems(choice)
         + gear_problems(catalog, choice)
     )
 

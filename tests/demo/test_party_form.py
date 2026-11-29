@@ -6,6 +6,7 @@ from ordem_tpk.demo.labels import CLASS_LABELS, label
 from ordem_tpk.demo.party_form import (
     AgentChoice,
     attack_grade_bonus,
+    attack_grade_options,
     attribute_problems,
     build_from_choice,
     choice_problems,
@@ -143,7 +144,13 @@ def test_build_melee_agent() -> None:
 
 
 def test_build_ranged_agent_without_protection() -> None:
-    choice = replace(CHOICE, weapon_name="pistol", protection_name=None, attack_grade="untrained")
+    choice = replace(
+        CHOICE,
+        class_name="specialist",
+        weapon_name="pistol",
+        protection_name=None,
+        attack_grade="untrained",
+    )
     build = build_from_choice(CATALOG, CHARACTER_RULES, choice, "agent2")
     assert build.grades == {"ranged": 0}
     assert build.protection is None
@@ -170,3 +177,15 @@ def test_suggested_attributes_overflow_to_other_attributes() -> None:
         "intellect": 2,
         "presence": 2,
     }
+
+
+def test_combatant_cannot_be_untrained_in_attack() -> None:
+    # Regression: the form used to accept an untrained combatant (rulebook p. 25).
+    untrained = replace(CHOICE, attack_grade="untrained")
+    problems = choice_problems(CATALOG, CHARACTER_RULES, untrained)
+    assert problems == ["Combatente é sempre treinado em Luta ou Pontaria (livro p. 25)."]
+
+
+def test_grade_options_drop_untrained_for_combatant() -> None:
+    assert attack_grade_options("combatant") == ("trained", "veteran", "expert")
+    assert attack_grade_options("occultist")[0] == "untrained"

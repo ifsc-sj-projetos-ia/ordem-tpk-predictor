@@ -29,8 +29,8 @@ from ordem_tpk.demo.labels import (
     label,
 )
 from ordem_tpk.demo.party_form import (
-    ATTACK_GRADES,
     AgentChoice,
+    attack_grade_options,
     expected_attribute_total,
     protection_options,
     suggested_attributes,
@@ -100,12 +100,13 @@ def agent_form(context: DemoContext, index: int) -> AgentChoice:
             format_func=lambda name: "Nenhuma" if name is None else label(PROTECTION_LABELS, name),
             key=f"protection_{index}_{class_name}",
         )
+        grades = attack_grade_options(class_name)
         grade = st.selectbox(
             "Grau na perícia de ataque",
-            ATTACK_GRADES,
-            index=1,
+            grades,
+            index=grades.index("trained"),
             format_func=lambda name: label(GRADE_LABELS, name),
-            key=f"grade_{index}",
+            key=f"grade_{index}_{class_name}",
         )
     return AgentChoice(class_name, nex, attributes, weapon, protection, grade)
 
