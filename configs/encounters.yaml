@@ -1,0 +1,15 @@
+# Encounter sampling settings. Threat stats live in the local catalog (livro/creatures.yaml,
+# never versioned; see docs/adr/0001). This file only references threats by id.
+# The catalog covers threats up to VD 160.
+
+# Threats a pure-attack simulation cannot represent fairly (docs/adr/0003).
+excluded_threats:
+  heard_one: immune to all damage until its riddle is solved
+  aracnasite: immune to all damage except fire
+  sukkalgir: immune to ballistic, slashing and piercing; only impact hurts it
+  guilt_parasite: fought inside a dream scene, not a direct fight
+  cult_initiate: challenge value comes from GM-chosen rituals
+  cult_invested: challenge value comes from GM-chosen rituals
+  cult_leader: challenge value comes from GM-chosen rituals
+  bee_swarm: no attacks; automatic damage needs its own rule
+  rat_swarm: no attacks; automatic damage needs its own rule
