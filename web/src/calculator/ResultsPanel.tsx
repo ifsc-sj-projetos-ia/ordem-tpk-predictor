@@ -20,6 +20,7 @@ import { ChalkRing } from "../shared/Mark";
 import { verdictFor } from "../shared/risk";
 import { Hint, IconText, verdictTextClass } from "../shared/ui";
 import { GmSummary } from "./GmSummary";
+import { TreeRing, useTrajectoryReplay } from "./ModelThinking";
 import { SurprisePick } from "./SurprisePick";
 import { SIMULATION_COUNT, type PredictionState, type SimulationState } from "./usePrediction";
 
@@ -171,11 +172,21 @@ export function ModelFigure({ prediction }: { prediction: PredictionState }) {
   const model = shown?.valid ? shown.model : undefined;
   const tpk = model?.p_tpk?.value;
   const death = model?.p_any_death?.value;
+  const trajectory = model?.trajectory;
+  // The real path tree by tree, then the answer itself, so the last number is always p_tpk.
+  const replayed = useTrajectoryReplay(trajectory);
+  const trees = trajectory?.at(-1)?.trees ?? 1;
+  const lit = replayed ? replayed.trees / trees : tpk === undefined ? 0 : 1;
   return (
     <Figure
       icon={Brain}
       label="Modelo"
-      row={<Percent value={tpk} busy={prediction.busy} />}
+      row={
+        <>
+          <TreeRing lit={lit} thinking={prediction.busy && !replayed} />
+          <Percent value={replayed?.p_tpk ?? tpk} busy={prediction.busy && !replayed} />
+        </>
+      }
       note={
         death === undefined ? (
           emptyModel(prediction)

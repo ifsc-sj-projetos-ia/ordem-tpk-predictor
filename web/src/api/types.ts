@@ -172,6 +172,12 @@ export interface Contribution {
   value?: number;
 }
 
+/** The booster's P(TPK) after its first `trees` trees. */
+export interface TrajectoryPoint {
+  trees: number;
+  p_tpk: number;
+}
+
 export interface ModelEstimate {
   available: boolean;
   p_tpk?: Probability;
@@ -186,6 +192,8 @@ export interface ModelEstimate {
   raw_p_tpk?: number;
   /** Distance from the training encounters over the detector's threshold; above 1 is outside. */
   ood_score?: number;
+  /** P(TPK) as the trees are added, first to last; the last point equals `p_tpk`. */
+  trajectory?: TrajectoryPoint[];
 }
 
 export interface Notice {

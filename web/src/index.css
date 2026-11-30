@@ -100,6 +100,15 @@
       transform: rotate(360deg);
     }
   }
+  /* the model at work: its trees light in a sweep while an answer is on its way */
+  --animate-tree-think: tree-think 960ms ease-in-out infinite;
+
+  @keyframes tree-think {
+    15% {
+      opacity: 1;
+      color: var(--danger-text);
+    }
+  }
   @keyframes drawer-in {
     from {
       transform: translateX(24px);

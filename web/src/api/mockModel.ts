@@ -158,6 +158,21 @@ export const MOCK_MODEL_REPORT: ModelReport = {
 // The mock's base rate in log-odds: an average training encounter ends in TPK about 12% of the time.
 const MOCK_BASE_LOG_ODDS = -2;
 
+/**
+ * A made-up path from the base rate to `tpk` over 300 trees, ending exactly on `tpk`, shaped
+ * like the real booster's: fast at first, then settling with a little overshoot.
+ */
+export function mockTrajectory(tpk: number) {
+  const target = Math.log(tpk / (1 - tpk));
+  return Array.from({ length: 32 }, (_, i) => {
+    const trees = Math.round(1 + (299 * i) / 31);
+    const done = 1 - Math.exp(-trees / 60) * Math.cos(trees / 50);
+    const p_tpk =
+      i === 31 ? tpk : logistic(MOCK_BASE_LOG_ODDS + (target - MOCK_BASE_LOG_ODDS) * done);
+    return { trees, p_tpk };
+  });
+}
+
 /** The explanation fields of /predict: contributions, the base rate and the uncalibrated chance. */
 export function mockExplanation(encounter: Encounter, catalog: Catalog) {
   const contributions = mockContributions(encounter, catalog);

@@ -9,7 +9,13 @@ import {
   seededRandom,
   wilson,
 } from "./mockRisk";
-import { MOCK_MODEL_REPORT, mockExplanation, mockHistograms, mockSweep } from "./mockModel";
+import {
+  MOCK_MODEL_REPORT,
+  mockExplanation,
+  mockHistograms,
+  mockSweep,
+  mockTrajectory,
+} from "./mockModel";
 import { encounterProblems, suggestedSheet } from "./mockRules";
 import { CLASS_ORDER } from "../shared/labels";
 import { verdictFor } from "../shared/risk";
@@ -88,6 +94,7 @@ export class MockTpkApi implements TpkApi {
         factors: mockFactors(encounter, catalog),
         ...mockExplanation(encounter, catalog),
         ood_score: book.ratio / TRAINING_RATIO,
+        trajectory: mockTrajectory(tpk),
       },
       in_training_range: book.ratio <= TRAINING_RATIO,
       notices: notices(book.band, tpk, encounter, catalog),
