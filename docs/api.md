@@ -137,24 +137,29 @@ de fora.
 ### `GET /api/model`
 
 O que o modelo aprendeu e como ele se sai, para a tela de estatísticas. Vem de
-`reports/metrics.json` e `reports/experiments/summary.json` do catálogo ativo; um bloco cujo
-arquivo não existe é omitido.
+`reports/metrics.json` e `reports/experiments/summary.json` do catálogo ativo (no genérico,
+`reports/generic/...`), lidos uma vez ao subir o servidor; um bloco cujo arquivo não existe, ou
+cujo relatório (de um treino antigo) não traz a parte que ele lê, é omitido. Sem nenhum
+relatório a resposta é `{}`.
 
 ```jsonc
 {
   "trained_on": {"train_encounters": 39700, "test_encounters": 9927},
-  "metrics": [   // rótulo TPK, conjunto de teste
+  "metrics": [   // rótulo TPK, conjunto de teste; um item por modelo do relatório, na ordem dele
     {"model": "rulebook", "label": "Regra do livro", "roc_auc": 0.78, "brier": 0.20, "mae_vs_mc": 0.34},
     {"model": "boosting_calibrated", "label": "Modelo", "roc_auc": 0.97, "brier": 0.07, "mae_vs_mc": 0.05}
-  ],
-  "calibration": {   // pontos (previsto, observado) por faixa
+  ],               // (rulebook, logistic, random_forest, boosting_calibrated); mae_vs_mc ausente se não medido
+  "calibration": {   // pontos (previsto, observado) por faixa, uma chave por modelo de "metrics"
     "rulebook": [{"predicted": 0.1, "observed": 0.02, "count": 812}],
     "boosting_calibrated": [{"predicted": 0.1, "observed": 0.11, "count": 840}]
   },
-  "importance": [{"feature": "rounds_for_threats_to_drop_party", "label": "Rodadas até a party cair", "value": 1.93}],
+  "importance": [{"feature": "rounds_for_threats_to_drop_party", "label": "Rodadas para as ameaças derrubarem o grupo", "value": 1.93}],
   "learning_curve": [{"rows": 1000, "model": 0.93, "logistic": 0.94}]   // ROC-AUC por tamanho do treino
 }
 ```
+
+`importance` é o |SHAP| médio do rótulo TPK, maior primeiro. `learning_curve` vem em ordem
+crescente de `rows`, com a média entre sementes quando há mais de uma.
 
 ### `POST /api/encounter/sweep`
 
@@ -166,15 +171,32 @@ consegue). Corpo: o encontro mais `vary`:
 // ou {"kind": "nex"}: a party inteira em cada NEX do treino
 ```
 
-Resposta: `{"points": [{"x": 1, "p_tpk": 0.04, "p_any_death": 0.2, "in_training_range": true}]}`,
-um ponto por valor de `x` (contagem da ameaça ou NEX).
+Resposta: `{"points": [{"x": 1, "p_tpk": 0.04, "p_any_death": 0.2, "in_training_range": true}], "notices": []}`,
+um ponto por valor de `x` (contagem da ameaça ou NEX), `x` crescente. Todas as versões vão ao
+modelo numa única chamada, sem SHAP.
+
+- `threat_count`: a contagem de `id` vai de 1 a `max` e as outras ameaças ficam como estão; `id`
+  pode ser uma ameaça que ainda não está no encontro (entra com a contagem de `x`). `id` e `max`
+  são obrigatórios, `id` precisa existir no catálogo ativo e `max` vai de 1 a
+  `limits.max_threats` (12). O total pode passar de 12 somando as outras ameaças: aí o ponto
+  vem com `in_training_range: false`, não com erro.
+- `nex`: `x` percorre `nex_levels` de `/api/catalog` (só os NEX do treino), com cada ficha igual
+  e só o NEX trocado; a ficha não é revalidada nesse NEX. `id` e `max` são ignorados.
+- `in_training_range` de cada ponto usa a mesma regra de `/predict`.
+- Encontro inválido ou `vary` inválido: 422 com `problems` (como `/simulate`; `field` começa com
+  `vary.` para o `vary`).
+- Sem modelo, ou com o modelo falhando: os pontos vêm só com `x` e `in_training_range`, e
+  `notices` traz `model_unavailable` ou `model_failed` (mesmos ids e textos de `/predict`).
 
 ### Campos extras
 
 - `/predict` → `model.contributions`: `[{"feature": "...", "label": "...", "shap": 0.84}]`, todas
   as features com a contribuição SHAP (log-odds) daquele encontro, maior módulo primeiro.
+  Sem modelo, `model` continua só `{"available": false}`.
 - `/simulate` → `rounds_histogram`: `[{"rounds": 3, "count": 212}]` e `downed_histogram`:
-  `[{"downed": 2, "count": 140}]` (quantos agentes terminaram caídos), das mesmas simulações.
+  `[{"downed": 2, "count": 140}]` (quantos agentes terminaram caídos, morrendo ou mortos), das
+  mesmas simulações. Valor crescente; um valor que não aconteceu fica de fora (não vem com
+  `count: 0`), e a soma dos `count` é `n`.
 
 ## Erros
 

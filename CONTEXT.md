@@ -51,6 +51,7 @@ commit em que é usado pela primeira vez.
 | Margem de ameaça | `threat_range` | Menor valor do d20 que causa crítico |
 | Multiplicador | `multiplier` | Quantas vezes os dados de dano multiplicam no crítico |
 | Morrendo | `dying` | Em 0 PV; morre ao iniciar 3 turnos assim na cena |
+| Caído | `down` (`agents_down`, `downed`) | Morrendo ou morto, fora da luta; TPK é a party inteira caída ao mesmo tempo |
 | Dano massivo | `massive_damage` | Dano ≥ metade dos PV de uma vez exige Fortitude |
 | Proteção | `protection` | Armadura: soma Defesa |
 | Proteção leve | `light` | Proteção de +5 Defesa, exige proficiência em proteção leve |
