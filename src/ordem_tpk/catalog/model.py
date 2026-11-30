@@ -10,6 +10,7 @@ from ordem_tpk.rules.agents import (
     WeaponModification,
     WeaponSpec,
 )
+from ordem_tpk.rules.reactions import ReactionRules
 from ordem_tpk.rules.threats import ThreatSpec
 
 
@@ -36,6 +37,8 @@ class Catalog:
     # From configs/powers.yaml (docs/adr/0008), keyed by id; empty without that file.
     weapon_modifications: Mapping[str, WeaponModification] = field(default_factory=dict)
     protection_modifications: Mapping[str, ProtectionModification] = field(default_factory=dict)
+    # Reactions, surprise and conditions of configs/rules.yaml (docs/adr/0009); None without them.
+    reaction_rules: ReactionRules | None = None
 
     @property
     def sampleable_threats(self) -> dict[str, ThreatSpec]:

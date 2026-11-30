@@ -16,6 +16,7 @@ from ordem_tpk.catalog.fields import (
 from ordem_tpk.catalog.generic import GENERIC_ID_PREFIX
 from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.catalog.powers import PowersSection, parse_powers, with_powers
+from ordem_tpk.catalog.reactions import parse_reaction_rules
 from ordem_tpk.rules.agents import ClassRules, ProtectionSpec, WeaponSpec
 from ordem_tpk.rules.being import Attack, CheckBonus
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
@@ -408,4 +409,5 @@ def build_catalog(
         calculator_only_threats=calculator_only,
         weapon_modifications=powers.weapon_modifications,
         protection_modifications=powers.protection_modifications,
+        reaction_rules=parse_reaction_rules(require_mapping(rules_doc, "rules")),
     )
