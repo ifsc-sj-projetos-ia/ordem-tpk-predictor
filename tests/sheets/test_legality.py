@@ -35,6 +35,14 @@ def test_legal_sheet_has_no_problems_and_builds() -> None:
     assert build.overrides == StatOverrides()
 
 
+def test_reflexes_is_a_graded_combat_skill() -> None:
+    attributes = {**CREATION, "strength": 4}
+    grades = {"melee": "veteran", "reflexes": "veteran"}
+    sheet = replace(SHEET, nex=35, attributes=attributes, grades=grades)
+    assert sheet_problems(CATALOG, SETTINGS, sheet) == []
+    assert build_from_sheet(CATALOG, SETTINGS, sheet).grades["reflexes"] == 10
+
+
 def test_sheet_without_protection_builds_without_it() -> None:
     build = build_from_sheet(CATALOG, SETTINGS, replace(SHEET, protection=None))
     assert build.protection is None

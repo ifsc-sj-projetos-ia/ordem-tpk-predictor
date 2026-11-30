@@ -26,12 +26,13 @@ from ordem_tpk.demo.party_form import (
 from ordem_tpk.rules.agents import AgentBuild, StatOverrides, has_proficiency
 from ordem_tpk.sheets.sheet import AgentSheet, SheetOverrides
 
-# The four combat skills a sheet grades (rulebook p. 11, 15, 82).
-COMBAT_SKILLS = ("melee", "ranged", "fortitude", "initiative")
+# The combat skills a sheet grades (rulebook p. 11, 15, 82, 88).
+COMBAT_SKILLS = ("melee", "ranged", "fortitude", "reflexes", "initiative")
 SKILL_LABELS: Mapping[str, str] = {
     "melee": "Luta",
     "ranged": "Pontaria",
     "fortitude": "Fortitude",
+    "reflexes": "Reflexos",
     "initiative": "Iniciativa",
 }
 ROMAN_CATEGORIES = ("0", "I", "II", "III", "IV")
