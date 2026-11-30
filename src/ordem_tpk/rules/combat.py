@@ -106,7 +106,8 @@ def _play_round(
     The party's HP lost during a threat's turn is added to ``dealt`` under that threat.
     """
     for being in order:
-        before = _party_hit_points(order)
+        # Only threat turns are measured: an agent's turn never costs the party HP.
+        before = _party_hit_points(order) if being.side is Side.THREATS else 0
         tick_sustained(rng, being)
         if begin_turn(being):
             _take_attack_action(rng, being, order, choose_target)
