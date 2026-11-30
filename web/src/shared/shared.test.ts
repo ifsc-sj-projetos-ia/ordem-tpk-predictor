@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatCount, formatInterval, formatPercent, formatPoints } from "./format";
+import { FEATURE_SHORT } from "./labels";
 import { verdictFor } from "./risk";
 import { rememberTheme, storedTheme } from "./theme";
 
@@ -68,5 +69,38 @@ describe("theme storage", () => {
     const storage = new MemoryStorage();
     rememberTheme(storage, "light");
     expect(storedTheme(storage)).toBe("light");
+  });
+});
+
+describe("FEATURE_SHORT", () => {
+  // The model's inputs, as FEATURE_COLUMNS in src/ordem_tpk/dataset/schema.py lists them.
+  const FEATURE_COLUMNS = [
+    "party_size",
+    "nex_mean",
+    "nex_min",
+    "nex_sum",
+    "n_combatant",
+    "n_specialist",
+    "n_occultist",
+    "party_hit_points_total",
+    "party_hit_points_min",
+    "party_defense_mean",
+    "party_damage_per_round",
+    "threat_count",
+    "challenge_value_sum",
+    "challenge_value_max",
+    "threat_hit_points_total",
+    "threat_defense_mean",
+    "threat_damage_per_round",
+    "challenge_to_nex_ratio",
+    "rounds_for_threats_to_drop_party",
+    "rounds_for_party_to_drop_threats",
+  ];
+
+  it("names every feature once, in three words at most", () => {
+    const names = FEATURE_COLUMNS.map((feature) => FEATURE_SHORT[feature]);
+    expect(names.every(Boolean)).toBe(true);
+    expect(new Set(names).size).toBe(FEATURE_COLUMNS.length);
+    expect(names.filter((name) => name.split(" ").length > 3)).toEqual([]);
   });
 });
