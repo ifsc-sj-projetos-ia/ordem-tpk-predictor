@@ -48,6 +48,12 @@ commit em que é usado pela primeira vez.
 | Círculo | `circle` | Nível de um ritual (1º a 4º); o NEX do ocultista libera cada círculo e fixa o custo em PE |
 | Área (de ritual) | `area` (`all_in_area`) | Ritual que atinge todos os inimigos; o que atinge aliados (`hits_allies`) só é conjurado sem aliado de pé |
 | Sustentado | `sustained` | Ritual que se mantém pagando 1 PE no início de cada turno do conjurador |
+| Trilha | `trail` | Especialização da classe escolhida em NEX 10%; dá poderes em NEX 10, 40, 65 e 99% (`configs/trails.yaml`) |
+| Efeito (de poder de trilha) | `effect` (`kind`) | Mudança tipada que um poder de trilha faz na conta do combate; `modeled: false` quando não muda nada sem mapa |
+| PE temporários | `temporary_effort` | PE extras que somem no fim da cena |
+| Arma favorita | `favorite_weapon` | Arma escolhida pelo Aniquilador; conta categorias abaixo para a patente |
+| Ataque furtivo | `sneak_attack` | Dados extras contra alvo desprevenido, uma vez por rodada |
+| Ritual de Medo | `fear_ritual` | Ritual do elemento Medo; criaturas são imunes e conjurar sempre custa SAN |
 | Ritual de cura | `healing_ritual` | Ritual que devolve PV (Cicatrização, Transfusão Vital); acorda o inconsciente, mas não encerra morrendo |
 | Forma discente, verdadeira | `discente`, `verdadeiro` (`form`) | Versão avançada de um ritual: custa PE a mais e pede círculo mínimo |
 
@@ -105,7 +111,7 @@ Mecânicas que o simulador não modela; a demo as lista no aviso fixo (RF01.e).
 
 | Termo no livro | Nome no código | Significado |
 |---|---|---|
-| Poder de classe, trilha | `class_power` | Habilidades que a classe e a trilha ganham com o NEX; só as de `configs/powers.yaml` entram (ADR 0008) |
+| Poder de classe | `class_power` | Poderes escolhidos a cada 15% de NEX; só os de `configs/powers.yaml` entram (ADR 0008). As trilhas estão em `configs/trails.yaml` (ADR 0009) |
 | Posicionamento, cobertura, fuga | `positioning` | Onde cada ser está na cena; a simulação não tem mapa |
 | Habilidade especial (de criatura) | `special_ability` | Poder da ficha da criatura além dos ataques |
 

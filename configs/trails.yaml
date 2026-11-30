@@ -1,0 +1,443 @@
+# Class trails (trilhas) for Ordem Paranormal RPG, 1st edition (rulebook v1.3).
+# Every number cites its BOOK page (PDF page - 10) and was checked against the page image.
+# An agent picks one trail of its class at NEX 10 and gets its powers at NEX 10, 40, 65, 99.  # p. 24, 28, 33
+# Scope and what stays out: docs/adr/0009.
+#
+# Power shape: {nex, id, modeled, gist, effects: [...]}. modeled: false = no combat-math
+# effect in a mapless simulator (gist says why); such powers have no effects.
+#
+# Effect vocabulary (kind + fields). Shared optional fields on any effect:
+#   cost: PE per use (counts toward the per-turn PE limit, configs/powers.yaml)
+#   action: standard | move | full | free | reaction | passive (default passive)
+#   frequency: once_per_round | once_per_scene | combat_start | always (default always)
+#   from_nex: the effect starts at that NEX instead of the power's
+#   to: self (default) | ally | self_or_ally | self_and_allies | self_and_healed_ally | each_ally
+#   lasts: instant (default) | scene | until_end_of_next_turn | until_start_of_next_turn
+#   condition: when it applies, from the condition list below
+# Kinds:
+#   damage_bonus        {value | attribute}              flat bonus (or the attribute's value) on damage rolls
+#   extra_damage_dice   {dice, sides | weapon_die}       extra dice; weapon_die = the weapon's own die
+#                                                        (multiplies on a critical, rules.yaml p. 82);
+#                                                        dice_at_nex {nex: dice} raises dice with NEX;
+#                                                        multiply_sneak_attack_dice x the sneak attack dice
+#   dice_bonus          {dice, applies_to}               +dice on those tests (d20 pool, keep highest)
+#   threat_range_bonus  {value}                          widens the threat range by value
+#   multiplier_bonus    {value}                          critical multiplier +value
+#   ignore_resistance   {value}                          ignores up to value points of the target's RD
+#   max_damage_on_critical {}                            critical deals maximum damage, no roll
+#   defense_bonus       {value}                          flat Defense bonus
+#   save_bonus          {value}                          bonus on Fortitude/Reflexes/Will tests
+#   damage_resistance   {value | attribute, types}       RD; types: all | list of damage types
+#   halve_damage        {}                               halves one instance of damage taken
+#   no_damage_on_save   {}                               a passed "half" save takes no damage instead
+#   hit_points_bonus    {per_nex: 5, value: 1}           +value max HP per `per_nex` NEX (NEX 10 = +2)
+#   initiative_bonus    {value}
+#   extra_attack        {}                               one more attack (same weapon unless noted)
+#   extra_action        {grant: standard | move, to: self | each_ally}   to each_ally = on their next turn
+#   reroll              {to: ally}                       an ally rerolls a test just made
+#   taunt               {save, dc_attribute}             target saves vs 10 + PE limit + attribute
+#                                                        or must attack you (p. 78 DC formula)
+#   special_attack_multiplier {value}                    Ataque Especial numeric bonuses x value
+#   effort_from_hit_points {hit_points_per_effort}       pay ritual PE with HP
+#   effort_limit_bonus  {attribute, only}                adds the attribute to the PE limit for `only`
+#   temporary_effort    {value | circle, cap}            temporary PE, lost at scene end
+#   ritual_dc_bonus     {value}
+#   ritual_as_free_action {extra_cost}                   cast a ritual as a free action
+#   attack_skill_swap   {use}                            attack tests use this skill instead
+#   heal                {dice, sides, extra_dice_at_nex, extra_die_cost, targets}
+#   remove_condition    {excludes}
+#   revive              {}
+#   act_while_dying     {}                               not helpless and can act while dying
+#   learn_ritual        {ritual}                         ritual id from `trail_rituals` below
+#   category_reduction  {value, item}                    item category -value for rank limits
+#   proficiency         {with}
+#   on_hit_effect       {save, dc_attribute, fail: unconscious_or_dying}
+# Conditions:
+#   melee, firing, firearm, long_bullet_firearm, favorite_weapon, cursed_weapon,
+#   target_flat_footed, hurt, dying, blocking, non_paranormal_damage, paranormal_effect,
+#   standard_action_ritual, ally_damaged_enemy, ally_attacked_by_enemy, killed_with_ritual,
+#   after_heal (you healed HP or removed a condition of that ally),
+#   after_aim (the move action "mirar", needs trained Pontaria, p. 87), analyzed_target
+# Paranormal damage = the element types blood, death, knowledge, energy, fear; every other
+# type (physical, fire, cold, electricity, chemical, mental) is non-paranormal.
+
+trails:
+  combatant:  # p. 26-27
+    annihilator:  # aniquilador, p. 26
+      - nex: 10
+        id: favorite_weapon  # a favorita
+        modeled: true
+        gist: one chosen weapon counts one category lower
+        effects:
+          - {kind: category_reduction, value: 1, item: favorite_weapon}
+      - nex: 40
+        id: secret_technique  # tecnica secreta
+        modeled: true
+        gist: favorite weapon -II category; 2 PE per extra effect on an attack with it
+        effects:
+          - {kind: category_reduction, value: 2, item: favorite_weapon}  # replaces the -I
+          # Amplo: the same attack roll also hits one more enemy (adjacency ignored, no map).
+          - {kind: extra_attack, id: wide, cost: 2, condition: favorite_weapon, same_attack_roll: true}
+          - {kind: multiplier_bonus, id: destroyer, value: 1, cost: 2, condition: favorite_weapon}
+        # Several effects stack on one attack at +2 PE each.
+      - nex: 65
+        id: sublime_technique  # tecnica sublime
+        modeled: true
+        gist: adds lethal and piercing to the secret technique list
+        effects:
+          # Letal once: +2; chosen twice (4 PE): +5 total.
+          - {kind: threat_range_bonus, id: lethal, value: 2, cost: 2, condition: favorite_weapon}
+          - {kind: threat_range_bonus, id: lethal_twice, value: 5, cost: 4, condition: favorite_weapon}
+          - {kind: ignore_resistance, id: piercing, value: 5, cost: 2, condition: favorite_weapon}
+      - nex: 99
+        id: killing_machine  # maquina de matar
+        modeled: true
+        gist: favorite weapon -III category, +2 threat range, one more weapon die
+        effects:
+          - {kind: category_reduction, value: 3, item: favorite_weapon}  # replaces the -II
+          - {kind: threat_range_bonus, value: 2, condition: favorite_weapon}
+          - {kind: extra_damage_dice, dice: 1, weapon_die: true, condition: favorite_weapon}
+    field_commander:  # comandante de campo, p. 27
+      - nex: 10
+        id: inspire_confidence  # inspirar confianca
+        modeled: true
+        gist: reaction, an ally rerolls a test just made (range short; no map)
+        effects:
+          - {kind: reroll, to: ally, cost: 2, action: reaction}
+      - nex: 40
+        id: strategist  # estrategista
+        modeled: false
+        gist: allies gain extra move actions; move actions buy nothing without a map
+      - nex: 65
+        id: guard_breach  # brecha na guarda
+        modeled: true
+        gist: once per round, after an ally damages an enemy, you or an ally attacks it again
+        effects:
+          - {kind: extra_attack, cost: 2, action: reaction, frequency: once_per_round, condition: ally_damaged_enemy, by: self_or_ally}
+      - nex: 99
+        id: commanding_officer  # oficial comandante
+        modeled: true
+        gist: every ally gets one extra standard action on its next turn
+        effects:
+          - {kind: extra_action, grant: standard, to: each_ally, cost: 5, action: standard}
+    warrior:  # guerreiro, p. 27
+      - nex: 10
+        id: lethal_technique  # tecnica letal
+        modeled: true
+        gist: +2 threat range on melee attacks
+        effects:
+          - {kind: threat_range_bonus, value: 2, condition: melee}
+      - nex: 40
+        id: retaliate  # revidar
+        modeled: true
+        gist: after a block, a melee attack on the attacker (its own reaction, not the defensive one)
+        effects:
+          - {kind: extra_attack, cost: 2, action: reaction, condition: blocking, target: attacker, attack_kind: melee}
+      - nex: 65
+        id: overwhelming_force  # forca opressora
+        modeled: false
+        gist: trip or shove after a melee hit; combat maneuvers are not simulated
+      - nex: 99
+        id: maximum_power  # potencia maxima
+        modeled: true
+        gist: Ataque Especial bonuses doubled with melee weapons
+        effects:
+          - {kind: special_attack_multiplier, value: 2, condition: melee}
+    special_operations:  # operacoes especiais, p. 27
+      - nex: 10
+        id: improved_initiative  # iniciativa aprimorada
+        modeled: true
+        gist: +5 initiative (the extra round-1 move action needs a map)
+        effects:
+          - {kind: initiative_bonus, value: 5}
+      - nex: 40
+        id: extra_attack  # ataque extra
+        modeled: true
+        gist: once per round, when attacking, one more attack
+        effects:
+          - {kind: extra_attack, cost: 2, frequency: once_per_round}
+      - nex: 65
+        id: adrenaline_rush  # surto de adrenalina
+        modeled: true
+        gist: once per round, one extra standard (or move) action
+        effects:
+          - {kind: extra_action, grant: standard, to: self, cost: 5, action: free, frequency: once_per_round}
+      - nex: 99
+        id: always_alert  # sempre alerta
+        modeled: true
+        gist: one extra standard action at the start of each combat
+        effects:
+          - {kind: extra_action, grant: standard, to: self, frequency: combat_start}
+    shock_trooper:  # tropa de choque, p. 27
+      - nex: 10
+        id: thick_skin  # casca grossa
+        modeled: true
+        gist: +1 HP per 5% NEX; a block adds Vigor to its RD
+        effects:
+          - {kind: hit_points_bonus, per_nex: 5, value: 1}
+          - {kind: damage_resistance, attribute: vigor, types: all, condition: blocking}
+      - nex: 40
+        id: come_at_me  # cai dentro
+        modeled: true
+        gist: reaction, an enemy attacking an ally must Will-save or attack you instead
+        effects:
+          # Range limits ignored (no map). A target that passes is immune for the scene.
+          - {kind: taunt, save: will, dc_attribute: vigor, cost: 1, action: reaction, condition: ally_attacked_by_enemy, immune_after_pass: scene}
+      - nex: 65
+        id: hard_to_kill  # duro de matar
+        modeled: true
+        gist: reaction, halve non-paranormal damage; from NEX 85 any damage
+        effects:
+          - {kind: halve_damage, cost: 2, action: reaction, condition: non_paranormal_damage}
+          - {kind: halve_damage, cost: 2, action: reaction, from_nex: 85}
+      - nex: 99
+        id: unbreakable  # inquebravel
+        modeled: true
+        gist: while hurt +5 Defense and RD 5; while dying still acts (dies normally)
+        effects:
+          - {kind: defense_bonus, value: 5, condition: hurt}
+          - {kind: damage_resistance, value: 5, types: all, condition: hurt}
+          - {kind: act_while_dying, condition: dying}
+
+  specialist:  # p. 30-31
+    sniper:  # atirador de elite, p. 30
+      - nex: 10
+        id: elite_aim  # mira de elite
+        modeled: true
+        gist: proficiency with long-bullet firearms; adds Intellect to their damage
+        effects:
+          - {kind: proficiency, with: long_bullet_firearms}  # hunting, assault, sniper rifles
+          - {kind: damage_bonus, attribute: intellect, condition: long_bullet_firearm}
+      - nex: 40
+        id: lethal_shot  # disparo letal
+        modeled: true
+        gist: after aiming (move action), +2 threat range on the next attack until end of next turn
+        effects:
+          - {kind: threat_range_bonus, value: 2, cost: 1, action: move, condition: after_aim}
+      - nex: 65
+        id: impact_shot  # disparo impactante
+        modeled: false
+        gist: a firearm attack makes a maneuver instead of damage; maneuvers are not simulated
+      - nex: 99
+        id: shoot_to_kill  # atirar para matar
+        modeled: true
+        gist: critical hits with firearms deal maximum damage
+        effects:
+          - {kind: max_damage_on_critical, condition: firearm}
+    infiltrator:  # infiltrador, p. 30
+      - nex: 10
+        id: sneak_attack  # ataque furtivo
+        modeled: true
+        gist: once per round, +1d6 weapon-type damage vs a flat-footed target (melee or short range)
+        effects:
+          # Flanking also triggers it in the book; no map, so only flat-footed (surprise) does.
+          - {kind: extra_damage_dice, dice: 1, sides: 6, cost: 1, frequency: once_per_round, condition: target_flat_footed, dice_at_nex: {40: 2, 65: 3, 99: 4}}
+      - nex: 40
+        id: burglar  # gatuno
+        modeled: false
+        gist: +5 Athletics and Crime, move while hiding
+      - nex: 65
+        id: assassinate  # assassinar
+        modeled: true
+        gist: analyze a target; the next sneak attack doubles its extra dice and can drop it
+        effects:
+          - {kind: extra_damage_dice, multiply_sneak_attack_dice: 2, cost: 3, action: move, condition: analyzed_target, lasts: until_end_of_next_turn}
+          # Damaged target: unconscious or dying, attacker's choice; Fortitude vs DC Agility avoids.
+          - {kind: on_hit_effect, save: fortitude, dc_attribute: agility, fail: unconscious_or_dying, condition: analyzed_target}
+      - nex: 99
+        id: fleeting_shadow  # sombra fugaz
+        modeled: false
+        gist: no stealth penalty after attacking
+    field_medic:  # medico de campo, p. 31
+      # Needs trained Medicine to pick and a medicine kit to use (kit: rules.yaml first_aid).
+      - nex: 10
+        id: paramedic  # paramedico
+        modeled: true
+        gist: heal 2d10 HP on self or an adjacent ally; +1d10 at NEX 40, 65, 99 for +1 PE each
+        effects:
+          - {kind: heal, dice: 2, sides: 10, cost: 2, action: standard, targets: self_or_ally, extra_dice_at_nex: [40, 65, 99], extra_die_cost: 1}
+      - nex: 40
+        id: trauma_team  # equipe de trauma
+        modeled: true
+        gist: remove one negative condition from an adjacent ally, not dying
+        effects:
+          # In the simulator it can end going_insane (configs/sanity.yaml).
+          - {kind: remove_condition, cost: 2, action: standard, excludes: [dying]}
+      - nex: 65
+        id: rescue  # resgate
+        modeled: true
+        gist: after healing an ally, both get +5 Defense until your next turn (free move needs a map)
+        effects:
+          - {kind: defense_bonus, value: 5, to: self_and_healed_ally, condition: after_heal, lasts: until_start_of_next_turn}
+      - nex: 99
+        id: reanimation  # reanimacao
+        modeled: true
+        gist: once per scene, bring back an ally that died this scene
+        effects:
+          # Not after a death "by massive damage": the simulator reads it as an agent whose
+          # 0 HP came from a failed massive-damage Fortitude test. The book gives no HP on
+          # return; the simulator brings it back at 1 HP, conscious, not dying.
+          - {kind: revive, cost: 10, action: full, frequency: once_per_scene, excludes: massive_damage_drop, returns_at_hit_points: 1}
+    negotiator:  # negociador, p. 31
+      - nex: 10
+        id: eloquence  # eloquencia
+        modeled: false
+        gist: fascinate people by talk; creatures are immune and agents carry no Diplomacy roll
+      - nex: 40
+        id: rousing_speech  # discurso motivador
+        modeled: true
+        gist: you and allies get +1 die on skill tests (attacks and saves too) for the scene
+        effects:
+          - {kind: dice_bonus, dice: 1, applies_to: skill_tests, to: self_and_allies, cost: 4, action: standard, lasts: scene}
+          - {kind: dice_bonus, dice: 2, applies_to: skill_tests, to: self_and_allies, cost: 8, action: standard, lasts: scene, from_nex: 65}
+      - nex: 65
+        id: i_know_a_guy  # eu conheco um cara
+        modeled: false
+        gist: one favor per mission, outside combat
+      - nex: 99
+        id: master_trick  # truque de mestre
+        modeled: false
+        gist: copy an ally's ability seen this scene for 5 PE more; too open-ended to encode
+    technician:  # tecnico, p. 31
+      - {nex: 10, id: optimized_inventory, modeled: false, gist: carrying capacity}  # inventario otimizado
+      - {nex: 40, id: patch_up, modeled: false, gist: repair broken gear; general items one category lower}  # remendao
+      - {nex: 65, id: improvise, modeled: false, gist: improvise general equipment}  # improvisar
+      - {nex: 99, id: prepared_for_anything, modeled: false, gist: pull any non-weapon item from the bag}  # preparado para tudo
+
+  occultist:  # p. 34-35
+    conduit:  # conduite, p. 34
+      - nex: 10
+        id: amplify_ritual  # ampliar ritual
+        modeled: false
+        gist: longer range or double area for +2 PE; no map
+      - nex: 40
+        id: hasten_ritual  # acelerar ritual
+        modeled: true
+        gist: once per round, a ritual as a free action for +4 PE
+        effects:
+          - {kind: ritual_as_free_action, extra_cost: 4, frequency: once_per_round}
+      - nex: 65
+        id: nullify_ritual  # anular ritual
+        modeled: false
+        gist: counter a ritual cast at you; threats cast no rituals in the simulator
+      - nex: 99
+        id: channel_fear  # canalizar o medo
+        modeled: false
+        gist: learns Canalizar o Medo, which lends a ritual to an ally; no direct combat math
+    flagellant:  # flagelador, p. 34-35
+      - nex: 10
+        id: scourge_power  # poder do flagelo
+        modeled: true
+        gist: pay ritual PE with HP at 2 HP per PE (HP back only by rest)
+        effects:
+          - {kind: effort_from_hit_points, hit_points_per_effort: 2}
+      - nex: 40
+        id: embrace_pain  # abracar a dor
+        modeled: true
+        gist: reaction, halve non-paranormal damage
+        effects:
+          - {kind: halve_damage, cost: 2, action: reaction, condition: non_paranormal_damage}
+      - nex: 65
+        id: absorb_agony  # absorver agonia
+        modeled: true
+        gist: dropping enemies to 0 HP with a ritual grants temporary PE equal to its circle
+        effects:
+          - {kind: temporary_effort, circle: true, condition: killed_with_ritual}
+      - nex: 99
+        id: tangible_fear  # medo tangivel
+        modeled: true
+        gist: learns Medo Tangivel
+        effects:
+          - {kind: learn_ritual, ritual: tangible_fear}
+    graduate:  # graduado, p. 35
+      - nex: 10
+        id: expanded_knowledge  # saber ampliado
+        modeled: false
+        gist: more rituals known; the simulator uses one representative ritual per circle
+      - nex: 40
+        id: ritual_grimoire  # grimorio ritualistico
+        modeled: false
+        gist: more rituals known, cast from a book with a full action
+      - nex: 65
+        id: efficient_rituals  # rituais eficientes
+        modeled: true
+        gist: +5 DC on all your rituals
+        effects:
+          - {kind: ritual_dc_bonus, value: 5}
+      - nex: 99
+        id: knowing_fear  # conhecendo o medo
+        modeled: false
+        gist: learns Conhecendo o Medo; it targets a person's SAN and threats have none in the simulator
+    intuitive:  # intuitivo, p. 35
+      - nex: 10
+        id: sound_mind  # mente sa
+        modeled: true
+        gist: +5 on saves against paranormal effects (rituals, creature abilities, disturbing presence)
+        effects:
+          - {kind: save_bonus, value: 5, condition: paranormal_effect}
+      - nex: 40
+        id: powerful_presence  # presenca poderosa
+        modeled: true
+        gist: Presence added to the PE limit, only to cast rituals (not to the DC)
+        effects:
+          - {kind: effort_limit_bonus, attribute: presence, only: rituals}
+      - nex: 65
+        id: unshakable  # inabalavel
+        modeled: true
+        gist: RD 10 vs mental and paranormal damage; a passed Will half-save vs paranormal takes nothing
+        effects:
+          - {kind: damage_resistance, value: 10, types: [mental, blood, death, knowledge, energy, fear]}
+          - {kind: no_damage_on_save, save: will, condition: paranormal_effect}
+      - nex: 99
+        id: fear_presence  # presenca do medo
+        modeled: true
+        gist: learns Presenca do Medo
+        effects:
+          - {kind: learn_ritual, ritual: fear_presence}
+    paranormal_blade:  # lamina paranormal, p. 35
+      - nex: 10
+        id: cursed_blade  # lamina maldita
+        modeled: true
+        gist: learns Amaldicoar Arma (move action for +1 PE); Occultism replaces the attack skill with that weapon
+        effects:
+          - {kind: learn_ritual, ritual: curse_weapon, faster_cast: {action: move, extra_cost: 1}}
+          - {kind: attack_skill_swap, use: occultism, condition: cursed_weapon}
+      - nex: 40
+        id: paranormal_gladiator  # gladiador paranormal
+        modeled: true
+        gist: +2 temporary PE per melee hit, at most the PE limit per scene
+        effects:
+          - {kind: temporary_effort, value: 2, cap: effort_limit_per_scene, condition: melee}
+      - nex: 65
+        id: martial_casting  # conjuracao marcial
+        modeled: true
+        gist: once per round, after a standard-action ritual, a melee attack as a free action
+        effects:
+          - {kind: extra_attack, cost: 2, action: free, frequency: once_per_round, condition: standard_action_ritual, attack_kind: melee}
+      - nex: 99
+        id: fear_blade  # lamina do medo
+        modeled: true
+        gist: learns Lamina do Medo
+        effects:
+          - {kind: learn_ritual, ritual: fear_blade}
+
+# Rituals a trail grants, in the configs/powers.yaml ritual shape plus a few fields.
+# Fear rituals: creatures are immune (paranormal origin, p. 180), so they work only on
+# people and animals; casting one always costs SAN (configs/sanity.yaml).
+# Circle 4 cost: 10 PE (p. 119). range touch = adjacent target.
+trail_rituals:
+  # +1d6 damage of the chosen element on one melee weapon or ammo pack, for the scene.
+  # Discente +2 PE: +2d6 (2nd circle); verdadeiro +5 PE: +4d6 (3rd circle and affinity).
+  - {circle: 1, id: curse_weapon, cost: 1, action: standard, range: touch, duration: scene, extra_damage: {dice: 1, sides: 6}, damage_type: chosen_element, element: chosen}  # amaldicoar arma, p. 124
+  - {circle: 2, id: curse_weapon, form: discente, cost: 3, action: standard, range: touch, duration: scene, extra_damage: {dice: 2, sides: 6}, damage_type: chosen_element, element: chosen}  # p. 124
+  # Fortitude fail: target to 0 HP and dying. Pass: 10d8 Fear damage (ignores all RD) and
+  # frightened 1 round (frightened not modeled).
+  - {circle: 4, id: fear_blade, cost: 10, action: standard, range: touch, targets: 1, element: fear, save: fortitude, on_fail: drop_to_0_dying, on_pass_damage: {dice: 10, sides: 8}, damage_type: fear, ignores_resistance: true, creatures_immune: true}  # lamina do medo, p. 135
+  # Self, scene: immune to the listed conditions, no extra damage from criticals or sneak
+  # attacks, and ballistic/slashing/impact/piercing damage cannot drop you below 1 HP.
+  - {circle: 4, id: tangible_fear, cost: 10, action: standard, range: personal, duration: scene, element: fear, no_critical_extra_damage: true, physical_damage_floor: 1, physical_types: [ballistic, slashing, impact, piercing]}  # medo tangivel, p. 135-136
+  # 9 m emanation, sustained: on casting and at the start of each of your turns, every being
+  # in it takes 5d8 mental + 5d8 Fear damage, Will halves both. Allies are in the area too
+  # (area rule, p. 120); the caster is the source and is not hit. Threats have no SAN, so
+  # the mental half hits only agents. Stun on a failed save, once per scene, not modeled.
+  - {circle: 4, id: fear_presence, cost: 10, action: standard, range: personal, element: fear, targets: all_in_area, area_hits_allies: true, sustained: true, damage: [{dice: 5, sides: 8, type: mental}, {dice: 5, sides: 8, type: fear}], save: will, save_effect: half, creatures_immune: true}  # presenca do medo, p. 139
