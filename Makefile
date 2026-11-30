@@ -106,8 +106,9 @@ reproduce-small:
 	uv run python scripts/train_model.py --data $(SMALL_DATA) --reference $(SMALL_REFERENCE) \
 		--out models/small --reports reports/small
 
-# React interface (web/). Needs Node; kept out of `make verify` because CI's Python job and the
-# machine running it may have none. The built web/dist is committed, so serving it needs only uv.
+# React interface (web/). Needs Node; kept out of `make verify` because the Python CI job and
+# a machine that only serves the demo may have none. The built web/dist is committed, so
+# serving it needs only uv.
 web-install:
 	cd web && npm ci
 

@@ -48,7 +48,7 @@
   }
 }
 
-/* Fonts are bundled, not fetched from Google: the machine may have no internet. */
+/* Fonts are bundled, not fetched from Google, so the interface works offline. */
 @font-face {
   font-family: "Epilogue";
   font-style: normal;

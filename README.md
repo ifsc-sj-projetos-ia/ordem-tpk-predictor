@@ -225,7 +225,7 @@ botões; o passo fica no endereço, `#passo-7`, então recarregar a página volt
 Ela fala com o backend só pelos endpoints de `docs/api.md`.
 
 O `web/dist` já construído vai versionado: o backend serve a interface em `/` e a API em
-`/api` no mesmo processo, então a máquina que roda a demo precisa só do uv, sem Node. O Node só é
+`/api` no mesmo processo, então qualquer máquina roda a demo só com o uv, sem Node e offline. O Node só é
 necessário para mudar a interface:
 
 ```sh

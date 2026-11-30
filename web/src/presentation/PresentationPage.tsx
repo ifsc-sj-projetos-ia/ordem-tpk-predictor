@@ -69,7 +69,7 @@ export function Presentation({ api, catalog }: { api: TpkApi; catalog: Catalog }
     })),
   });
 
-  // The step lives in the address (#passo-5), so a reload during the presentation resumes in place.
+  // The step lives in the address (#passo-5), so a reload resumes on the same step.
   const location = useLocation();
   const navigate = useNavigate();
   const steps = useMemo(() => buildSteps(encounters.length), [encounters.length]);
