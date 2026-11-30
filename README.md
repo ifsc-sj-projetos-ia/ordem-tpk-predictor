@@ -140,6 +140,7 @@ make hooks       # ativa os hooks do git
 | `make data-generic reference-generic train-generic` | O mesmo pipeline só com as ameaças genéricas: grava `models/tpk_predictor_generic.joblib` e `reports/generic/` |
 | `make serve` | Sobe a API e a interface React construída em <http://127.0.0.1:8000> |
 | `make demo-check` | Confere em menos de 60 s que a demo abre nesta máquina |
+| `make mlflow-ui` | Abre os runs registrados no MLflow em <http://127.0.0.1:5000> |
 
 `make data` e `make reference` usam `livro/creatures.yaml` quando ele existe; sem ele, as
 ameaças genéricas.
@@ -179,6 +180,27 @@ Para os números da tabela acima: `make data reference train` com o catálogo re
 `make high-vd evaluation` para os conjuntos de VD alto e `make experiments generalization` para o
 registro de experimentos. A chave `boosting_calibrated` das tabelas é o boosting final; o nome
 ficou pelo contrato da API.
+
+### Ver os runs no MLflow
+
+Cada geração de dataset, treino e experimento fica registrado no MLflow, num SQLite local
+(`mlflow.db`) com os arquivos em `mlruns/`. Os dois ficam fora do git. Para ver:
+
+```sh
+make mlflow-ui   # http://127.0.0.1:5000
+```
+
+| Experimento no MLflow | Vem de | O que guarda |
+|---|---|---|
+| `dataset` | `make data`, `reference`, `high-vd` | Linhas, sementes, todas as configurações de amostragem, taxa de TPK por faixa de NEX, tempo, SHA-256 do parquet |
+| `training` | `make train`, `train-generic` | Um run por treino e um filho por modelo: hiperparâmetros, restrições monotônicas, features, catálogo, ROC-AUC, Brier, log loss e MAE vs Monte Carlo dos dois rótulos; `metrics.json`, figuras e o `.joblib` |
+| `experiments` | `make experiments`, `evaluation`, `generalization` | Um filho por experimento, com a tag `experiment`; a curva de aprendizado vira métrica por passo (linhas de treino); os relatórios `.md` e `.json` vão junto |
+
+Todo run leva o commit, se havia mudança não commitada (`git_dirty`) e a versão do simulador
+(hash de `configs/` e `src/ordem_tpk/rules`). Os de treino levam também o SHA-256 do dataset,
+o que liga cada modelo ao run que gerou seus dados. Para gravar em outro lugar, defina
+`MLFLOW_TRACKING_URI`. O MLflow vem no grupo `train` do uv; uma máquina que só serve a demo
+pode instalar sem ele com `uv sync --no-group train`.
 
 ## Demo
 
