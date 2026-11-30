@@ -173,7 +173,8 @@ Corpo opcional:
 Resposta no formato de `/predict`: `{"party": [AgentSheet], "threats": [ThreatPick], "surprise":
 "none", "party_tactics": 5, "gm_tactics": 5}`. O nível de jogo não é sorteado: é o da mesa, e
 volta como veio.
-Os agentes sorteados se chamam "Agente 1", "Agente 2"...; com `keep_party` o grupo volta como
+Cada agente sorteado leva o nome e o `portrait` de um agente oficial diferente da mesma classe,
+tirado das parties prontas; a ficha é a do sorteio, no NEX sorteado. Com `keep_party` o grupo volta como
 veio (com `portrait`, se tinha). As ameaças com retrato (`/art/threats/<id>.webp`) têm
 preferência: o sorteio usa só elas quando conseguem preencher o orçamento de VD, senão o
 catálogo inteiro. Com `keep_party` o orçamento é a razão VD/NEX sorteada vezes a soma dos NEX do

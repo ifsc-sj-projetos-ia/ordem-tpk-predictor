@@ -1,7 +1,8 @@
 """POST /api/encounter/random: one draw of the dataset sampler, in the contract's shapes.
 
 Party and threats come from ``dataset.sampling``, so every draw sits inside the training
-distribution and every sheet is legal. Threats with a portrait are preferred when the
+distribution and every sheet is legal; each drawn agent takes the name and portrait of a
+distinct canon agent of its class from the presets. Threats with a portrait are preferred when the
 portrait threats alone can fill the draw; the UI shows them better.
 """
 
@@ -43,7 +44,7 @@ def random_encounter(context: ApiContext, body: schemas.RandomRequest) -> schema
             spec = sample_encounter(rng, pictured, settings)
         except ValueError:  # the pictured threats are too dear for every party drawn
             spec = sample_encounter(rng, catalog, settings)
-        party = [_sheet(build, f"Agente {index}") for index, build in enumerate(spec.party, 1)]
+        party = _canon_party(rng, context, spec.party)
         threat_ids, surprise = spec.threat_ids, spec.surprise
     return schemas.RandomEncounter(
         party=party,
@@ -52,6 +53,29 @@ def random_encounter(context: ApiContext, body: schemas.RandomRequest) -> schema
         party_tactics=body.party_tactics,
         gm_tactics=body.gm_tactics,
     )
+
+
+def _canon_party(
+    rng: Random, context: ApiContext, builds: Sequence[AgentBuild]
+) -> list[schemas.AgentSheet]:
+    """The drawn builds named after distinct preset agents of the same class.
+
+    The build stays the sampler's, at the drawn NEX; only name and portrait are the canon
+    agent's. The preset file keeps enough agents per class (tests/sheets/test_preset_files.py),
+    so "Agente N" is left only for presets too small for the draw.
+    """
+    canon: dict[str, tuple[str, str | None]] = {}
+    for preset in context.parties:
+        portraits = preset.portraits or (None,) * len(preset.agents)
+        for sheet, portrait in zip(preset.agents, portraits, strict=True):
+            canon.setdefault(sheet.name, (sheet.class_name, portrait))
+    party = []
+    for index, build in enumerate(builds, 1):
+        free = [name for name, (cls, _) in canon.items() if cls == build.class_rules.name]
+        name = rng.choice(free) if free else f"Agente {index}"
+        portrait = canon.pop(name, (None, None))[1]
+        party.append(_sheet(build, name).model_copy(update={"portrait": portrait}))
+    return party
 
 
 def _kept_party(body: schemas.RandomRequest) -> list[schemas.AgentSheet]:

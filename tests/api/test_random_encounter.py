@@ -9,7 +9,9 @@ import pytest
 from ordem_tpk.api import schemas
 from ordem_tpk.api.sheets import to_sheet
 from ordem_tpk.sheets.legality import sheet_field_problems
+from ordem_tpk.sheets.presets import parse_party_presets
 from tests.api.fixtures import AGENT, DEMO, client
+from tests.sheets.preset_docs import SHEET_DOC, party_doc
 from tests.tiny_catalog import ZOMBIE
 
 # A threat no party in the tiny settings can afford: its portrait alone cannot fill a draw.
@@ -37,10 +39,37 @@ def sheet_problems_of(agent: dict[str, Any]) -> list[tuple[str, str]]:
 def test_every_draw_is_legal_and_inside_the_sampler_limits(seed: int) -> None:
     body = client().post("/api/encounter/random", json={"seed": seed}).json()
     assert [sheet_problems_of(agent) for agent in body["party"]] == [[]] * len(body["party"])
-    assert body["party"][0]["name"] == "Agente 1"
+    names = [agent["name"] for agent in body["party"]]
+    assert len(set(names)) == len(names)
     assert {pick["id"] for pick in body["threats"]} <= set(DEMO.catalog.sampleable_threats)
     assert 1 <= sum(pick["count"] for pick in body["threats"]) <= DEMO.settings.max_threats
     assert body["surprise"] in {"none", "party", "threats"}
+
+
+def canon_parties() -> Any:
+    """Four agents per class, each with a portrait named after the agent."""
+    agents = [
+        SHEET_DOC | {"name": f"{cls} {n}", "class": cls, "portrait": f"/art/agents/{cls}{n}.webp"}
+        for cls in ("combatant", "specialist", "occultist")
+        for n in range(4)
+    ]
+    return parse_party_presets({"parties": [party_doc(agents=agents) | {"iconic": True}]})
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_drawn_agents_are_distinct_canon_agents_of_their_class(seed: int) -> None:
+    body = client(parties=canon_parties()).post("/api/encounter/random", json={"seed": seed})
+    party = body.json()["party"]
+    assert len({agent["name"] for agent in party}) == len(party)
+    for agent in party:
+        assert agent["name"].startswith(agent["class"])
+        assert agent["portrait"] == f"/art/agents/{agent['name'].replace(' ', '')}.webp"
+
+
+def test_presets_too_small_for_the_draw_fall_back_to_numbered_agents() -> None:
+    party = client(parties=()).post("/api/encounter/random", json={"seed": 1}).json()["party"]
+    assert party[0]["name"] == "Agente 1"
+    assert "portrait" not in party[0]
 
 
 def test_the_draw_echoes_the_play_level() -> None:
