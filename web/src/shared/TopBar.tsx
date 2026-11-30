@@ -9,11 +9,9 @@ interface TopBarProps {
   mocked: boolean;
 }
 
-// The presentation is for a projector, so a phone's bar leaves it out to fit the other two.
 const LINKS = [
   { to: "/", label: "Calculadora", phone: true },
   { to: "/modelo", label: "Modelo", phone: true },
-  { to: "/apresentacao", label: "Apresentação", phone: false },
 ];
 
 /**

@@ -215,31 +215,6 @@ export interface Presets {
   scenarios: ScenarioPreset[];
 }
 
-export type PresentationRole = "book_says_balanced_but_deadly" | "easy" | "near_certain_tpk";
-
-export interface PresentationEncounter extends Encounter {
-  key: string;
-  role: PresentationRole;
-  title: string;
-  story: string;
-  takeaway: string;
-}
-
-/** The model-against-rulebook table, already in Portuguese and formatted by the server. */
-export interface Scoreboard {
-  columns: string[];
-  rows: string[][];
-  caption: string;
-}
-
-export interface PresentationScript {
-  source: "real" | "generic";
-  simulations: number;
-  seed: number;
-  encounters: PresentationEncounter[];
-  scoreboard?: Scoreboard;
-}
-
 /** A 422 answer: the body is `{"valid": false, "problems": [...]}` on every endpoint. */
 export interface ProblemsBody {
   valid: false;
@@ -253,7 +228,6 @@ export interface TpkApi {
   suggestAgent(cls: ClassId, nex: number): Promise<AgentSheet>;
   predict(encounter: Encounter, signal?: AbortSignal): Promise<Prediction>;
   simulate(request: SimulationRequest, signal?: AbortSignal): Promise<Simulation>;
-  presentation(): Promise<PresentationScript>;
   presets(): Promise<Presets>;
   model(): Promise<ModelReport>;
   sweep(request: SweepRequest, signal?: AbortSignal): Promise<Sweep>;

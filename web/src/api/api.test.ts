@@ -120,23 +120,6 @@ describe("MockTpkApi honours the contract", () => {
     expect(report.metrics!.map((m) => m.model)).toEqual(["rulebook", "boosting_calibrated"]);
     expect(report.calibration!.boosting_calibrated!.length).toBeGreaterThan(0);
   });
-
-  it("scripts the three presentation roles", async () => {
-    const script = await api().presentation();
-    expect(script.encounters.map((e) => e.role)).toEqual([
-      "book_says_balanced_but_deadly",
-      "easy",
-      "near_certain_tpk",
-    ]);
-    const client = api();
-    const [deadly, easy, certain] = await Promise.all(
-      script.encounters.map((e) => client.predict(e)),
-    );
-    expect(deadly!.book!.band).toBe("balanced");
-    expect(deadly!.model!.p_tpk!.value).toBeGreaterThan(0.35);
-    expect(easy!.model!.p_tpk!.value).toBeLessThan(0.05);
-    expect(certain!.model!.p_tpk!.value).toBeGreaterThan(0.9);
-  });
 });
 
 class RecordingFetcher {

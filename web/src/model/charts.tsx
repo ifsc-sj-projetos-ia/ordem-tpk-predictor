@@ -21,15 +21,12 @@ import { formatCount, formatPercent } from "../shared/format";
 import { micro } from "../shared/ui";
 import { histogramShares, percentTicks, type ContributionRow } from "./chartData";
 
-// The project's thin layer over Recharts: every chart on the statistics screen and in the
-// presentation, in the app's tokens, each with its numbers as a table behind a "números" toggle,
+// The project's thin layer over Recharts: every chart of the results panel, in the app's tokens, each with its numbers as a table behind a "números" toggle,
 // so a screen reader (and a test) reads what the picture draws.
 
-export type ChartScale = "screen" | "projector";
+const FONT_SIZE = 13;
 
-const FONT: Record<ChartScale, number> = { screen: 14, projector: 20 };
-
-const tick = (scale: ChartScale) => ({ fill: "var(--muted)", fontSize: FONT[scale] });
+const tick = { fill: "var(--muted)", fontSize: FONT_SIZE };
 const axis = { stroke: "var(--line-strong)", tickLine: false } as const;
 const grid = <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="0" vertical={false} />;
 const tooltipLook = {
@@ -136,15 +133,9 @@ const box = (height: number) => ({
 });
 
 /** What pushed this encounter's risk up (red) or down (blue), in log-odds, largest first. */
-export function ContributionChart({
-  rows,
-  scale = "screen",
-}: {
-  rows: ContributionRow[];
-  scale?: ChartScale;
-}) {
-  const height = rows.length * (scale === "projector" ? 52 : 36) + 16;
-  const labelWidth = scale === "projector" ? 340 : 200;
+export function ContributionChart({ rows }: { rows: ContributionRow[] }) {
+  const height = rows.length * 32 + 8;
+  const labelWidth = 180;
   // Room past the longest bar on each side for its value label.
   const low = Math.min(0, ...rows.map((row) => row.shap));
   const high = Math.max(0, ...rows.map((row) => row.shap));
@@ -173,24 +164,19 @@ export function ContributionChart({
             type="category"
             dataKey="label"
             width={labelWidth}
-            tick={tick(scale)}
+            tick={tick}
             {...axis}
             axisLine={false}
           />
           <ReferenceLine x={0} stroke="var(--line-strong)" />
-          <Bar
-            dataKey="shap"
-            radius={2}
-            barSize={scale === "projector" ? 30 : 20}
-            isAnimationActive={false}
-          >
+          <Bar dataKey="shap" radius={2} barSize={18} isAnimationActive={false}>
             {rows.map((row) => (
               <Cell
                 key={row.label}
                 fill={row.shap >= 0 ? "var(--chart-model)" : "var(--chart-book)"}
               />
             ))}
-            <LabelList dataKey="shap" content={(props) => <EndLabel {...props} scale={scale} />} />
+            <LabelList dataKey="shap" content={(props) => <EndLabel {...props} />} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -205,14 +191,12 @@ function EndLabel({
   width,
   height,
   value,
-  scale,
 }: {
   x?: number | string;
   y?: number | string;
   width?: number | string;
   height?: number | string;
   value?: unknown;
-  scale: ChartScale;
 }) {
   const [left, top, w, h, v] = [x, y, width, height, value].map(Number) as [
     number,
@@ -230,7 +214,7 @@ function EndLabel({
       dominantBaseline="central"
       textAnchor={up ? "start" : "end"}
       fill="var(--ink)"
-      fontSize={FONT[scale]}
+      fontSize={FONT_SIZE}
       fontFamily="var(--font-mono)"
     >
       {signed(v)}
@@ -276,12 +260,12 @@ export function SweepChart({
       <ResponsiveContainer {...box(220)}>
         <LineChart data={points} margin={{ left: 0, right: 16, top: 12, bottom: 0 }}>
           {grid}
-          <XAxis dataKey="x" tick={tick("screen")} {...axis} />
+          <XAxis dataKey="x" tick={tick} {...axis} />
           <YAxis
             domain={[0, 1]}
             ticks={[0, 0.25, 0.5, 0.75, 1]}
             tickFormatter={percent}
-            tick={tick("screen")}
+            tick={tick}
             width={48}
             {...axis}
             axisLine={false}
@@ -358,12 +342,12 @@ export function HistogramChart({
       <ResponsiveContainer {...box(200)}>
         <BarChart data={rows} margin={{ left: 0, right: 8, top: 8, bottom: 0 }} barCategoryGap={2}>
           {grid}
-          <XAxis dataKey="x" tick={tick("screen")} {...axis} />
+          <XAxis dataKey="x" tick={tick} {...axis} />
           <YAxis
             domain={[0, ticks.at(-1) ?? 1]}
             ticks={ticks}
             tickFormatter={percent}
-            tick={tick("screen")}
+            tick={tick}
             width={48}
             {...axis}
             axisLine={false}
@@ -437,11 +421,11 @@ export function ComparisonChart({
       <ResponsiveContainer {...box(200)}>
         <BarChart data={rows} margin={{ left: 0, right: 8, top: 8, bottom: 0 }} barGap={2}>
           {grid}
-          <XAxis dataKey="name" tick={tick("screen")} {...axis} />
+          <XAxis dataKey="name" tick={tick} {...axis} />
           <YAxis
             domain={[0, 1]}
             tickFormatter={percent}
-            tick={tick("screen")}
+            tick={tick}
             width={48}
             {...axis}
             axisLine={false}
@@ -523,7 +507,7 @@ export function CalibrationChart({
             domain={[0, 1]}
             ticks={[0, 0.25, 0.5, 0.75, 1]}
             tickFormatter={percent}
-            tick={tick("screen")}
+            tick={tick}
             {...axis}
             label={{
               value: "previsto",
@@ -539,7 +523,7 @@ export function CalibrationChart({
             domain={[0, 1]}
             ticks={[0, 0.25, 0.5, 0.75, 1]}
             tickFormatter={percent}
-            tick={tick("screen")}
+            tick={tick}
             width={48}
             {...axis}
           />
@@ -599,7 +583,7 @@ export function ImportanceChart({
             type="category"
             dataKey="label"
             width={220}
-            tick={tick("screen")}
+            tick={tick}
             {...axis}
             axisLine={false}
           />
@@ -660,7 +644,7 @@ export function LearningCurveChart({
             domain={["dataMin", "dataMax"]}
             ticks={curve.map((row) => row.rows)}
             tickFormatter={rowsLabel}
-            tick={tick("screen")}
+            tick={tick}
             {...axis}
             label={{
               value: "combates no treino",
@@ -673,7 +657,7 @@ export function LearningCurveChart({
           <YAxis
             domain={["auto", 1]}
             tickFormatter={auc}
-            tick={tick("screen")}
+            tick={tick}
             width={48}
             {...axis}
             axisLine={false}

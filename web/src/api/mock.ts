@@ -19,14 +19,11 @@ import type {
   ModelReport,
   Notice,
   Prediction,
-  PresentationEncounter,
-  PresentationScript,
   Presets,
   Simulation,
   SimulationRequest,
   Sweep,
   SweepRequest,
-  ThreatPick,
   TpkApi,
 } from "./types";
 
@@ -120,54 +117,6 @@ export class MockTpkApi implements TpkApi {
         deaths,
         partySize: request.party.length,
       }),
-    };
-  }
-
-  async presentation(): Promise<PresentationScript> {
-    const encounter = (
-      key: string,
-      role: PresentationEncounter["role"],
-      title: string,
-      threats: ThreatPick[],
-    ): PresentationEncounter => ({
-      key,
-      role,
-      title,
-      story: "Quatro agentes de NEX 15% contra o roteiro de exemplo.",
-      takeaway: "Texto de exemplo: o servidor traz o fechamento de cada combate.",
-      party: party(FULL_PARTY, 15),
-      threats,
-    });
-    return {
-      source: "generic",
-      simulations: 1000,
-      seed: 2026,
-      encounters: [
-        encounter(
-          "balanced_but_deadly",
-          "book_says_balanced_but_deadly",
-          "Equilibrado pelo livro",
-          [
-            { id: "generic_vd_60", count: 1 },
-            { id: "generic_vd_10", count: 1 },
-          ],
-        ),
-        encounter("clearly_easy", "easy", "Um combate tranquilo", [
-          { id: "generic_vd_10", count: 1 },
-        ]),
-        encounter("near_certain_tpk", "near_certain_tpk", "TPK quase certo", [
-          { id: "generic_vd_80", count: 1 },
-          { id: "generic_vd_60", count: 1 },
-        ]),
-      ],
-      scoreboard: {
-        columns: ["Medida (rótulo TPK)", "Regra do livro (p. 177)", "Modelo treinado"],
-        rows: [
-          ["Separa encontros perigosos de seguros (AUC; 1 é perfeito)", "0,71", "0,93"],
-          ["Erro médio contra 500 simulações (menor é melhor)", "0,19", "0,04"],
-        ],
-        caption: "Valores de exemplo: o servidor traz as métricas do treino.",
-      },
     };
   }
 

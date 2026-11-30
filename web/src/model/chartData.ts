@@ -9,7 +9,7 @@ export interface ContributionRow {
 
 /**
  * The `top` contributions by size, the rest folded into one "Outras" row, so the chart stays
- * readable on a projector whatever the feature count. Largest first.
+ * readable in a narrow column whatever the feature count. Largest first.
  */
 export function contributionRows(contributions: Contribution[], top = 6): ContributionRow[] {
   const sorted = [...contributions].sort((a, b) => Math.abs(b.shap) - Math.abs(a.shap));

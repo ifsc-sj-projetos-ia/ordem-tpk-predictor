@@ -5,13 +5,11 @@ import { CalculatorPage } from "./calculator/Calculator";
 import "./index.css";
 import { ModelPage } from "./model/ModelPage";
 import { mount } from "./mount";
-import { PresentationPage } from "./presentation/PresentationPage";
 
-// Both HTML entries (index.html and apresentacao/index.html) load this bundle, so the Python
-// server can serve web/dist as plain files; the router picks the screen from the path.
+// The Python server serves web/dist as plain files and falls back to index.html; the router
+// picks the screen from the path.
 const router = createBrowserRouter([
   { path: "/", element: <CalculatorPage /> },
-  { path: "/apresentacao", element: <PresentationPage /> },
   { path: "/modelo", element: <ModelPage /> },
   { path: "*", element: <CalculatorPage /> },
 ]);

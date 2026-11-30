@@ -5,7 +5,6 @@ import type {
   Encounter,
   ModelReport,
   Prediction,
-  PresentationScript,
   Presets,
   Problem,
   ProblemsBody,
@@ -75,10 +74,6 @@ export class HttpTpkApi implements TpkApi {
 
   simulate(request: SimulationRequest, signal?: AbortSignal): Promise<Simulation> {
     return this.request("/encounter/simulate", withoutPortraits(request), signal);
-  }
-
-  presentation(): Promise<PresentationScript> {
-    return this.request("/presentation");
   }
 
   presets(): Promise<Presets> {
