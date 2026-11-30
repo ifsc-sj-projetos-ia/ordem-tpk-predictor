@@ -23,7 +23,7 @@ from ordem_tpk.demo.party_form import (
     attack_grade_bonus,
     attribute_problems,
 )
-from ordem_tpk.rules.agents import AgentBuild, StatOverrides
+from ordem_tpk.rules.agents import AgentBuild, StatOverrides, has_proficiency
 from ordem_tpk.sheets.sheet import AgentSheet, SheetOverrides
 
 # The four combat skills a sheet grades (rulebook p. 11, 15, 82).
@@ -185,7 +185,7 @@ def _protection_problems(catalog: Catalog, sheet: AgentSheet) -> list[str]:
         known = sorted(catalog.protections)
         return [f"Proteção '{sheet.protection}' não existe; use uma de {known} ou nenhuma."]
     class_rules = catalog.classes.get(sheet.class_name)
-    if class_rules and protection.proficiency not in class_rules.proficiencies:
+    if class_rules and not has_proficiency(class_rules, protection.proficiency, sheet.nex):
         class_label = pt_label(CLASS_LABELS, sheet.class_name)
         return [f"{class_label} não sabe usar {pt_label(PROTECTION_LABELS, protection.name)}."]
     return []

@@ -93,6 +93,25 @@ def test_class_without_proficiency_is_refused() -> None:
     ]
 
 
+def test_combatant_wears_heavy_protection_from_its_power_nex() -> None:
+    combatant = CATALOG.classes["combatant"]
+    unlocked = replace(combatant.powers, proficiency_unlocks={"heavy_protection": 30})
+    heavy = ProtectionSpec("heavy", 10, "heavy_protection", {}, category=2)
+    catalog = replace(
+        CATALOG,
+        classes={**CATALOG.classes, "combatant": replace(combatant, powers=unlocked)},
+        protections={**CATALOG.protections, "heavy": heavy},
+    )
+
+    def protection_problems(nex: int) -> list[tuple[str, str]]:
+        sheet = replace(SHEET, nex=nex, protection="heavy")
+        problems = sheet_field_problems(catalog, SETTINGS, sheet)
+        return [problem for problem in problems if problem[0] == "protection"]
+
+    assert protection_problems(25) == [("protection", "Combatente não sabe usar Proteção pesada.")]
+    assert protection_problems(30) == []
+
+
 def test_unknown_class_skips_gear_proficiency() -> None:
     problems = sheet_problems(CATALOG, SETTINGS, replace(SHEET, class_name="wizard"))
     assert not any("não sabe usar" in problem for problem in problems)

@@ -8,6 +8,7 @@ import yaml
 
 from ordem_tpk.catalog.parsing import build_catalog, parse_rules
 from ordem_tpk.catalog.powers import parse_powers
+from ordem_tpk.rules.agents import has_proficiency
 
 CONFIGS = Path(__file__).parents[2] / "configs"
 
@@ -92,6 +93,7 @@ def powers_doc(**overrides: Any) -> dict[str, Any]:
             ),
         ],  # fmt: skip
         "ritual_dc": {"base": 10, "add": ["effort_limit", "presence"]},
+        "heavy_protection": {"combatant_from_nex": 40},
     }
     return doc | overrides
 
@@ -148,6 +150,17 @@ def test_every_class_gets_the_effort_limits() -> None:
     )
     assert catalog.classes["occultist"].powers.effort_limits == ((5, 1), (15, 3))
     assert catalog.classes["combatant"].powers.special_attack[0].cost == 2
+
+
+def test_combatant_gains_heavy_protection_at_its_nex() -> None:
+    catalog = build_catalog(
+        read("rules.yaml"), read("generic_threats.yaml"), read("encounters.yaml"), powers_doc()
+    )
+    combatant, specialist = catalog.classes["combatant"], catalog.classes["specialist"]
+    assert not has_proficiency(combatant, "heavy_protection", 35)
+    assert has_proficiency(combatant, "heavy_protection", 40)
+    assert not has_proficiency(specialist, "heavy_protection", 99)
+    assert has_proficiency(specialist, "light_protection", 5)
 
 
 def test_effort_limits_must_ascend() -> None:

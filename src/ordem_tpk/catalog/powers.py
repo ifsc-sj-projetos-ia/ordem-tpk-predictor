@@ -22,6 +22,9 @@ from ordem_tpk.rules.agents import (
 PROTECTION_NAMES = frozenset({"light", "heavy", "shield"})
 # Only the occultist casts rituals in the simulator (docs/adr/0008).
 RITUAL_CASTER = "occultist"
+# Proteção Pesada is a combatant power (rulebook p. 25).
+HEAVY_PROTECTION_CLASS = "combatant"
+HEAVY_PROTECTION = "heavy_protection"
 
 
 @dataclass(frozen=True)
@@ -34,6 +37,8 @@ class PowersSection:
     # (from_nex, PE limit per turn) in ascending NEX (rulebook p. 23).
     effort_limits: tuple[tuple[int, int], ...] = ()
     rituals: RitualRules = field(default_factory=RitualRules)
+    # NEX from which the combatant may take the heavy protection power (rulebook p. 25).
+    heavy_protection_from_nex: int | None = None
 
 
 def with_powers(class_rules: ClassRules, powers: PowersSection) -> ClassRules:
@@ -43,6 +48,9 @@ def with_powers(class_rules: ClassRules, powers: PowersSection) -> ClassRules:
     ``with_powers(combatant, parse_powers(doc)).powers.effort_limits[0] == (5, 1)``
     """
     class_powers = replace(class_rules.powers, effort_limits=powers.effort_limits)
+    if class_rules.name == HEAVY_PROTECTION_CLASS and powers.heavy_protection_from_nex:
+        unlocks = {HEAVY_PROTECTION: powers.heavy_protection_from_nex}
+        class_powers = replace(class_powers, proficiency_unlocks=unlocks)
     if class_rules.name == RITUAL_CASTER:
         rituals = powers.rituals
         class_powers = replace(
@@ -72,6 +80,11 @@ def parse_powers(doc: object) -> PowersSection:
         ),
         effort_limits=_effort_limits(require_key(powers, "effort_limit_per_turn", "powers")),
         rituals=parse_ritual_rules(powers),
+        heavy_protection_from_nex=_int(
+            require_mapping(require_key(powers, "heavy_protection", "powers"), "heavy_protection"),
+            "combatant_from_nex",
+            "heavy_protection",
+        ),
     )
 
 

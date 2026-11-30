@@ -126,6 +126,16 @@ class AgentBuild:
     protection_modifications: tuple[ProtectionModification, ...] = ()
 
 
+def has_proficiency(class_rules: ClassRules, proficiency: str, nex: int) -> bool:
+    """Whether the class uses ``proficiency`` at ``nex``: from the start, or from the NEX a
+    power grants it (Proteção Pesada, rulebook p. 25).
+
+    ``has_proficiency(combatant, "heavy_protection", nex=30) is True``
+    """
+    unlock = class_rules.powers.proficiency_unlocks.get(proficiency)
+    return proficiency in class_rules.proficiencies or (unlock is not None and nex >= unlock)
+
+
 def hit_points_at(class_rules: ClassRules, vigor: int, nex: int, nex_levels: Sequence[int]) -> int:
     """Max HP: initial + Vigor, then per-level + Vigor for each NEX level after the first.
 
@@ -244,7 +254,7 @@ def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: i
     ``rulebook_agent(build, nex_levels=[5, 10, 15]).defense``
     """
     protection = build.protection
-    if protection and protection.proficiency not in build.class_rules.proficiencies:
+    if protection and not has_proficiency(build.class_rules, protection.proficiency, build.nex):
         raise ValueError(
             f"{build.class_rules.name} lacks proficiency {protection.proficiency!r} for "
             f"{protection.name!r} protection"

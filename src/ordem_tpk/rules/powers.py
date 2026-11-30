@@ -5,7 +5,7 @@ The class-wide numbers come from configs/rules.yaml and configs/powers.yaml (doc
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ordem_tpk.rules.damage import DamageComponent
 
@@ -58,6 +58,8 @@ class ClassPowers:
     ritual_dc_base: int = 0
     # Each term is "effort_limit" or an attribute name (rulebook p. 78, 121).
     ritual_dc_terms: tuple[str, ...] = ()
+    # Proficiency -> NEX the class gains it at, e.g. combatant heavy protection (p. 25).
+    proficiency_unlocks: Mapping[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

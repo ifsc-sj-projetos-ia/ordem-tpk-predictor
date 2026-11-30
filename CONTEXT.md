@@ -61,6 +61,7 @@ commit em que é usado pela primeira vez.
 | Dano massivo | `massive_damage` | Dano ≥ metade dos PV de uma vez exige Fortitude |
 | Proteção | `protection` | Armadura: soma Defesa |
 | Proteção leve | `light` | Proteção de +5 Defesa, exige proficiência em proteção leve |
+| Proteção pesada | `heavy` | Proteção de +10 Defesa e RD 2 física; o combatente ganha a proficiência (`heavy_protection`) no NEX do poder Proteção Pesada |
 | Modificação de arma | `weapon_modification` | Melhoria que sobe a categoria da arma em I (certeira, cruel, mira laser…) |
 | Modificação de proteção | `protection_modification` | Melhoria que sobe a categoria da proteção em I (reforçada, blindada) |
 | Proficiência | `proficiency` | Categoria de arma ou proteção que a classe usa sem penalidade |
