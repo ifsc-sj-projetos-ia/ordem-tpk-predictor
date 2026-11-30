@@ -1,6 +1,6 @@
 # Encounter sampling settings. Threat stats live in the local catalog (livro/creatures.yaml,
 # never versioned; see docs/adr/0001). This file only references threats by id.
-# The catalog covers threats up to VD 160.
+# The catalog covers the whole bestiary; threats above VD 160 are calculator-only or excluded.
 
 # Threats a pure-attack simulation cannot represent fairly (docs/adr/0003).
 excluded_threats:
@@ -13,6 +13,44 @@ excluded_threats:
   cult_leader: challenge value comes from GM-chosen rituals
   bee_swarm: no attacks; automatic damage needs its own rule
   rat_swarm: no attacks; automatic damage needs its own rule
+  # Above VD 160 (docs/adr/0007).
+  lurker: immune to all damage until cornered by its riddle (rulebook p. 238)
+  stranger: immune to all damage until its intentions are deciphered (rulebook p. 241)
+  host: immune to all damage until its riddle is solved; fights as five facets (rulebook p. 278)
+  beheaded_woman: immune to all damage until confronted with her death (rulebook p. 282)
+  anomaly: immune to all damage until its riddle is solved; no attacks (rulebook p. 261)
+  mask_of_despair: immune to all damage, no attacks; a relic, not a fight (rulebook p. 254)
+  idle_one: no attacks; hurts only by reaction and mental damage (rulebook p. 244)
+  silhouette: no attacks; hurts only by its touch aura (rulebook p. 250)
+
+# Threats the calculator offers but the dataset never samples (docs/adr/0007): the model saw
+# VD <= 140 and parties up to NEX 50, so any encounter with them falls outside training and the
+# calculator leans on Monte Carlo. Each also has abilities the simulator does not model.
+calculator_only_threats:
+  enpap_x: VD 180; starts as an Existido, only this second form is simulated (rulebook p. 193)
+  shadow_crawler: VD 180; mental damage on every touch is not simulated (rulebook p. 248)
+  black_death_ghoul: VD 200; immune to ballistic damage (rulebook p. 211)
+  traveler: VD 200; permanently invisible, not simulated (rulebook p. 274)
+  blood_titan: VD 220; extra damage against injured beings is not simulated (rulebook p. 201)
+  conjoined_mummy: VD 240; keeps acting one turn at 0 HP, not simulated (rulebook p. 221)
+  anomiatic: VD 240; erratic behaviour each turn is not simulated (rulebook p. 263)
+  minotaur: VD 280; horn grapple damage is not simulated (rulebook p. 197)
+  marionette: VD 280; reaction attacks are not simulated (rulebook p. 219)
+  infecticide: VD 280; horde rule (half damage from single targets) is not simulated (p. 267)
+  needy_one: VD 300; regenerates 20 HP per turn, not simulated (rulebook p. 188)
+  bogeyman: VD 300; lullaby and crying weaknesses are not simulated (rulebook p. 237)
+  nidere: VD 320; regenerates 50 HP per turn, not simulated (rulebook p. 224)
+  kerberos: VD 340; up to four mixed attacks per round, simulated as one (rulebook p. 194)
+  telopsia: VD 340; traps a being inside a screen, not simulated (rulebook p. 271)
+  sempiternal: VD 360; area death damage is not simulated (rulebook p. 226)
+  tempestuous: VD 360; radioactive aura is not simulated (rulebook p. 273)
+  annihilation: VD 380; resistance 50 to all damage until an unknown riddle (rulebook p. 186)
+  spiral_reaper: VD 380; resistance 50 to all damage but death, which it is immune to (p. 213)
+  angel: VD 380; resistance 50 to all damage but knowledge, which it is immune to (p. 234)
+  god_of_death: VD 400; regenerates and acts twice per round, not simulated (rulebook p. 230)
+  # Immune to all damage, yet offered: its riddle has no known solution in the book, so a straight
+  # fight is what a table actually faces, and the simulation's certain TPK is the book's answer.
+  the_devil: VD 400; immune to all damage, riddle without a known solution (rulebook p. 206)
 
 # How the dataset generator draws random encounters (src/ordem_tpk/dataset/sampling.py).
 # Character legality (attribute points, grades) comes from configs/rules.yaml; these are only
