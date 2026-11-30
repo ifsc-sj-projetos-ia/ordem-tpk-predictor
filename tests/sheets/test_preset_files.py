@@ -6,10 +6,12 @@ from typing import Any
 import pytest
 import yaml
 
+from ordem_tpk.api.sheets import from_build
 from ordem_tpk.catalog.parsing import build_catalog
+from ordem_tpk.dataset.characters import outfit
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
-from ordem_tpk.dataset.settings import parse_sampling_settings
-from ordem_tpk.sheets.legality import sheet_problems
+from ordem_tpk.dataset.settings import item_limits_at, parse_sampling_settings
+from ordem_tpk.sheets.legality import build_from_sheet, sheet_problems
 from ordem_tpk.sheets.presets import (
     PartyPreset,
     parse_party_presets,
@@ -69,6 +71,18 @@ def test_every_agent_has_a_portrait_path() -> None:
 
 def test_every_agent_plays_a_trail() -> None:
     assert all(sheet.trail for party in PARTIES for sheet in party.agents)
+
+
+@pytest.mark.parametrize("party", PARTIES, ids=lambda party: party.preset_id)
+def test_every_sheet_carries_the_gear_and_powers_its_nex_allows(party: PartyPreset) -> None:
+    # Regression: every sheet had trails but no class power, modification or curse, so a
+    # NEX 99 Joui fought a VD 200 ghoul with a plain katana (rulebook p. 25, 52, 144).
+    for sheet in party.agents:
+        build = build_from_sheet(CATALOG, SETTINGS, sheet)
+        best = outfit(CATALOG, build, item_limits_at(SETTINGS, sheet.nex))
+        expected = from_build(best)
+        assert list(sheet.powers) == (expected.powers or [])
+        assert list(sheet.modifications) == (expected.modifications or [])
 
 
 @pytest.mark.parametrize("party", PARTIES, ids=lambda party: party.preset_id)

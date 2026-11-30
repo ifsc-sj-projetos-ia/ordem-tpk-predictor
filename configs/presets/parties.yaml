@@ -7,7 +7,10 @@
 # from the character's wiki infobox; the wiki states no attribute numbers, so attributes, grades
 # and gear are "estimado" from the article (fighting style, weapon) and fitted to the rules.
 # Trails (configs/trails.yaml) follow the wiki where it names a book trail; otherwise the line
-# says "estimado" and the trail is the one that fits the sheet's weapon and style. An agent who
+# says "estimado" and the trail is the one that fits the sheet's weapon and style. Class powers
+# and weapon/accessory modifications and curses are estimado too: the ones the dataset sampler
+# picks for that build within the NEX's picks and the rank's item limits (dataset.characters
+# outfit; rulebook p. 25, 29, 33, 52, 60, 144), so a NEX 99 sheet carries elite gear. An agent who
 # plays several campaigns has one sheet per campaign NEX; random draws and the roster take the
 # agent's name and portrait (src/ordem_tpk/api/random_encounter.py, web roster.ts).
 parties:
@@ -31,6 +34,8 @@ parties:
       initiative: veteran
     weapon: hunting_rifle
     protection: light
+    powers: [advanced_ballistics]  # estimado
+    modifications: [energetic, vibrant, explosive, hollow_point, defense]  # estimado
     portrait: /art/agents/arthur_cervero.webp
   - name: Dante
     # 50% before Calamidade and transcends again during it (wiki): NEX 55; +1 Presence at 50.
@@ -46,6 +51,8 @@ parties:
     grades:
       ranged: trained
     weapon: pistol
+    powers: [potent_ritual, element_specialist]  # estimado
+    modifications: [energetic, vibrant, explosive, hollow_point, defense]  # estimado
     portrait: /art/agents/dante.webp
   - name: Joui Jouki
     # Returns at NEX 99% for the final fight against Kian in Calamidade (wiki).
@@ -63,6 +70,8 @@ parties:
       fortitude: veteran
     weapon: katana
     protection: heavy
+    powers: [heavy_blow, heavy_protection, defensive_reflexes, war_tank]  # estimado
+    modifications: [energetic, vibrant, predatory, lancinating, accurate, defense, vitality]  # estimado
     portrait: /art/agents/joui_jouki.webp
   - name: Cesar "Kaiser" Cohen
     # 50% at the end of Desconjuração (wiki); only mentioned in Calamidade.
@@ -80,6 +89,8 @@ parties:
       initiative: trained
     weapon: submachine_gun
     protection: light
+    powers: [defensive_reflexes]  # estimado
+    modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/cesar_cohen.webp
 - id: iconic_forca_d
   label: Força D (Desconjuração), NEX 45%
@@ -101,6 +112,8 @@ parties:
       fortitude: trained
     weapon: katana
     protection: light
+    powers: [heavy_blow, defensive_reflexes]  # estimado
+    modifications: [energetic, vibrant, predatory]  # estimado
     portrait: /art/agents/joui_jouki.webp
   - name: Arthur Cervero
     class: specialist
@@ -117,6 +130,8 @@ parties:
       initiative: veteran
     weapon: hunting_rifle
     protection: light
+    powers: [advanced_ballistics]  # estimado
+    modifications: [energetic, explosive]  # estimado
     portrait: /art/agents/arthur_cervero.webp
   - name: Dante
     # Occultist (wiki, track Sagaz, affinity Morte); weapon estimado.
@@ -132,6 +147,8 @@ parties:
     grades:
       ranged: trained
     weapon: pistol
+    powers: [potent_ritual, element_specialist]  # estimado
+    modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/dante.webp
   - name: Cesar "Kaiser" Cohen
     # Combatant (wiki); "surprisingly agile" hacker; weapon estimado.
@@ -149,6 +166,8 @@ parties:
       initiative: trained
     weapon: submachine_gun
     protection: light
+    powers: [defensive_reflexes]  # estimado
+    modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/cesar_cohen.webp
 # NEX 50 estimado: the team is past 50% in Calamidade (Arthur 55%, wiki).
 - id: iconic_equipe_abutres
@@ -171,6 +190,8 @@ parties:
       fortitude: veteran
     weapon: battleaxe
     protection: light
+    powers: [heavy_blow, defensive_reflexes]  # estimado
+    modifications: [energetic]  # estimado
     portrait: /art/agents/antonio_pontevedra.webp
   - name: Rubens Naluti
     # Specialist (wiki, track Atirador de Elite Socorrista); silenced pistol (wiki).
@@ -188,6 +209,8 @@ parties:
       initiative: trained
     weapon: pistol
     protection: light
+    powers: [advanced_ballistics]  # estimado
+    modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/rubens_naluti.webp
   - name: Carina Leone
     # Specialist (wiki, track Artista Marcial, stealthy); unarmed is never a sheet weapon, so a
@@ -206,6 +229,8 @@ parties:
       initiative: trained
     weapon: machete
     protection: light
+    powers: [urban_ninja]  # estimado
+    modifications: [energetic, vibrant]  # estimado
     portrait: /art/agents/carina_leone.webp
   - name: Dante
     # Transcended at 50% before Calamidade (wiki).
@@ -221,6 +246,8 @@ parties:
     grades:
       ranged: trained
     weapon: pistol
+    powers: [potent_ritual, element_specialist]  # estimado
+    modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/dante.webp
 # NEX 50 estimado, the same as the Abutres: the other team of Calamidade, the players' Kian
 # side. Class and affinity from the wiki; no NEX given.
@@ -244,6 +271,8 @@ parties:
       initiative: trained
     weapon: sniper_rifle
     protection: light
+    powers: [advanced_ballistics]  # estimado
+    modifications: [explosive]  # estimado
     portrait: /art/agents/artemis_rodrigues.webp
   - name: Theodore "T-Bag" Bagwell
     # Specialist (wiki, affinity Sangue); his Kukri machete (wiki).
@@ -261,6 +290,8 @@ parties:
       reflexes: trained
     weapon: machete
     protection: light
+    powers: [urban_ninja]  # estimado
+    modifications: [energetic, vibrant]  # estimado
     portrait: /art/agents/theodore_bagwell.webp
   - name: Boris Lukic
     # Combatant (wiki, affinity Morte); his gadanha -> scythe (wiki).
@@ -278,6 +309,8 @@ parties:
       fortitude: veteran
     weapon: scythe
     protection: light
+    powers: [heavy_blow, defensive_reflexes]  # estimado
+    modifications: [energetic, vibrant, predatory]  # estimado
     portrait: /art/agents/boris_lukic.webp
   - name: Damir Lukic
     # Occultist (wiki, affinity Conhecimento); fights with a cursed cane -> baton (wiki).
@@ -293,6 +326,8 @@ parties:
     grades:
       melee: trained
     weapon: baton
+    powers: [potent_ritual, element_specialist]  # estimado
+    modifications: [energetic, vibrant]  # estimado
     portrait: /art/agents/damir_lukic.webp
 # NEX 45 estimado, the same as the Força D: the other agents of Desconjuração.
 - id: iconic_desconjuracao
@@ -316,6 +351,8 @@ parties:
       initiative: trained
     weapon: pistol
     protection: light
+    powers: [advanced_ballistics]  # estimado
+    modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/elizabeth_webber.webp
   - name: Erin Parker
     # Specialist (wiki), a mechanical engineer who fights with grenades; grenades are no sheet
@@ -333,6 +370,8 @@ parties:
       ranged: veteran
     weapon: pistol
     protection: light
+    powers: [advanced_ballistics]  # estimado
+    modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/erin_parker.webp
   - name: Luciano Carvalho
     # Occultist (wiki), ex-military; an occultist takes no assault rifle, so his Glock 17 ->
@@ -349,6 +388,8 @@ parties:
     grades:
       ranged: veteran
     weapon: pistol
+    powers: [potent_ritual, element_specialist]  # estimado
+    modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/luciano_carvalho.webp
 # NEX 25 estimado: the wiki gives no NEX for Sinais do Outro Lado. Class and track of each
 # agent from the wiki.
@@ -372,6 +413,8 @@ parties:
       fortitude: trained
     weapon: sledgehammer
     protection: light
+    powers: [heavy_blow]  # estimado
+    modifications: [accurate]  # estimado
     portrait: /art/agents/lirio_tellini.webp
   - name: Dara Alice Venturini
     # Specialist, track Médica de Campo (wiki); a specialist takes no submachine gun, so a
@@ -390,6 +433,8 @@ parties:
       ranged: trained
     weapon: pistol
     protection: light
+    powers: [advanced_ballistics]  # estimado
+    modifications: [accurate, explosive]  # estimado
     portrait: /art/agents/dara_venturini.webp
   - name: Francisco "Chico" Albuquerque
     # Specialist, track Técnico (wiki); submachine gun on the wiki -> pistol, as Dara.
@@ -406,6 +451,8 @@ parties:
       ranged: trained
     weapon: pistol
     protection: light
+    powers: [advanced_ballistics]  # estimado
+    modifications: [accurate, explosive]  # estimado
     portrait: /art/agents/francisco_albuquerque.webp
   - name: Alexandre "Xande"
     # Occultist, track Lâmina Paranormal (wiki); his bat (taco) -> baton.
@@ -421,6 +468,8 @@ parties:
     grades:
       melee: trained
     weapon: baton
+    powers: [potent_ritual]  # estimado
+    modifications: [accurate, cruel]  # estimado
     portrait: /art/agents/alexandre.webp
   - name: Guilherme "Guizo" Santos
     # Occultist, track Graduado (wiki); machete (wiki).
@@ -436,6 +485,8 @@ parties:
     grades:
       melee: trained
     weapon: machete
+    powers: [potent_ritual]  # estimado
+    modifications: [accurate, cruel]  # estimado
     portrait: /art/agents/guilherme_santos.webp
 # NEX 20 estimado: the wiki gives no NEX for O Segredo na Floresta; Cristopher would be about
 # 40% (wiki, from the narrator).
@@ -459,6 +510,8 @@ parties:
       initiative: trained
     weapon: pistol
     protection: light
+    powers: [advanced_ballistics]  # estimado
+    modifications: [accurate, explosive]  # estimado
     portrait: /art/agents/elizabeth_webber.webp
   - name: Arthur Cervero
     class: specialist
@@ -475,6 +528,8 @@ parties:
       initiative: trained
     weapon: hunting_rifle
     protection: light
+    powers: [advanced_ballistics]  # estimado
+    modifications: [accurate]  # estimado
     portrait: /art/agents/arthur_cervero.webp
   - name: Joui Jouki
     # Before Desconjuração he trains agility (wiki); katana (wiki).
@@ -492,6 +547,8 @@ parties:
       reflexes: trained
     weapon: katana
     protection: light
+    powers: [heavy_blow]  # estimado
+    modifications: [accurate, cruel]  # estimado
     portrait: /art/agents/joui_jouki.webp
   - name: Cesar "Kaiser" Cohen
     class: combatant
@@ -508,6 +565,8 @@ parties:
       initiative: trained
     weapon: submachine_gun
     protection: light
+    powers: [defensive_reflexes]  # estimado
+    modifications: [accurate, explosive]  # estimado
     portrait: /art/agents/cesar_cohen.webp
   - name: Cristopher Cohen
     # About 40% (wiki); a veteran agent of the Ordem. Class, trail and weapon estimado.
@@ -525,6 +584,8 @@ parties:
       fortitude: trained
     weapon: shotgun
     protection: light
+    powers: [defensive_reflexes]  # estimado
+    modifications: [energetic]  # estimado
     portrait: /art/agents/cristopher_cohen.webp
 # NEX 10 estimado: A Ordem Paranormal ran on an earlier system with no classes, so every class
 # and trail here is estimado from the agent's weapons and role in the wiki article.
@@ -598,4 +659,5 @@ parties:
     grades:
       ranged: trained
     weapon: revolver
+    modifications: [explosive]  # estimado
     portrait: /art/agents/daniel_hartmann.webp
