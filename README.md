@@ -197,6 +197,16 @@ o que liga cada modelo ao run que gerou seus dados. Para gravar em outro lugar, 
 `MLFLOW_TRACKING_URI`. O MLflow vem no grupo `train` do uv; uma máquina que só serve a demo
 pode instalar sem ele com `uv sync --no-group train`.
 
+### Notebooks
+
+O estudo do modelo está em `notebooks/`, com as saídas salvas: dados (`01_dados`), comparação
+de modelos (`02_modelos`), SHAP (`03_explicacao`) e experimentos (`04_experimentos`). Eles leem
+os modelos, os relatórios e o MLflow já gerados, sem retreinar. Depois de um retreino:
+
+```sh
+make notebooks   # executa os quatro e regrava as saídas (~1 min)
+```
+
 ## Demo
 
 O mestre monta a party (classe, NEX, atributos, arma, proteção e grau de ataque) e o
