@@ -130,6 +130,14 @@ def test_without_a_detector_there_is_no_ood_score() -> None:
     assert "ood_score" not in body["model"]
 
 
+def test_approximated_threats_get_their_own_notice() -> None:
+    threats = [{"id": "zombie", "count": 2}, {"id": "caiman", "count": 1}]
+    api = client(approximated_threats=frozenset({"zombie"}))
+    body = api.post("/api/encounter/predict", json={**ENCOUNTER, "threats": threats}).json()
+    notice = next(notice for notice in body["notices"] if notice["id"] == "simulator_approximates")
+    assert notice["text"] == "Habilidades especiais aproximadas na simulação: Zumbi."
+
+
 def test_missing_model_leaves_only_a_notice() -> None:
     status = PredictorStatus(None, "Modelo não encontrado.")
     body = client(predictor=status).post("/api/encounter/predict", json=ENCOUNTER).json()

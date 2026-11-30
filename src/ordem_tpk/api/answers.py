@@ -64,6 +64,20 @@ def training_reasons(
     return [OUTSIDE_TRAINING_NOTICE, *reasons] if reasons else []
 
 
+def approximation_notices(context: ApiContext, spec: EncounterSpec) -> list[schemas.Notice]:
+    """``simulator_approximates`` naming the picked threats whose abilities are approximated.
+
+    ``approximation_notices(context, spec)[0].text.endswith("Kerberos.")``
+    """
+    names = context.demo.display_names
+    picked = [tid for tid in dict.fromkeys(spec.threat_ids) if tid in context.approximated_threats]
+    if not picked:
+        return []
+    listed = ", ".join(names.get(threat_id, threat_id) for threat_id in picked)
+    text = f"Habilidades especiais aproximadas na simulação: {listed}."
+    return [schemas.Notice(id="simulator_approximates", text=text)]
+
+
 def model_estimate(
     context: ApiContext, assessment: EncounterAssessment
 ) -> tuple[RiskEstimate | None, list[schemas.Notice]]:
@@ -91,6 +105,7 @@ def predict(context: ApiContext, spec: EncounterSpec) -> schemas.Prediction:
     reasons = training_reasons(context, spec, assessment.features, score)
     if reasons:
         notices.append(schemas.Notice(id="outside_training", text=" ".join(reasons)))
+    notices += approximation_notices(context, spec)
     if estimate is not None:
         clash = book_disagreement(assessment.balance.category, estimate.p_tpk)
         notices += [schemas.Notice(id="book_disagrees", text=clash)] if clash else []

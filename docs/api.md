@@ -83,7 +83,8 @@ Resposta instantânea do modelo para um encontro. Corpo:
 
 Ids de `notices`: `model_unavailable` (sem arquivo do modelo, ou só o modelo do outro catálogo),
 `model_failed` (o modelo falhou neste encontro), `outside_training` (fora do que o modelo viu no
-treino: vale a simulação), e
+treino: vale a simulação), `simulator_approximates` (alguma ameaça escolhida tem habilidades que o
+simulador só aproxima; vale para o modelo e para a simulação, e o texto traz os nomes) e
 `book_disagrees`. Com `valid: false` a resposta é 200 e traz só `valid` e `problems`.
 
 `in_training_range` vem do detector de fora do treino salvo com o modelo (`model/ood.py`): a
@@ -92,6 +93,9 @@ encontros de treino. `model.ood_score` é essa distância dividida pelo limiar; 
 percentil 99 da mesma distância nos encontros de teste, então cerca de 1% dos encontros sorteados
 como o treino passa de 1. Um modelo salvo antes do detector não manda `ood_score`, e aí valem as
 faixas por feature de `configs/training_region.yaml` e o limite de mistura de NEX.
+
+As ameaças aproximadas vêm de `configs/encounters.yaml`, na chave `approximated_threats` ou
+`calculator_only_threats` (id → motivo, ou lista de ids).
 
 ### `POST /api/encounter/simulate`
 

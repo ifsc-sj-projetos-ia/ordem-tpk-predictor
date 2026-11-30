@@ -14,6 +14,7 @@ from ordem_tpk.catalog.files import read_yaml
 from ordem_tpk.demo.files import load_demo_context
 from ordem_tpk.demo.risk import PredictorStatus, RiskPredictor, load_catalog_predictor
 from ordem_tpk.demo.sources import DemoContext, catalog_source
+from ordem_tpk.sheets.approximated_threats import parse_approximated_threats
 from ordem_tpk.sheets.files import (
     load_party_presets,
     load_scenario_presets,
@@ -47,6 +48,8 @@ class ApiContext:
     web_dist: Path
     # web/public/art: the wiki portraits (docs/adr/0006).
     art_dir: Path
+    # Threats whose special abilities the simulator only approximates.
+    approximated_threats: frozenset[str] = frozenset()
 
 
 def threat_tags(threats_doc: object) -> dict[str, tuple[str | None, str | None]]:
@@ -81,6 +84,7 @@ def load_api_context(repo_root: Path, load_model: Callable[[Path], RiskPredictor
         experiments=_read_report(demo.source.reports_path / "experiments" / "summary.json"),
         web_dist=repo_root / WEB_DIST,
         art_dir=repo_root / WEB_ART,
+        approximated_threats=parse_approximated_threats(read_yaml(demo.source.encounters_path)),
     )
 
 
