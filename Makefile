@@ -1,4 +1,4 @@
-.PHONY: verify format hooks rulebook-text data reference demo train demo-check experiments reproduce-small \
+.PHONY: verify format hooks rulebook-text data reference demo train-check experiments reproduce-small \
 	data-generic reference-generic train-generic serve \
 	web-install web-dev web-build web-verify
 
@@ -37,10 +37,6 @@ data:
 reference:
 	uv run python scripts/generate_dataset.py --reference --encounters-count $(REFERENCE_K) \
 		--simulations $(REFERENCE_M) --seed 1 --out data/reference/reference.parquet
-
-# Game-master demo in the browser (http://localhost:8501).
-demo:
-	uv run streamlit run app/streamlit_app.py
 
 # Trains the surrogate on the simulated dataset; scores it against the Monte Carlo
 # reference set too when one has been generated.

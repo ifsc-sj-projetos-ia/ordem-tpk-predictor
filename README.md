@@ -111,7 +111,6 @@ make hooks       # ativa os hooks do git
 | `make reproduce-small` | Pipeline inteiro em escala pequena, só com as ameaças genéricas |
 | `make data-generic reference-generic train-generic` | O mesmo pipeline só com as ameaças genéricas: grava `models/tpk_predictor_generic.joblib` e `reports/generic/` |
 | `make serve` | Sobe a API e a interface React construída em <http://127.0.0.1:8000> |
-| `make demo` | Abre a demo para o mestre em <http://localhost:8501> |
 | `make demo-check` | Confere em menos de 60 s que a demo abre nesta máquina |
 
 `make data` e `make reference` usam `livro/creatures.yaml` quando ele existe; sem ele, as
@@ -210,12 +209,12 @@ Python certo sozinho.
 # Linux/macOS (no Windows: powershell -c "irm https://astral.sh/uv/install.ps1 | iex")
 curl -LsSf https://astral.sh/uv/install.sh | sh
 uv sync
-make demo        # ou: uv run streamlit run app/streamlit_app.py
+make serve       # ou: uv run python -m ordem_tpk.api
 ```
 
-Abra <http://localhost:8501>. Sem o modelo do catálogo ativo (veja acima), a demo avisa e segue só com a simulação Monte Carlo. A barra
-lateral mostra qual catálogo de ameaças está ativo: `livro/creatures.yaml` se existir na
-máquina, senão `configs/generic_threats.yaml`.
+Abra <http://127.0.0.1:8000>. Sem o modelo do catálogo ativo (veja acima), a interface avisa e
+segue só com a simulação Monte Carlo. O catálogo de ameaças ativo é `livro/creatures.yaml` se
+existir na máquina, senão `configs/generic_threats.yaml`.
 
 ### Interface web (React)
 
@@ -238,15 +237,6 @@ make web-build     # gera web/dist (faça commit dele depois de mudar a interfac
 Sem backend rodando, `make web-dev` usa dados de exemplo e mostra o selo "dados de exemplo";
 `VITE_API=mock` força isso também num build. O tema claro abre com `?tema=claro`.
 
-### Streamlit Community Cloud
-
-1. Crie o app apontando para este repositório e para `app/streamlit_app.py`, com Python 3.13
-   nas configurações avançadas; as dependências vêm do `pyproject.toml`.
-2. A nuvem só tem o que está versionado: roda com o catálogo genérico, nunca com as fichas
-   reais (ADR 0001).
-3. `models/` não é versionado; sem o modelo, a demo fica só com Monte Carlo. Para mostrar a
-   previsão, publique um modelo treinado com o catálogo genérico.
-
 ### Plano B: Google Colab
 
 Se a máquina não deixar instalar nada, abra um notebook no Colab e rode:
@@ -254,10 +244,10 @@ Se a máquina não deixar instalar nada, abra um notebook no Colab e rode:
 ```sh
 !pip install -q uv
 !git clone <url-do-repositório> && cd ordem-tpk-predictor && uv sync
-!cd ordem-tpk-predictor && nohup uv run streamlit run app/streamlit_app.py --server.headless true --server.port 8501 &
+!cd ordem-tpk-predictor && nohup uv run python -m ordem_tpk.api &
 ```
 
-e exponha a porta 8501 com um túnel (por exemplo `npx localtunnel --port 8501`). Se o túnel
+e exponha a porta 8000 com um túnel (por exemplo `npx localtunnel --port 8000`). Se o túnel
 falhar, as funções de `ordem_tpk.demo` rodam direto numa célula do notebook.
 
 ## Limitações e uso responsável
@@ -290,7 +280,8 @@ Detalhes em [docs/relatorio.md](docs/relatorio.md) e no [data card](docs/data_ca
 | `data/reference/` | Encontros simulados muitas vezes, usados como referência na avaliação |
 | `models/` | Modelos treinados |
 | `reports/` | Métricas, figuras e o resumo dos experimentos |
-| `app/` | Demo para o mestre (Streamlit) |
+| `src/ordem_tpk/api/` | API (FastAPI) que serve o modelo, o simulador e a interface |
+| `web/` | Interface React: calculadora e modo apresentação |
 | `docs/` | Relatório, data card, requisitos, figuras e ADRs (`docs/adr/`) |
 
 Arquivos de `data/` e `models/` não são versionados: são reproduzíveis pelos scripts com

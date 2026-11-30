@@ -22,19 +22,17 @@ Z_95 = 1.96
 
 @dataclass(frozen=True)
 class Verdict:
-    """One RF01.b band of P(TPK): code name, Portuguese label, color and written range."""
+    """One RF01.b band of P(TPK): code name, Portuguese label and written range."""
 
     name: str
     label: str
-    # A Streamlit markdown color (":green[...]"), always shown with the label, never alone.
-    color: str
     band: str
 
 
-CALM = Verdict("calm", "Tranquilo", "green", "P(TPK) abaixo de 5%")
-TENSE = Verdict("tense", "Tenso", "yellow", "P(TPK) entre 5% e 15%")
-DANGEROUS = Verdict("dangerous", "Perigoso", "orange", "P(TPK) entre 15% e 35%")
-DEADLY = Verdict("deadly", "Mortal", "red", "P(TPK) acima de 35%")
+CALM = Verdict("calm", "Tranquilo", "P(TPK) abaixo de 5%")
+TENSE = Verdict("tense", "Tenso", "P(TPK) entre 5% e 15%")
+DANGEROUS = Verdict("dangerous", "Perigoso", "P(TPK) entre 15% e 35%")
+DEADLY = Verdict("deadly", "Mortal", "P(TPK) acima de 35%")
 VERDICT_BANDS_TEXT = (
     "Faixas de P(TPK): tranquilo abaixo de 5%, tenso de 5% a 15%, "
     "perigoso de 15% a 35%, mortal acima de 35%."

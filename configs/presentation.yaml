@@ -1,4 +1,4 @@
-# Scripted encounters of the presentation mode (app/pages/1_Apresentacao.py, RF03.a).
+# Scripted encounters of the presentation mode (web/src/presentation, RF03.a).
 # One list per catalog: "real" runs when livro/creatures.yaml is present (author's machine,
 # threats referenced by id only, docs/adr/0001), "generic" everywhere else (docs/adr/0004).
 #

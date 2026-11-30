@@ -1,5 +1,4 @@
-"""Presentation mode: the guided, projector-friendly demo script.
+"""Presentation mode: the scripted encounters, wording and closing scoreboard it shows.
 
-Pure logic only (script config, steps, wording, HTML); app/pages/1_Apresentacao.py is the
-Streamlit adapter over it.
+Pure logic only; the API serves it and the React page in web/src/presentation renders it.
 """

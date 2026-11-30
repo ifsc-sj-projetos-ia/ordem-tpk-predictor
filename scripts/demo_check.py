@@ -33,7 +33,6 @@ SMALL_SIMULATIONS = 200
 LIBRARIES = (
     "fastapi",
     "uvicorn",
-    "streamlit",
     "pandas",
     "pyarrow",
     "sklearn",

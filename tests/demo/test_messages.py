@@ -49,7 +49,7 @@ def test_verdict_bands(p_tpk: float, name: str) -> None:
 
 def test_verdict_carries_text_and_color() -> None:
     verdict = verdict_for(0.5)
-    assert (verdict.label, verdict.color) == ("Mortal", "red")
+    assert verdict.label == "Mortal"
     assert "acima de 35%" in verdict.band
     assert "5%" in VERDICT_BANDS_TEXT
     assert "35%" in VERDICT_BANDS_TEXT
