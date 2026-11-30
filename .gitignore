@@ -24,6 +24,10 @@ data/reference/*
 models/*
 !**/.gitkeep
 
+# MLflow store: run database and logged artifacts (make mlflow-ui)
+mlflow.db
+mlruns/
+
 # Report outputs: only the small experiment summaries are versioned
 reports/experiments/*
 !reports/experiments/summary.md

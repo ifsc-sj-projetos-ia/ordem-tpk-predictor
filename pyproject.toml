@@ -34,6 +34,14 @@ dev = [
     "ruff>=0.8",
     "types-pyyaml>=6.0.12.20261122",
 ]
+# Experiment tracking for the dataset, training and experiment scripts; serving the API
+# never imports it.
+train = [
+    "mlflow>=3.18.0",
+]
+
+[tool.uv]
+default-groups = ["dev", "train"]
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
