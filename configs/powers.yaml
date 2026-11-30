@@ -85,16 +85,86 @@ ritual_cost_by_circle: {1: 1, 2: 3, 3: 6, 4: 10}
 # sustained: the caster pays 1 PE (free action) at the start of each own turn to keep it,
 # one sustained ritual at a time.  # p. 120
 # action: standard or full (ação completa).
-# One representative direct-damage ritual per circle, base form only.
+# save: none = no save (some discente forms); save_effect partial = a passed save takes
+# pass_damage instead of half.  # p. 121
+# element: the ritual's element (blood, death, energy, knowledge, fear), as the ritual list
+# prints it; damage_type is what resistances see and may differ (Eletrocussão: electricity).
+# forms: advanced forms (discente, verdadeiro). Each costs the base cost + extra_cost, needs
+# requires_circle when the book asks for one, and changes only the fields it lists. One form
+# per cast, and its whole cost must fit the PE limit.  # p. 121
+# Forms that need affinity are left out: affinity is not modeled (docs/adr/0008).
+# Combat-relevant direct-damage rituals; the riders (conditions, bleeding, healing the
+# caster, a melee attack inside the ritual) are not modeled, so each row is a lower bound.
 rituals:
-  - {circle: 1, from_nex: 5, id: electrocution, cost: 1, action: standard, damage: {dice: 3, sides: 6, bonus: 0, times: 1}, damage_type: electricity, targets: 1, area_hits_allies: false, save: fortitude, save_effect: half, range: short, sustained: false}  # eletrocussao, p. 131
+  # Base: 1 target, vulnerable for a round on a failed save (condition not modeled).
+  - circle: 1
+    from_nex: 5
+    id: electrocution
+    element: energy
+    cost: 1
+    action: standard
+    damage: {dice: 3, sides: 6, bonus: 0, times: 1}
+    damage_type: electricity
+    targets: 1
+    area_hits_allies: false
+    save: fortitude
+    save_effect: half
+    range: short
+    sustained: false
+    forms:
+      # A 30 m line; without a map it is aimed at the target alone.
+      - {form: discente, extra_cost: 2, requires_circle: 2, damage: {dice: 6, sides: 6, bonus: 0, times: 1}, damage_type: energy}
+      # One bolt per chosen target.
+      - {form: verdadeiro, extra_cost: 5, requires_circle: 3, damage: {dice: 8, sides: 6, bonus: 0, times: 1}, damage_type: energy, targets: all_in_area}
+    # eletrocussao, p. 131
   # Damage is half slashing, half blood; the bleeding after it is not modeled.
-  - {circle: 2, from_nex: 25, id: flay, cost: 3, action: standard, damage: {dice: 6, sides: 8, bonus: 0, times: 1}, damage_type: blood, targets: 1, area_hits_allies: false, save: fortitude, save_effect: half, range: touch, sustained: false}  # descarnar, p. 129
+  - circle: 2
+    from_nex: 25
+    id: flay
+    element: blood
+    cost: 3
+    action: standard
+    damage: {dice: 6, sides: 8, bonus: 0, times: 1}
+    damage_type: blood
+    targets: 1
+    area_hits_allies: false
+    save: fortitude
+    save_effect: half
+    range: touch
+    sustained: false
+    forms:
+      - {form: discente, extra_cost: 3, requires_circle: 3, damage: {dice: 10, sides: 8, bonus: 0, times: 1}}
+    # descarnar, p. 129
   # Damage on casting and again at the start of each target turn while sustained;
-  # ends after the target passes two saves in a row.
-  - {circle: 3, from_nex: 55, id: boil_blood, cost: 6, action: standard, damage: {dice: 4, sides: 8, bonus: 0, times: 1}, damage_type: blood, targets: 1, area_hits_allies: false, save: fortitude, save_effect: half, range: short, sustained: true}  # ferver sangue, p. 132
+  # ends after the target passes two saves in a row. Verdadeiro needs affinity.
+  - {circle: 3, from_nex: 55, id: boil_blood, element: blood, cost: 6, action: standard, damage: {dice: 4, sides: 8, bonus: 0, times: 1}, damage_type: blood, targets: 1, area_hits_allies: false, save: fortitude, save_effect: half, range: short, sustained: true}  # ferver sangue, p. 132
   # 3d10 x 10 to every being in a 15 m burst around the caster (allies too, caster spared).
-  - {circle: 4, from_nex: 85, id: energy_burst, cost: 10, action: full, damage: {dice: 3, sides: 10, bonus: 0, times: 10}, damage_type: energy, targets: all_in_area, area_hits_allies: true, save: fortitude, save_effect: half, range: personal, sustained: false}  # deflagracao de energia, p. 129
+  - circle: 4
+    from_nex: 85
+    id: energy_burst
+    element: energy
+    cost: 10
+    action: full
+    damage: {dice: 3, sides: 10, bonus: 0, times: 10}
+    damage_type: energy
+    targets: all_in_area
+    area_hits_allies: true
+    save: fortitude
+    save_effect: half
+    range: personal
+    sustained: false
+    forms:
+      # Only targets of the caster's choice: allies are spared.
+      - {form: verdadeiro, extra_cost: 5, area_hits_allies: false}
+    # deflagracao de energia, p. 129
+
+# Element against creature: a ritual of the element that oppresses the creature's makes
+# its save lose 2 dice; a ritual of the creature's own element gives it 2 more. Fear is
+# neutral: it oppresses nothing and nothing oppresses it.  # p. 118
+ritual_elements:
+  save_dice: 2
+  # ritual element: creature element it oppresses
+  oppresses: {blood: knowledge, knowledge: energy, energy: death, death: blood}
 
 # Save DC against an agent's ability or ritual: 10 + PE limit + attribute;
 # rituals use Presence.  # p. 78, p. 121

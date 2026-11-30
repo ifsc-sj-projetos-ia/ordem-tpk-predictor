@@ -20,6 +20,8 @@ class ThreatSpec:
     defenses: DamageDefenses
     reflexes: CheckBonus = field(kw_only=True)
     will: CheckBonus = field(kw_only=True)
+    # The creature's element (rulebook p. 118); None for a person or a generic threat.
+    element: str | None = field(default=None, kw_only=True)
 
 
 def spawn_threat(spec: ThreatSpec, instance: int = 1) -> Being:
@@ -38,4 +40,5 @@ def spawn_threat(spec: ThreatSpec, instance: int = 1) -> Being:
         defenses=spec.defenses,
         reflexes=spec.reflexes,
         will=spec.will,
+        element=spec.element,
     )

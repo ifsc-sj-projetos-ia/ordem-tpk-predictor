@@ -9,7 +9,14 @@ from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side, Status, Susta
 from ordem_tpk.rules.combat import run_combat
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
 from ordem_tpk.rules.powers import ClassPowers, DamageRitual, Powers, agent_powers
-from ordem_tpk.rules.rituals import cast_ritual, expected_ritual_damage, save_check, tick_sustained
+from ordem_tpk.rules.rituals import (
+    cast_ritual,
+    element_dice,
+    expected_ritual_damage,
+    save_chance,
+    save_check,
+    tick_sustained,
+)
 from ordem_tpk.rules.tactics import choose_ritual, expected_turn_damage, plan_turn
 from tests.fakes import ScriptedRandom
 
@@ -162,3 +169,53 @@ def test_lone_occultist_burst_hits_every_threat() -> None:
     run_combat(Random(5), [caster], threats, max_rounds=1)
     assert all(threat.hit_points < 1000 for threat in threats)
     assert caster.status is Status.ACTIVE
+
+
+def test_oppressing_element_takes_two_save_dice_and_own_element_gives_two() -> None:
+    # p. 118: Death oppresses Blood. 1d20+10 vs DC 20 passes 55%; with -2 dice the pool is
+    # 3d20 keep the lowest (0.55^3), with +2 dice 3d20 keep the highest (1 - 0.45^3).
+    death = replace(ZAP, element="death", oppresses="blood", element_save_dice=2)
+    blood = replace(make_being(save=CheckBonus(1, 10)), element="blood")
+    assert element_dice(death, blood) == -2
+    assert save_chance(death, 20, blood) == pytest.approx(0.55**3)
+    same = replace(death, element="blood", oppresses="knowledge")
+    assert save_chance(same, 20, blood) == pytest.approx(1 - 0.45**3)
+    assert element_dice(death, make_being()) == 0
+
+
+def test_oppressed_creature_rolls_its_save_with_fewer_dice() -> None:
+    death = replace(ZAP, element="death", oppresses="blood", element_save_dice=2)
+    target = replace(make_being(save=CheckBonus(1, 10)), element="blood")
+    # Damage 3 + 4; the save rolls 3 dice and keeps the lowest: 2 + 10 fails.
+    cast_ritual(ScriptedRandom([3, 4, 20, 20, 2]), occultist(), death, [target])
+    assert target.hit_points == 493
+
+
+def test_partial_save_takes_the_reduced_damage() -> None:
+    # Inexistir, p. 134: a passed Will save takes 2d12 instead of the full damage.
+    erase = replace(
+        FLAY, save="will", half_on_save=False, pass_damage=DamageComponent(2, 12, 0, "blood")
+    )
+    target = make_being(save=CheckBonus(1, 10))
+    assert expected_ritual_damage(erase, 20, target) == pytest.approx(0.45 * 27 + 0.55 * 13)
+    # Damage 6 x 1 = 6; save 20 passes; reduced 5 + 7 = 12.
+    cast_ritual(ScriptedRandom([1] * 6 + [20, 5, 7]), occultist(), erase, [target])
+    assert target.hit_points == 488
+
+
+def test_no_save_form_always_lands_in_full() -> None:
+    sure = replace(ZAP, save="none")
+    target = make_being(save=CheckBonus(5, 50))
+    assert (save_chance(sure, 20, target), expected_ritual_damage(sure, 20, target)) == (0.0, 7.0)
+    cast_ritual(ScriptedRandom([3, 4]), occultist(), sure, [target])
+    assert target.hit_points == 493
+
+
+def test_policy_pays_for_a_form_only_within_the_pe_limit() -> None:
+    # p. 121: the whole cost of an advanced form must fit the limit (10 here).
+    strong = replace(FLAY, form="discente", cost=8, damage=DamageComponent(10, 8, 0, "blood"))
+    too_big = replace(strong, form="verdadeiro", cost=11, damage=DamageComponent(20, 8, 0, "blood"))
+    caster = occultist(rituals=(FLAY, strong, too_big))
+    assert choose_ritual(caster, make_being(), True, False) is strong
+    caster.trail_state.spent = 3
+    assert choose_ritual(caster, make_being(), True, False) is FLAY

@@ -14,8 +14,9 @@ from ordem_tpk.rules.dice import D20_SIDES, dice_pool, roll_test
 from ordem_tpk.rules.wounds import apply_damage
 
 
-def face_probability_at_least(check: CheckBonus, face: int) -> float:
-    """Probability that the kept d20 face is >= ``face``.
+def face_probability_at_least(check: CheckBonus, face: int, dice_modifier: int = 0) -> float:
+    """Probability that the kept d20 face is >= ``face``, with ``dice_modifier`` dice more
+    (or fewer) in the pool.
 
     >>> face_probability_at_least(CheckBonus(1, 0), 19)
     0.1
@@ -24,19 +25,19 @@ def face_probability_at_least(check: CheckBonus, face: int) -> float:
         return 1.0
     if face > D20_SIDES:
         return 0.0
-    pool = dice_pool(check.dice)
+    pool = dice_pool(check.dice, dice_modifier)
     if pool.keep_highest:
         return 1 - ((face - 1) / D20_SIDES) ** pool.count
     return ((D20_SIDES + 1 - face) / D20_SIDES) ** pool.count
 
 
-def hit_probability(check: CheckBonus, defense: int) -> float:
-    """Probability that an attack check meets the target's Defense.
+def hit_probability(check: CheckBonus, defense: int, dice_modifier: int = 0) -> float:
+    """Probability that a check meets ``defense`` (a Defense or a DC).
 
     >>> round(hit_probability(CheckBonus(2, 5), 17), 4)
     0.6975
     """
-    return face_probability_at_least(check, defense - check.bonus)
+    return face_probability_at_least(check, defense - check.bonus, dice_modifier)
 
 
 def critical_probability(attack: Attack, defense: int) -> float:

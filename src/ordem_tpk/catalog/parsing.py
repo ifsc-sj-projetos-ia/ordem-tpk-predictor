@@ -240,6 +240,7 @@ def parse_threat(entry: object, where: str) -> ThreatSpec:
         defenses=parse_damage_defenses(fields, where),
         reflexes=_parse_save(fields, "reflexes", where),
         will=_parse_save(fields, "will", where),
+        element=_optional_str(fields, "element", where),
     )
 
 

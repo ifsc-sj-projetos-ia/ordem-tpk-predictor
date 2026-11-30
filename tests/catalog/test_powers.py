@@ -9,6 +9,7 @@ import yaml
 from ordem_tpk.catalog.parsing import build_catalog, parse_rules
 from ordem_tpk.catalog.powers import parse_powers
 from ordem_tpk.rules.agents import has_proficiency
+from ordem_tpk.rules.damage import DamageComponent
 
 CONFIGS = Path(__file__).parents[2] / "configs"
 
@@ -68,6 +69,7 @@ def ritual(**overrides: Any) -> dict[str, Any]:
         "save_effect": "half",
         "range": "short",
         "sustained": False,
+        "element": "energy",
     }
     return entry | overrides
 
@@ -93,17 +95,57 @@ def powers_doc(**overrides: Any) -> dict[str, Any]:
             ),
         ],  # fmt: skip
         "ritual_dc": {"base": 10, "add": ["effort_limit", "presence"]},
+        "ritual_elements": {"save_dice": 2, "oppresses": {"energy": "death"}},
         "heavy_protection": {"combatant_from_nex": 40},
     }
     return doc | overrides
 
 
-def test_project_rituals_follow_their_circles() -> None:
+def test_project_rituals_cover_every_circle() -> None:
     rituals = parse_powers(read("powers.yaml")).rituals
-    assert [spell.circle for spell in rituals.rituals] == [1, 2, 3, 4]
+    assert {spell.circle for spell in rituals.rituals} == {1, 2, 3, 4}
     assert (rituals.dc_base, rituals.dc_terms) == (10, ("effort_limit", "presence"))
-    burst = rituals.rituals[3]
+    burst = next(spell for spell in rituals.rituals if spell.ritual_id == "energy_burst")
     assert (burst.times, burst.area, burst.hits_allies, burst.sustained) == (10, True, True, False)
+    chosen = next(spell for spell in rituals.rituals if spell.form == "verdadeiro")
+    assert (chosen.ritual_id, chosen.damage, chosen.area) == (
+        "electrocution",
+        DamageComponent(8, 6, 0, "energy"),
+        True,
+    )
+
+
+def test_a_form_adds_its_cost_and_takes_the_circle_it_requires() -> None:
+    zap_true = {"form": "verdadeiro", "extra_cost": 5, "requires_circle": 2, "save": "none"}
+    rituals = parse_powers(powers_doc(rituals=[ritual(forms=[zap_true])])).rituals.rituals
+    base, true = rituals
+    assert (base.form, true.form, true.cost, true.from_nex, true.save) == (
+        "basic",
+        "verdadeiro",
+        6,
+        20,
+        "none",
+    )
+    assert (true.element, true.oppresses, true.element_save_dice) == ("energy", "death", 2)
+
+
+@pytest.mark.parametrize(
+    ("form", "message"),
+    [
+        ({"form": "discente", "extra_cost": 2, "cost": 9}, r"has keys \['cost'\]"),
+        ({"form": "master", "extra_cost": 2}, "form is 'master'"),
+        ({"form": "discente", "extra_cost": 2, "requires_circle": 4}, "requires circle 4"),
+    ],
+)
+def test_malformed_form_names_the_value(form: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        parse_powers(powers_doc(rituals=[ritual(forms=[form])]))
+
+
+def test_element_relation_names_unknown_elements() -> None:
+    relation = {"save_dice": 2, "oppresses": {"energy": "rust"}}
+    with pytest.raises(ValueError, match="'energy': 'rust'"):
+        parse_powers(powers_doc(ritual_elements=relation))
 
 
 def test_only_the_occultist_gets_rituals() -> None:
@@ -132,6 +174,7 @@ def test_only_the_occultist_gets_rituals() -> None:
         (ritual(save="luck"), "save is 'luck'; expected one of"),
         (ritual(action="swift"), "action is 'swift'"),
         (ritual(sustained="yes"), "sustained must be true or false, got 'yes'"),
+        (ritual(save_effect="partial"), "missing key 'pass_damage'|pass_damage"),
     ],
 )
 def test_malformed_ritual_names_the_value(entry: dict[str, Any], message: str) -> None:

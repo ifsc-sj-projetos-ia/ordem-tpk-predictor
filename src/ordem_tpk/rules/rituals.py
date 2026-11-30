@@ -18,6 +18,7 @@ from ordem_tpk.rules.wounds import apply_damage
 
 SUSTAIN_COST = 1  # rulebook p. 120
 PASSES_TO_END = 2  # Ferver Sangue, p. 132
+NO_SAVE = "none"
 
 
 def save_check(being: Being, save: str) -> CheckBonus:
@@ -31,15 +32,40 @@ def save_check(being: Being, save: str) -> CheckBonus:
     return saves[save]
 
 
+def element_dice(ritual: DamageRitual, target: Being) -> int:
+    """Dice the target's save against ``ritual`` gains or loses from the elements: fewer
+    when the ritual's element oppresses the creature's, more when both match (p. 118).
+
+    ``element_dice(inexistir, blood_creature) == 0``
+    """
+    if target.element is None:
+        return 0
+    if target.element == ritual.oppresses:
+        return -ritual.element_save_dice
+    return ritual.element_save_dice if target.element == ritual.element else 0
+
+
+def save_chance(ritual: DamageRitual, dc: int, target: Being) -> float:
+    """Probability that ``target`` passes its save against ``ritual``.
+
+    ``save_chance(decay_discente, 20, zombie) == 0.0`` (no save)
+    """
+    if ritual.save == NO_SAVE:
+        return 0.0
+    return hit_probability(save_check(target, ritual.save), dc, element_dice(ritual, target))
+
+
 def expected_ritual_damage(ritual: DamageRitual, dc: int, target: Being) -> float:
-    """Expected damage of one strike on ``target``: full on a failed save, half (or none) on
-    a passed one, halved before resistance (rulebook p. 121).
+    """Expected damage of one strike on ``target``: full on a failed save; on a passed one
+    the reduced damage, or half (or none), halved before resistance (rulebook p. 121).
 
     ``expected_ritual_damage(electrocution, dc=16, target=zombie)``
     """
     full = ritual.damage.average * ritual.times
-    passed = hit_probability(save_check(target, ritual.save), dc)
+    passed = save_chance(ritual, dc, target)
     kept = full / 2 if ritual.half_on_save else 0.0
+    if ritual.pass_damage is not None:
+        kept = ritual.pass_damage.average
     kind, defenses = ritual.damage.damage_type, target.defenses
     failed_damage = average_damage_taken(full, kind, defenses)
     return (1 - passed) * failed_damage + passed * average_damage_taken(kept, kind, defenses)
@@ -82,9 +108,17 @@ def tick_sustained(rng: Random, being: Being) -> None:
 
 def _strike(rng: Random, ritual: DamageRitual, dc: int, target: Being, amount: int) -> bool:
     """Apply one strike; True when the target passed its save."""
-    check = save_check(target, ritual.save)
-    passed = roll_test(rng, check.dice, check.bonus).total >= dc
+    passed = _passes(rng, ritual, dc, target)
     if passed:
         amount = amount // 2 if ritual.half_on_save else 0
+    if passed and ritual.pass_damage is not None:
+        amount = roll_component(rng, ritual.pass_damage)
     apply_damage(rng, target, damage_taken(amount, ritual.damage.damage_type, target.defenses))
     return passed
+
+
+def _passes(rng: Random, ritual: DamageRitual, dc: int, target: Being) -> bool:
+    if ritual.save == NO_SAVE:
+        return False
+    check = save_check(target, ritual.save)
+    return roll_test(rng, check.dice, check.bonus, element_dice(ritual, target)).total >= dc

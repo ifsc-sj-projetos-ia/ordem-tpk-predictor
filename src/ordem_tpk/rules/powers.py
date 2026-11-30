@@ -25,10 +25,11 @@ class AttackBoost:
 
 @dataclass(frozen=True)
 class DamageRitual:
-    """A direct-damage ritual in its base form (rulebook p. 119-132, docs/adr/0008).
+    """A direct-damage ritual in one of its forms (rulebook p. 119-132, docs/adr/0008).
 
     The rolled damage is multiplied by ``times``; each target rolls ``save`` against the
-    caster's ritual DC and takes half (``half_on_save``) or nothing on a success.
+    caster's ritual DC and takes ``pass_damage`` when set, else half (``half_on_save``) or
+    nothing, on a success. ``save`` "none" never lets the target save.
     """
 
     ritual_id: str
@@ -44,6 +45,16 @@ class DamageRitual:
     hits_allies: bool = False
     # Strikes again on each target turn while the caster pays 1 PE (rulebook p. 120, 132).
     sustained: bool = False
+    # basic, discente or verdadeiro; an advanced form must fit the PE limit (p. 121).
+    form: str = "basic"
+    # What a passed "parcial" save deals instead, e.g. Inexistir's 2d12 (p. 134).
+    pass_damage: DamageComponent | None = None
+    # The ritual's element and the creature element it oppresses: a creature of
+    # ``oppresses`` saves with ``element_save_dice`` fewer dice, one of ``element`` with
+    # that many more (p. 118).
+    element: str = ""
+    oppresses: str = ""
+    element_save_dice: int = 0
 
 
 @dataclass(frozen=True)

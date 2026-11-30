@@ -60,6 +60,9 @@ commit em que é usado pela primeira vez.
 | Ritual de Medo | `fear_ritual` | Ritual do elemento Medo; criaturas são imunes e conjurar sempre custa SAN |
 | Ritual de cura | `healing_ritual` | Ritual que devolve PV (Cicatrização, Transfusão Vital); acorda o inconsciente, mas não encerra morrendo |
 | Forma discente, verdadeira | `discente`, `verdadeiro` (`form`) | Versão avançada de um ritual: custa PE a mais e pede círculo mínimo |
+| Elemento (de ritual ou criatura) | `element` | Sangue, Morte, Conhecimento, Energia ou Medo; pessoas e ameaças genéricas não têm |
+| Elemento opressor | `oppresses` (`element_save_dice`) | Ritual do elemento que oprime o da criatura tira 2 dados do teste de resistência dela; do mesmo elemento, dá 2 |
+| Resistência parcial | `partial` (`pass_damage`) | Quem passa no teste sofre um dano menor fixo do ritual, em vez da metade (Inexistir) |
 
 ## Combate
 

@@ -1,7 +1,7 @@
 """The rituals part of configs/powers.yaml as DamageRitual specs (pure: no file I/O)."""
 
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
 from typing import Any
 
 from ordem_tpk.catalog.fields import (
@@ -14,8 +14,16 @@ from ordem_tpk.catalog.fields import (
 from ordem_tpk.rules.damage import DamageComponent
 from ordem_tpk.rules.powers import DamageRitual
 
-SAVES = ("fortitude", "reflexes", "will")
-SAVE_EFFECTS = ("half", "none")
+SAVES = ("fortitude", "reflexes", "will", "none")
+# partial = a passed save takes the row's pass_damage instead (Inexistir, p. 134).
+SAVE_EFFECTS = ("half", "none", "partial")
+ELEMENTS = ("blood", "death", "energy", "knowledge", "fear")
+FORMS = ("discente", "verdadeiro")
+# What a form row may change; everything else stays the base ritual's (p. 121).
+FORM_OVERRIDES = frozenset(
+    {"damage", "damage_type", "save", "save_effect", "pass_damage", "targets", "area_hits_allies"}
+)
+FORM_KEYS = FORM_OVERRIDES | {"form", "extra_cost", "requires_circle"}
 # Both fit the simulator's single action per turn; a full action only rules out moving.
 ACTIONS = ("standard", "full")
 AREA_TARGETS = "all_in_area"
@@ -31,8 +39,8 @@ class RitualRules:
 
 
 def parse_ritual_rules(powers: Mapping[str, Any]) -> RitualRules:
-    """Rituals, checked against the circle each NEX unlocks and the PE cost of each circle,
-    plus the ritual DC.
+    """Rituals and their advanced forms, checked against the circle each NEX unlocks and the
+    PE cost of each circle, with their element relation, plus the ritual DC.
 
     ``parse_ritual_rules(yaml.safe_load(powers_text)).rituals[0].ritual_id == "electrocution"``
     """
@@ -41,8 +49,11 @@ def parse_ritual_rules(powers: Mapping[str, Any]) -> RitualRules:
         for step in _mappings(powers, "ritual_circle_by_nex")
     }
     costs = require_mapping(require_key(powers, "ritual_cost_by_circle", "powers"), "costs")
+    elements = _element_relation(powers)
     rituals = tuple(
-        _checked(parse_ritual(entry), unlocks, costs) for entry in _mappings(powers, "rituals")
+        replace(ritual, **elements(ritual.element))
+        for entry in _mappings(powers, "rituals")
+        for ritual in (_checked(parse_ritual(entry), unlocks, costs), *_forms(entry, unlocks))
     )
     dc = require_mapping(require_key(powers, "ritual_dc", "powers"), "ritual_dc")
     terms = require_list(require_key(dc, "add", "ritual_dc"), "ritual_dc.add")
@@ -54,34 +65,85 @@ def parse_ritual_rules(powers: Mapping[str, Any]) -> RitualRules:
 
 
 def parse_ritual(fields: Mapping[str, Any]) -> DamageRitual:
-    """One ritual row (rulebook p. 129-132).
+    """One ritual row, or a base row merged with one of its forms (rulebook p. 129-145).
 
     ``parse_ritual({"id": "flay", "circle": 2, ..., "save_effect": "half"}).half_on_save``
     """
     where = f"ritual {require_str(require_key(fields, 'id', 'ritual'), 'ritual.id')!r}"
-    damage = require_mapping(require_key(fields, "damage", where), f"{where}.damage")
     targets = require_key(fields, "targets", where)
     if targets not in (1, AREA_TARGETS):
         raise ValueError(f"{where}.targets is {targets!r}; expected 1 or {AREA_TARGETS!r}")
     _require_choice(fields, "action", ACTIONS, where)
+    save_effect = _require_choice(fields, "save_effect", SAVE_EFFECTS, where)
+    damage = require_mapping(require_key(fields, "damage", where), f"{where}.damage")
     return DamageRitual(
         ritual_id=fields["id"],
         circle=_int(fields, "circle", where),
         from_nex=_int(fields, "from_nex", where),
         cost=_int(fields, "cost", where),
-        damage=DamageComponent(
-            _int(damage, "dice", where),
-            _int(damage, "sides", where),
-            _int(damage, "bonus", where),
-            require_str(require_key(fields, "damage_type", where), f"{where}.damage_type"),
-        ),
+        damage=_damage(fields, "damage", where),
         save=_require_choice(fields, "save", SAVES, where),
         times=_int(damage, "times", where),
-        half_on_save=_require_choice(fields, "save_effect", SAVE_EFFECTS, where) == "half",
+        half_on_save=save_effect == "half",
         area=targets == AREA_TARGETS,
         hits_allies=_flag(fields, "area_hits_allies", where),
         sustained=_flag(fields, "sustained", where),
+        form=fields.get("form", "basic"),
+        pass_damage=_damage(fields, "pass_damage", where) if save_effect == "partial" else None,
+        element=_require_choice(fields, "element", ELEMENTS, where),
     )
+
+
+def _damage(fields: Mapping[str, Any], key: str, where: str) -> DamageComponent:
+    damage = require_mapping(require_key(fields, key, where), f"{where}.{key}")
+    return DamageComponent(
+        _int(damage, "dice", where),
+        _int(damage, "sides", where),
+        _int(damage, "bonus", where),
+        require_str(require_key(fields, "damage_type", where), f"{where}.damage_type"),
+    )
+
+
+def _forms(entry: Mapping[str, Any], unlocks: Mapping[int, int]) -> list[DamageRitual]:
+    """The advanced forms of one ritual row, each a ritual of its own: the base cost plus
+    the form's extra PE, from the NEX that unlocks the circle it requires (p. 121)."""
+    name = entry["id"]
+    raw_forms = require_list(entry.get("forms", []), f"ritual {name!r}.forms")
+    return [
+        parse_ritual(_merged_form(entry, require_mapping(raw, f"ritual {name!r}.forms[]"), unlocks))
+        for raw in raw_forms
+    ]
+
+
+def _merged_form(
+    entry: Mapping[str, Any], form: Mapping[str, Any], unlocks: Mapping[int, int]
+) -> dict[str, Any]:
+    where = f"ritual {entry['id']!r} form {form.get('form')!r}"
+    unknown = sorted(set(form) - FORM_KEYS)
+    if unknown:
+        raise ValueError(f"{where} has keys {unknown}; expected some of {sorted(FORM_KEYS)}")
+    _require_choice(form, "form", FORMS, where)
+    circle = max(_int(entry, "circle", where), require_int(form.get("requires_circle", 0), where))
+    if circle not in unlocks:
+        raise ValueError(f"{where} requires circle {circle}; expected one of {sorted(unlocks)}")
+    base = {key: value for key, value in entry.items() if key != "forms"}
+    changed = {key: form[key] for key in FORM_OVERRIDES | {"form"} if key in form}
+    cost = _int(entry, "cost", where) + _int(form, "extra_cost", where)
+    return base | changed | {"cost": cost, "from_nex": unlocks[circle]}
+
+
+def _element_relation(powers: Mapping[str, Any]) -> Callable[[str], dict[str, Any]]:
+    """For a ritual's element, the creature element it oppresses and the save dice (p. 118)."""
+    relation = require_mapping(require_key(powers, "ritual_elements", "powers"), "ritual_elements")
+    dice = _int(relation, "save_dice", "ritual_elements")
+    oppresses = require_mapping(require_key(relation, "oppresses", "ritual_elements"), "oppresses")
+    for element, victim in oppresses.items():
+        if element not in ELEMENTS or victim not in ELEMENTS:
+            raise ValueError(
+                f"ritual_elements.oppresses has {element!r}: {victim!r}; expected elements of "
+                f"{list(ELEMENTS)}"
+            )
+    return lambda element: {"oppresses": oppresses.get(element, ""), "element_save_dice": dice}
 
 
 def _checked(

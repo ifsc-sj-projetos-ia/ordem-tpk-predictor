@@ -13,6 +13,7 @@ from ordem_tpk.catalog.parsing import (
 from ordem_tpk.rules.being import Attack, CheckBonus
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
 from ordem_tpk.rules.powers import AttackBoost, ClassPowers
+from ordem_tpk.rules.threats import spawn_threat
 
 # Made-up numbers throughout: real stat blocks never enter the repo (docs/adr/0001).
 
@@ -185,6 +186,11 @@ def test_threat_stat_block_is_read() -> None:
     assert spec.defenses.resistances == {"cold": 6}
     assert spec.defenses.vulnerabilities == {"fire"}
     assert spec.defenses.immunities == {"mental"}
+
+
+def test_threat_element_reaches_its_combat_instance() -> None:
+    specs = parse_threats({"creatures": [creature(element="blood"), creature("person")]})
+    assert (spawn_threat(specs["made_up"]).element, specs["person"].element) == ("blood", None)
 
 
 def test_threat_attack_is_read() -> None:

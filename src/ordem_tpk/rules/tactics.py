@@ -9,7 +9,9 @@ ticks a target needs at least to pass two saves in a row (p. 132). Skipped:
 - a ritual that hits allies (Deflagração de Energia) while any ally still stands, since the
   simulator has no positions to keep allies out of the area;
 - a sustained ritual while the caster already sustains one (one at a time, p. 120).
-A ritual's base cost is its minimum, which the PE limit always allows (p. 23).
+A ritual's base cost is its minimum, which the PE limit always allows (p. 23); an advanced
+form (discente, verdadeiro) must fit the limit left this turn (p. 121), so the policy pays
+for the strongest form the limit allows.
 
 Ataque Especial policy (rulebook p. 24), one step per attack, paid from the turn's PE:
 - a likely miss (hit chance below ``LIKELY_HIT``) gets the cheapest step that makes the hit
@@ -26,6 +28,7 @@ from ordem_tpk.rules.rituals import PASSES_TO_END, expected_ritual_damage
 from ordem_tpk.rules.trail_runtime import can_spend, limit_left
 
 LIKELY_HIT = 0.5
+BASIC_FORM = "basic"
 SUSTAINED_STRIKES = 1 + PASSES_TO_END
 
 
@@ -77,13 +80,18 @@ def choose_ritual(
     usable = [
         ritual
         for ritual in caster.powers.rituals
-        if can_spend(caster, ritual.cost, for_ritual=True)
+        if _affordable(caster, ritual)
         and not (ritual.hits_allies and allies_standing)
         and not (ritual.sustained and sustaining)
     ]
     ranked = [(_ritual_value(ritual, dc, target), ritual.circle, ritual) for ritual in usable]
     hurting = [entry for entry in ranked if entry[0] > floor]
     return max(hurting, key=lambda entry: entry[:2])[2] if hurting else None
+
+
+def _affordable(caster: Being, ritual: DamageRitual) -> bool:
+    within_limit = ritual.form == BASIC_FORM or ritual.cost <= limit_left(caster, for_ritual=True)
+    return within_limit and can_spend(caster, ritual.cost, for_ritual=True)
 
 
 def _ritual_value(ritual: DamageRitual, dc: int, target: Being) -> float:
