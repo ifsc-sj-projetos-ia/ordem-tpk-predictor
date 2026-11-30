@@ -33,7 +33,8 @@ class MonteCarloEstimate:
     rounds: tuple[int, ...] = ()
     # Agents down when each combat ended, in run order, for the downed histogram.
     downed: tuple[int, ...] = ()
-    # Per agent, in party order: share of combats it went down in (dying or dead), and died in.
+    # Per agent, in party order: share of combats it went down in (dying, dead or insane), and
+    # died in.
     p_down: tuple[float, ...] = ()
     p_dead: tuple[float, ...] = ()
     # Per threat id, in order of first appearance: its share of all damage the party took.
@@ -66,7 +67,7 @@ def estimate_by_simulation(
         seconds=seconds,
         rounds=tuple(result.rounds for result in results),
         downed=tuple(result.agents_down for result in results),
-        p_down=_status_rates(results, (Status.DYING, Status.DEAD)),
+        p_down=_status_rates(results, (Status.DYING, Status.DEAD, Status.INSANE)),
         p_dead=_status_rates(results, (Status.DEAD,)),
         damage_share=damage_shares(spec.threat_ids, results),
     )
