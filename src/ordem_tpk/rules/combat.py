@@ -13,6 +13,7 @@ from ordem_tpk.rules.effort_budget import (
     sanity_payer,
     start_turn,
 )
+from ordem_tpk.rules.gm_style import GmStyle
 from ordem_tpk.rules.policy import OPTIMAL, DecisionPolicy
 from ordem_tpk.rules.reactions import CombatReactions
 from ordem_tpk.rules.rituals import tick_sustained
@@ -66,10 +67,13 @@ def target_lowest_hit_points(attacker: Being, candidates: Sequence[Being], rng: 
 
 def target_by_policy(attacker: Being, candidates: Sequence[Being], rng: Random) -> Being:
     """The attacker side's policy (``Being.policy``, docs/adr/0013): the fewest HP when
-    optimal, else a softmax over minus each candidate's HP.
+    optimal, else a softmax over minus each candidate's HP; a merciful GM's threats weigh
+    their targets by ``Being.gm_style`` instead (docs/adr/0019).
 
     ``target_by_policy(zombie, [agent_a, agent_b], rng)``
     """
+    if attacker.gm_style is not None:
+        return attacker.gm_style.choose_target(attacker, candidates)
     policy = attacker.policy
     if policy.optimal:
         return target_lowest_hit_points(attacker, candidates, rng)
@@ -105,6 +109,7 @@ def run_combat(  # noqa: PLR0913 - each is an independent knob of one combat
     reactions: CombatReactions | None = None,
     party_tactics: float = OPTIMAL,
     gm_tactics: float = OPTIMAL,
+    gm_mercy: float = 0.0,
 ) -> CombatResult:
     """Simulate one combat to the end and report whether it was a TPK.
 
@@ -112,6 +117,7 @@ def run_combat(  # noqa: PLR0913 - each is an independent knob of one combat
     SAN and healing rules (``reactions.care``); without it nobody reacts, heals or loses SAN.
     ``party_tactics`` and ``gm_tactics`` are each side's softmax precision (rules.policy);
     the default ``OPTIMAL`` keeps every choice the argmax and draws no extra dice.
+    ``gm_mercy`` (0 to 1, rules.gm_style) softens how the threats pick targets; 0 is focus fire.
     ``run_combat(Random(42), party, threats).tpk``
     """
     if not party or not threats:
@@ -120,6 +126,7 @@ def run_combat(  # noqa: PLR0913 - each is an independent knob of one combat
         )
     _seat_policies(rng, party, party_tactics)
     _seat_policies(rng, threats, gm_tactics)
+    style = _seat_gm_style(threats, gm_mercy)
     order = initiative_order(rng, party, threats)
     reactions = reactions or CombatReactions()
     reactions.start(order)
@@ -128,7 +135,7 @@ def run_combat(  # noqa: PLR0913 - each is an independent knob of one combat
     # Keyed by identity: two copies of one threat are equal dataclasses but deal their own damage.
     dealt = {id(threat): 0 for threat in threats}
     for round_number in range(1, max_rounds + 1):
-        reactions.start_round(round_number)
+        _start_round(reactions, style, round_number)
         if _play_round(rng, order, choose_target, dealt, reactions):
             return _result(party, threats, dealt, round_number, stalemate=False)
     return _result(party, threats, dealt, max_rounds, stalemate=True)
@@ -137,6 +144,22 @@ def run_combat(  # noqa: PLR0913 - each is an independent knob of one combat
 def _seat_policies(rng: Random, side: Sequence[Being], tactics: float) -> None:
     for being in side:
         being.policy = DecisionPolicy(tactics, rng)
+
+
+def _start_round(reactions: CombatReactions, style: GmStyle | None, number: int) -> None:
+    reactions.start_round(number)
+    if style is not None:
+        style.start_round()
+
+
+def _seat_gm_style(threats: Sequence[Being], mercy: float) -> GmStyle | None:
+    """One shared GM memory for the threats; None at mercy 0, the focus fire of before."""
+    if not 0 <= mercy <= 1:
+        raise ValueError(f"gm_mercy must be a float in [0, 1], got {mercy!r}")
+    style = GmStyle(mercy) if mercy > 0 else None
+    for threat in threats:
+        threat.gm_style = style
+    return style
 
 
 def _play_round(
@@ -153,10 +176,14 @@ def _play_round(
     for being in (being for being in order if reactions.takes_turn(being)):
         # Only threat turns are measured: an agent's turn never costs the party HP.
         before = _party_hit_points(order) if being.side is Side.THREATS else 0
+        threats = [enemy for enemy in order if enemy.side is Side.THREATS]
+        threat_hit_points = [threat.hit_points for threat in threats]
         tick_sustained(rng, being)
         _take_turn(rng, being, order, choose_target, reactions)
         if being.side is Side.THREATS:
             dealt[id(being)] += before - _party_hit_points(order)
+        elif threats[0].gm_style is not None:
+            threats[0].gm_style.remember_hits(being, threats, threat_hit_points)
         if _side_down(order, Side.PARTY) or _side_down(order, Side.THREATS):
             return True
     return False

@@ -3,11 +3,15 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import TYPE_CHECKING
 
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
 from ordem_tpk.rules.policy import OPTIMAL_POLICY, DecisionPolicy
 from ordem_tpk.rules.powers import DamageRitual, Powers
 from ordem_tpk.rules.trails import TrailState
+
+if TYPE_CHECKING:
+    from ordem_tpk.rules.gm_style import GmStyle
 
 
 class Side(Enum):
@@ -137,6 +141,8 @@ class Being:
     care: CareState = field(init=False, default_factory=CareState)
     # How well this being's side plays its choices (rules.policy); run_combat sets it.
     policy: DecisionPolicy = field(init=False, default=OPTIMAL_POLICY, compare=False, repr=False)
+    # The GM's mercy, shared by the threats of one combat (rules.gm_style); None = focus fire.
+    gm_style: "GmStyle | None" = field(init=False, default=None, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.max_hit_points <= 0:
