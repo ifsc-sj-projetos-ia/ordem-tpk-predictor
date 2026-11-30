@@ -39,7 +39,7 @@ export function PresentationPage() {
 function Stage({ children }: { children: ReactNode }) {
   return (
     <section
-      className="hero pres h-auto min-h-svh pt-[calc(var(--nav)+32px)] pb-8 max-lg:h-auto"
+      className="hero pres stage h-auto min-h-svh pt-[calc(var(--nav)+32px)] pb-8 max-lg:h-auto"
       data-enter
       aria-labelledby="pres-title"
     >

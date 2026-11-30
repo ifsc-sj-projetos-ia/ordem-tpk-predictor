@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import type { Catalog, Prediction, PresentationEncounter, Simulation } from "../api/types";
 import { cn } from "../shared/cn";
 import { formatCount, formatElapsed, formatInterval, formatPercent } from "../shared/format";
-import { CLASS_LETTER } from "../shared/labels";
 import { verdictFor } from "../shared/risk";
-import { ClassLetter, ElementDot, micro, verdictTextClass } from "../shared/ui";
+import { micro, verdictTextClass } from "../shared/ui";
 import { ROLE_LIMITATIONS } from "./script";
 import { isRevealed, type Phase, type Step } from "./steps";
+import { Versus } from "./Versus";
 
 export type SimulationSlot =
   { status: "running" } | { status: "done"; simulation: Simulation } | { status: "error" };
@@ -30,16 +30,20 @@ export function EncounterSlide({
   simulation,
 }: EncounterSlideProps) {
   const shown = (phase: Phase) => isRevealed(step, phase);
+  const lineup = !shown("book");
   return (
-    <div className="flex min-h-0 flex-col gap-4">
-      {/* The title and the lineup share rows: title, party, threats, wrapping. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 text-pres">
-        <h1 id="pres-title" className="mr-4 text-[max(40px,5.4vh)] leading-[1.04] font-medium">
-          {encounter.title}
-        </h1>
-        <Lineup catalog={catalog} encounter={encounter} />
-      </div>
-      <div className="grid gap-[var(--gutter)] lg:grid-cols-3">
+    <div className={cn("flex min-h-0 flex-col gap-4", lineup && "h-full justify-center")}>
+      <h1
+        id="pres-title"
+        className={cn(
+          "font-display leading-[1.02] font-black tracking-[-0.02em] uppercase",
+          lineup ? "text-center text-[max(48px,7vh)]" : "text-[max(36px,4.6vh)]",
+        )}
+      >
+        {encounter.title}
+      </h1>
+      <Versus catalog={catalog} encounter={encounter} compact={!lineup} />
+      <div className={cn("grid gap-[var(--gutter)] lg:grid-cols-3", lineup && "hidden")}>
         <Reveal shown={shown("book")} className={card}>
           <p className={label}>O livro diz</p>
           <p className="flex min-h-[var(--text-pres-big)] items-center font-display text-[max(48px,min(7vh,3.6vw))] leading-none font-medium tracking-[-0.03em] max-lg:min-h-0 max-lg:text-[44px]">
@@ -61,7 +65,7 @@ export function EncounterSlide({
           <SimulatorResult slot={simulation} />
         </Reveal>
       </div>
-      <div className="grid gap-[var(--gutter)] lg:grid-cols-3">
+      <div className={cn("grid gap-[var(--gutter)] lg:grid-cols-3", lineup && "hidden")}>
         <Reveal shown={shown("why")} className="lg:col-span-2">
           <p className={label}>Por quê</p>
           <ul className="mt-2 grid gap-1 text-pres leading-[1.3]">
@@ -89,7 +93,7 @@ export function EncounterSlide({
   );
 }
 
-const card = "grid content-start gap-2 rounded-md border border-hairline bg-panel px-6 py-4";
+const card = "grid content-start gap-2 border border-accent/40 bg-black/40 px-6 py-4";
 
 /** One part per step: hidden parts keep their room, so nothing jumps; opacity and a short rise. */
 function Reveal({
@@ -158,56 +162,6 @@ function SimulatorResult({ slot }: { slot?: SimulationSlot }) {
         {formatElapsed(elapsed)}
       </p>
       <p className="sr-only">{formatCount(n)} combates simulados</p>
-    </>
-  );
-}
-
-/** Agents grouped by NEX, so a party at one NEX reads as one chip: [C][E][O] NEX 25. */
-function nexGroups(
-  encounter: PresentationEncounter,
-): Array<[number, PresentationEncounter["party"]]> {
-  const groups = new Map<number, PresentationEncounter["party"]>();
-  for (const agent of encounter.party)
-    groups.set(agent.nex, [...(groups.get(agent.nex) ?? []), agent]);
-  return [...groups.entries()];
-}
-
-const lineupChip =
-  "inline-flex items-center gap-2 whitespace-nowrap rounded-sm border border-hairline bg-panel px-3 py-1";
-
-function Lineup({ catalog, encounter }: { catalog: Catalog; encounter: PresentationEncounter }) {
-  return (
-    <>
-      <ul className="flex flex-wrap gap-x-3 gap-y-2" aria-label="Grupo">
-        {nexGroups(encounter).map(([nex, agents]) => (
-          <li key={nex} className={lineupChip}>
-            {agents.map((agent, i) => (
-              <span key={`${agent.name}-${i}`} className="-ml-1 first:ml-0" title={agent.name}>
-                <ClassLetter
-                  letter={CLASS_LETTER[agent.class]}
-                  className="size-[1.3em] text-[0.8em]"
-                />
-                <span className="sr-only">
-                  {catalog.classes.find((c) => c.id === agent.class)?.label}
-                </span>
-              </span>
-            ))}
-            <span className="font-mono">NEX {nex}</span>
-          </li>
-        ))}
-      </ul>
-      <span className={label}>contra</span>
-      <ul className="flex flex-wrap gap-x-3 gap-y-2" aria-label="Ameaças">
-        {encounter.threats.map((pick) => {
-          const threat = catalog.threats.find((t) => t.id === pick.id);
-          return (
-            <li key={pick.id} className={lineupChip}>
-              <ElementDot element={threat?.element} className="size-3" />
-              <span className="font-mono">{pick.count}×</span> {threat?.label ?? pick.id}
-            </li>
-          );
-        })}
-      </ul>
     </>
   );
 }

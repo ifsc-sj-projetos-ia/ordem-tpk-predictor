@@ -24,7 +24,7 @@ export function IntroSlide({ status, previews = [], onJump }: IntroSlideProps) {
         <p className={label}>Ordem Paranormal · 1ª edição</p>
         <h1
           id="pres-title"
-          className="max-w-[16ch] text-[48px] leading-[1.04] font-medium lg:text-[max(64px,10vh)]"
+          className="max-w-[16ch] font-display text-[48px] leading-[1] font-black tracking-[-0.02em] uppercase lg:text-[max(64px,10vh)]"
         >
           Risco de TPK em três combates
         </h1>
@@ -73,7 +73,10 @@ export function ScoreboardSlide({ scoreboard }: { scoreboard?: Scoreboard }) {
   return (
     <div className="flex flex-col gap-4">
       <p className={label}>Resultado</p>
-      <h1 id="pres-title" className="text-[max(40px,5.4vh)] leading-[1.04] font-medium">
+      <h1
+        id="pres-title"
+        className="font-display text-[max(40px,5.4vh)] leading-[1.02] font-black tracking-[-0.02em] uppercase"
+      >
         Modelo contra a regra do livro
       </h1>
       {scoreboard ? (
