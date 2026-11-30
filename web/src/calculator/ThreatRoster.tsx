@@ -4,8 +4,9 @@ import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { Catalog, CatalogThreat, ThreatPick } from "../api/types";
 import { cn } from "../shared/cn";
 import { ELEMENT_LABELS } from "../shared/labels";
-import { elementColor, ThreatPortrait } from "../shared/Portrait";
+import { ThreatPortrait } from "../shared/Portrait";
 import { Frame } from "../shared/Frame";
+import { ElementIcon } from "../shared/Mark";
 import { threatTotal } from "./encounterState";
 import {
   filterThreats,
@@ -106,11 +107,17 @@ export function ThreatRoster({ catalog, threats, onStep }: ThreatRosterProps) {
           </ul>
         </div>
       </Frame>
-      <p className="-mt-2 min-h-5 truncate text-small font-semibold" aria-hidden="true">
+      <p
+        className="-mt-1 flex min-h-6 items-center gap-2 truncate font-display text-card leading-none font-semibold"
+        aria-hidden="true"
+      >
         {named && (
           <>
-            {named.label}{" "}
-            <span className="font-mono font-normal text-muted">VD {named.challenge_value}</span>
+            <ElementIcon element={named.element} className="size-4 flex-none" />
+            {named.label}
+            <span className="figure text-body font-medium text-muted">
+              VD {named.challenge_value}
+            </span>
           </>
         )}
       </p>
@@ -180,26 +187,19 @@ function Tile({
           )}
           aria-hidden="true"
         />
-        <span
-          className="absolute top-0 left-0 size-3.5 [clip-path:polygon(0_0,100%_0,0_100%)]"
-          style={{ background: elementColor(threat.element) }}
-          aria-hidden="true"
+        <ElementIcon
+          element={threat.element}
+          className="absolute top-1 left-1 size-4 drop-shadow-[0_0_2px_#000]"
         />
         <span
-          className="absolute bottom-1 left-1 bg-black px-1 font-mono text-[11px] leading-4 text-[#e9e2d2] tabular-nums"
+          className="figure absolute bottom-0.5 left-1.5 text-[16px] leading-5 text-[#ebe1d1] [text-shadow:0_0_4px_#000,0_0_2px_#000]"
           aria-hidden="true"
         >
           {threat.challenge_value}
         </span>
-        <span
-          className="absolute inset-x-0 bottom-0 truncate bg-accent px-1 py-0.5 text-[11px] font-bold tracking-wide text-white uppercase opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
-          aria-hidden="true"
-        >
-          {threat.label}
-        </span>
         {picked && (
           <span
-            className="absolute top-1 right-1 grid h-5 min-w-5 place-items-center bg-accent px-1 font-mono text-[12px] font-semibold text-white"
+            className="figure absolute top-1 right-1 grid h-6 min-w-6 place-items-center rounded-full bg-accent px-1 text-[15px] leading-none text-white shadow-[0_0_0_2px_var(--bg)]"
             aria-hidden="true"
           >
             {count}
@@ -222,8 +222,8 @@ function Tile({
 }
 
 const chip = cn(
-  "inline-flex h-8 cursor-pointer items-center gap-1.5 border border-transparent bg-transparent px-2.5 text-label font-semibold tracking-[0.08em] text-ink/75 uppercase transition-colors duration-150 hover:text-ink max-sm:h-11",
-  "data-[state=on]:border-danger data-[state=on]:text-ink",
+  "inline-flex h-9 min-w-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-transparent bg-transparent px-2.5 font-display text-body font-semibold text-ink/70 transition-colors duration-150 hover:text-ink max-sm:h-11 max-sm:min-w-11",
+  "data-[state=on]:border-danger data-[state=on]:text-ink data-[state=on]:bg-accent/15",
   "active:translate-y-px",
 );
 
@@ -262,18 +262,14 @@ function Filters({
           <ToggleGroup.Item
             key={element}
             value={element}
-            className={chip}
+            className={cn(chip, "px-0")}
             aria-label={elementLabel(element === NO_ELEMENT ? null : element)}
             title={elementLabel(element === NO_ELEMENT ? null : element)}
           >
-            <span
-              className="size-2.5 rotate-45"
-              style={{ background: elementColor(element) }}
-              aria-hidden="true"
+            <ElementIcon
+              element={element === NO_ELEMENT ? null : element}
+              className="size-[22px]"
             />
-            <span className="lg:max-xl:hidden">
-              {elementLabel(element === NO_ELEMENT ? null : element)}
-            </span>
           </ToggleGroup.Item>
         ))}
       </ToggleGroup.Root>
