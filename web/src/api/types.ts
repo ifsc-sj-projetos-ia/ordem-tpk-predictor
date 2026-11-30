@@ -88,9 +88,13 @@ export interface Catalog {
   balance: { easy: number; balanced: number; hard: number };
 }
 
+export type Surprise = "none" | "party" | "threats";
+
 export interface Encounter {
   party: AgentSheet[];
   threats: ThreatPick[];
+  /** Which side starts surprised; the server's default is "none". Only the simulation uses it. */
+  surprise?: Surprise;
   /** How tactically the agents and the GM play (λ, 1 to 20); the server's default is 5. */
   party_tactics?: number;
   gm_tactics?: number;
@@ -106,7 +110,7 @@ export interface RandomRequest {
 }
 
 export interface RandomEncounter extends Encounter {
-  surprise: "none" | "party" | "threats";
+  surprise: Surprise;
 }
 
 export interface BookVerdict {

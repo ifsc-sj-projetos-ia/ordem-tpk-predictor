@@ -116,11 +116,15 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
     dispatch({ type: "replace_party", party });
   };
 
-  // The surprise drawn with it is dropped: the calculator has no surprise control yet.
   const randomize = async (keepParty: boolean) => {
     const party = encounter.party;
     const drawn = await api.randomEncounter(keepParty ? { keep_party: true, party } : {});
-    dispatch({ type: "load", party: keepParty ? party : drawn.party, threats: drawn.threats });
+    dispatch({
+      type: "load",
+      party: keepParty ? party : drawn.party,
+      threats: drawn.threats,
+      surprise: drawn.surprise,
+    });
     if (!keepParty) {
       setCurrent(0);
       setDraws((n) => n + 1);
@@ -202,6 +206,7 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
           simulation={simulation.state}
           onSimulate={simulation.run}
           onStep={step}
+          onSurprise={(surprise) => dispatch({ type: "set_surprise", surprise })}
         />
       </div>
       {choosing && (

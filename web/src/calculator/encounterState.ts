@@ -1,10 +1,11 @@
-import type { AgentSheet, ThreatPick } from "../api/types";
+import type { AgentSheet, Surprise, ThreatPick } from "../api/types";
 
 export interface EncounterState {
   party: AgentSheet[];
   threats: ThreatPick[];
   party_tactics: number;
   gm_tactics: number;
+  surprise: Surprise;
 }
 
 export type EncounterAction =
@@ -14,8 +15,10 @@ export type EncounterAction =
       threats: ThreatPick[];
       party_tactics?: number;
       gm_tactics?: number;
+      surprise?: Surprise;
     }
   | { type: "set_tactics"; tactics: number }
+  | { type: "set_surprise"; surprise: Surprise }
   | { type: "add_agent"; agent: AgentSheet }
   | { type: "remove_agent"; index: number }
   | { type: "replace_agent"; index: number; agent: AgentSheet }
@@ -30,20 +33,25 @@ export const EMPTY_ENCOUNTER: EncounterState = {
   threats: [],
   party_tactics: DEFAULT_TACTICS,
   gm_tactics: DEFAULT_TACTICS,
+  surprise: "none",
 };
 
 export function encounterReducer(state: EncounterState, action: EncounterAction): EncounterState {
   switch (action.type) {
     case "load":
-      // a drawn or remembered fight keeps the table's play level unless it carries its own
+      // a drawn or remembered fight keeps the table's play level and surprise unless it carries
+      // its own
       return {
         party: action.party,
         threats: action.threats,
         party_tactics: action.party_tactics ?? state.party_tactics,
         gm_tactics: action.gm_tactics ?? state.gm_tactics,
+        surprise: action.surprise ?? state.surprise,
       };
     case "set_tactics":
       return { ...state, party_tactics: action.tactics, gm_tactics: action.tactics };
+    case "set_surprise":
+      return { ...state, surprise: action.surprise };
     case "add_agent":
       return { ...state, party: [...state.party, action.agent] };
     case "remove_agent":

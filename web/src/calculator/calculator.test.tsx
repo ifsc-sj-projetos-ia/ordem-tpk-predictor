@@ -259,6 +259,7 @@ describe("ResultsPanel", () => {
         simulation={{ status: "idle" }}
         onSimulate={() => {}}
         onStep={() => {}}
+        onSurprise={() => {}}
       />,
     );
 
@@ -423,6 +424,37 @@ describe("Nível de jogo", () => {
     await waitFor(() => expect(asked).toContain(2), { timeout: 2000 });
     await user.click(within(level).getByRole("radio", { name: "Mesa casual" }));
     expect(within(level).getByRole("radio", { name: "Mesa casual" })).toBeChecked();
+  });
+});
+
+describe("Surpresa", () => {
+  it("starts with no surprise and sends the side picked to the simulation", async () => {
+    const user = userEvent.setup();
+    const api = new MockTpkApi(undefined, async () => undefined);
+    const asked: (string | undefined)[] = [];
+    const simulate = api.simulate.bind(api);
+    api.simulate = (request, signal) => {
+      asked.push(request.surprise);
+      return simulate(request, signal);
+    };
+    renderScreen(<Calculator api={api} catalog={MOCK_CATALOG} />);
+    const surprise = screen.getByRole("radiogroup", { name: "Surpresa" });
+    expect(within(surprise).getByRole("radio", { name: "Sem surpresa" })).toBeChecked();
+    await user.click(within(surprise).getByRole("radio", { name: "Agentes surpreendidos" }));
+    await waitFor(() => expect(asked).toContain("party"), { timeout: 2000 });
+  });
+
+  it("keeps the surprise the draw brings", async () => {
+    const user = userEvent.setup();
+    const api = new MockTpkApi(undefined, async () => undefined);
+    const draw = api.randomEncounter.bind(api);
+    api.randomEncounter = async (request) => ({ ...(await draw(request)), surprise: "threats" });
+    renderScreen(<Calculator api={api} catalog={MOCK_CATALOG} />);
+    await user.click(screen.getByRole("button", { name: "Sortear encontro" }));
+    const surprise = screen.getByRole("radiogroup", { name: "Surpresa" });
+    await waitFor(() =>
+      expect(within(surprise).getByRole("radio", { name: "Ameaças surpreendidas" })).toBeChecked(),
+    );
   });
 });
 
