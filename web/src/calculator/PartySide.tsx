@@ -1,4 +1,4 @@
-import { Pencil, Plus, X } from "lucide-react";
+import { Pencil, Plus, Undo2, X } from "lucide-react";
 import type { AgentSheet, Catalog, Problem } from "../api/types";
 import { cn } from "../shared/cn";
 import { AgentPortrait } from "../shared/Portrait";
@@ -15,11 +15,13 @@ interface PartySideProps {
   onAdd: () => void;
   onEdit: (index: number) => void;
   onRemove: (index: number) => void;
+  /** Brings back the agent removed last; absent when there is nothing to undo. */
+  onUndo?: () => void;
   onPartyNex: (nex: number) => void;
 }
 
 const overlayButton =
-  "absolute top-2 grid size-9 cursor-pointer place-items-center bg-black/60 text-[#e9e2d2] opacity-80 transition-[opacity,background-color] duration-150 hover:opacity-100";
+  "absolute top-2 grid size-9 max-lg:size-11 cursor-pointer place-items-center bg-black/60 text-[#e9e2d2] opacity-80 transition-[opacity,background-color] duration-150 hover:opacity-100";
 
 /** The party: the chosen agent big, the rest as small portraits to switch to, and the NEX. */
 export function PartySide(props: PartySideProps) {
@@ -32,7 +34,23 @@ export function PartySide(props: PartySideProps) {
 
   return (
     <section aria-labelledby="party-h" className="@container grid content-start gap-3">
-      <ColumnHead id="party-h" title="Grupo" aside={`${party.length}/${maxParty}`} />
+      <ColumnHead
+        id="party-h"
+        title="Grupo"
+        aside={`${party.length}/${maxParty}`}
+        action={
+          props.onUndo && (
+            <button
+              type="button"
+              className="inline-flex h-6 cursor-pointer items-center gap-1 text-label text-muted transition-colors duration-150 hover:text-ink max-lg:h-11"
+              onClick={props.onUndo}
+            >
+              <Undo2 className="size-3.5" aria-hidden="true" />
+              Desfazer
+            </button>
+          )
+        }
+      />
       {agent ? (
         <div
           key={`${agent.name}-${current}`}
@@ -66,17 +84,18 @@ export function PartySide(props: PartySideProps) {
             className={cn(overlayButton, "right-2 hover:bg-accent")}
             onClick={() => props.onRemove(current)}
             aria-label={`Remover ${agent.name}`}
+            title={`Remover ${agent.name}`}
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </div>
       ) : (
         <p className="border border-dashed border-line-strong px-3 py-4 text-small text-muted">
-          Grupo vazio. Adicione um agente.
+          Grupo vazio.
         </p>
       )}
       <FieldErrors messages={agent ? messagesUnder(problems, agentField(current)) : []} />
-      <ul className="grid grid-cols-5 gap-1.5 max-lg:max-w-56" aria-label="Agentes do grupo">
+      <ul className="grid grid-cols-5 gap-1.5 max-lg:max-w-80" aria-label="Agentes do grupo">
         {party.map((sheet, index) => (
           <li key={`${sheet.name}-${index}`}>
             <button
@@ -116,12 +135,12 @@ export function PartySide(props: PartySideProps) {
           </li>
         )}
       </ul>
-      <label className="flex items-center justify-between gap-3 max-lg:max-w-56">
+      <label className="flex items-center justify-between gap-3 max-lg:max-w-80">
         <span className={micro}>NEX do grupo</span>
         <select
           value={sharedNex(party) ?? ""}
           onChange={(event) => props.onPartyNex(Number(event.target.value))}
-          className="h-9 cursor-pointer border border-line-strong bg-bg px-2 font-mono text-small text-ink tabular-nums transition-colors duration-150 hover:border-danger"
+          className="h-9 cursor-pointer border border-line-strong bg-bg px-2 max-lg:h-11 font-mono text-small text-ink tabular-nums transition-colors duration-150 hover:border-danger"
         >
           {sharedNex(party) === null && <option value="">misto</option>}
           {catalog.nex_levels.map((level) => (

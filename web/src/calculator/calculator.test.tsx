@@ -318,6 +318,17 @@ describe("Calculator", () => {
     ).toBeInTheDocument();
   });
 
+  it("brings a removed agent back with one click", async () => {
+    renderCalculator();
+    await screen.findByText(/^alguma morte/);
+    expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remover Agente 1" }));
+    expect(screen.queryByRole("button", { name: "Escolher Agente 1" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(screen.getByRole("button", { name: "Escolher Agente 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
+  });
+
   it("confirms with a live simulation", async () => {
     renderCalculator();
     await screen.findByText(/^alguma morte/);

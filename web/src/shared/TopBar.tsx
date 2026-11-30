@@ -22,7 +22,7 @@ export function TopBar({ mocked }: { mocked: boolean }) {
           dados de exemplo
         </span>
       )}
-      <ThemeToggle className="ml-auto size-9" />
+      <ThemeToggle className="ml-auto size-11 lg:size-9" />
     </header>
   );
 }
@@ -47,6 +47,7 @@ function ThemeToggle({ className }: { className?: string }) {
       className={cn(iconButton, className)}
       onClick={toggle}
       aria-label={next === "light" ? "Usar tema claro" : "Usar tema escuro"}
+      title={next === "light" ? "Tema claro" : "Tema escuro"}
       aria-pressed={theme === "light"}
     >
       <Icon className="size-[18px]" strokeWidth={1.5} aria-hidden="true" />

@@ -146,13 +146,26 @@ export function PanelBlock({ title, children }: { title: string; children: React
 }
 
 /** A column's head: a tracked micro title and, on the right, a count in mono. */
-export function ColumnHead({ id, title, aside }: { id?: string; title: string; aside?: string }) {
+export function ColumnHead({
+  id,
+  title,
+  aside,
+  action,
+}: {
+  id?: string;
+  title: string;
+  aside?: string;
+  action?: ReactNode;
+}) {
   return (
     <div className="flex h-6 items-center justify-between gap-3">
       <h2 id={id} className="text-label font-black tracking-[0.24em] uppercase">
         {title}
       </h2>
-      {aside && <span className="font-mono text-label text-muted tabular-nums">{aside}</span>}
+      <span className="flex items-center gap-3">
+        {action}
+        {aside && <span className="font-mono text-label text-muted tabular-nums">{aside}</span>}
+      </span>
     </div>
   );
 }

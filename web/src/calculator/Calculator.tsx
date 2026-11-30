@@ -60,6 +60,8 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
   const [current, setCurrent] = useState(0);
   const [editing, setEditing] = useState<number | null>(null);
   const [choosing, setChoosing] = useState(false);
+  // The party as it was before the last removal, so one click brings the agent back.
+  const [removedFrom, setRemovedFrom] = useState<AgentSheet[] | null>(null);
   const prediction = usePrediction(api, encounter);
   const simulation = useSimulation(api, encounter);
 
@@ -126,7 +128,18 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
             onPick={setCurrent}
             onAdd={() => setChoosing(true)}
             onEdit={setEditing}
-            onRemove={(index) => dispatch({ type: "remove_agent", index })}
+            onRemove={(index) => {
+              setRemovedFrom(encounter.party);
+              dispatch({ type: "remove_agent", index });
+            }}
+            onUndo={
+              removedFrom
+                ? () => {
+                    dispatch({ type: "replace_party", party: removedFrom });
+                    setRemovedFrom(null);
+                  }
+                : undefined
+            }
             onPartyNex={setPartyNex}
           />
           <PickedThreats
