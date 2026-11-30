@@ -141,7 +141,10 @@ def _buy_turn_start(being: Being, allies: list[Being], target: Being, actions: i
 def _turn_start_options(
     being: Being, allies: list[Being], target: Being, actions: int
 ) -> list[Option[Callable[[], int]]]:
-    own = expected_turn_damage(being, target)
+    # The agent's own turn is what an action-costing option gives up; skip it when unused.
+    own_kinds = {"extra_action", "dice_bonus"}
+    uses_own = any(effect.kind in own_kinds for effect in being.powers.trail_effects)
+    own = expected_turn_damage(being, target) if uses_own else 0.0
     options = _self_action_options(being, own)
     if actions >= 1:
         options += _command_options(being, allies, target, own)
@@ -171,6 +174,9 @@ def _mark_extra_action(being: Being, effect: TrailEffect) -> Callable[[], int]:
 def _command_options(
     being: Being, allies: list[Being], target: Being, own: float
 ) -> list[Option[Callable[[], int]]]:
+    commands = [e for e in effects_of(being, "extra_action") if e.to == "each_ally"]
+    if not commands:
+        return []
     gain = sum(expected_turn_damage(ally, target) for ally in allies) - own
 
     def command() -> int:
@@ -178,14 +184,14 @@ def _command_options(
             ally.trail_state.granted_actions += 1
         return -1
 
-    commands = [e for e in effects_of(being, "extra_action") if e.to == "each_ally"]
     return [Option("command", effect.cost, gain, command) for effect in commands]
 
 
 def _speech_options(
     being: Being, allies: list[Being], target: Being, own: float
 ) -> list[Option[Callable[[], int]]]:
-    if "dice_bonus" in being.trail_state.used_this_scene:
+    speeches = effects_of(being, "dice_bonus")
+    if not speeches or "dice_bonus" in being.trail_state.used_this_scene:
         return []
     party = [being, *allies]
     return [
@@ -195,7 +201,7 @@ def _speech_options(
             SCENE_ROUNDS * _dice_gain(party, effect.number("dice"), target) - own,
             _speak(being, party, effect.number("dice")),
         )
-        for effect in effects_of(being, "dice_bonus")
+        for effect in speeches
     ]
 
 
@@ -229,14 +235,15 @@ def _speak(being: Being, party: list[Being], dice: int) -> Callable[[], int]:
 
 
 def _curse_options(being: Being, target: Being) -> list[Option[Callable[[], int]]]:
-    if "curse_weapon" in being.trail_state.used_this_scene:
+    curses = [form for form in being.powers.trail_rituals if form.extra_damage]
+    if not curses or "curse_weapon" in being.trail_state.used_this_scene:
         return []
     circle = max((ritual.circle for ritual in being.powers.rituals), default=0)
     faster = [e.params.get("faster_cast") or {} for e in effects_of(being, "learn_ritual")]
     extra_cost = max((int(cast.get("extra_cost", 0)) for cast in faster), default=0)
     before = attack_value(best_attack(being, target), target)
     options = []
-    for form in being.powers.trail_rituals:
+    for form in curses:
         if form.extra_damage is None or form.circle > circle:
             continue
         cursed = _cursed_attacks(being, form.extra_damage, target)
@@ -296,13 +303,12 @@ def boost_attack(being: Being, attack: Attack, target: Being) -> Attack:
     """
     boosts = [e for e in being.powers.trail_effects if e.kind in BOOST_KINDS and e.cost > 0]
     while boosts:
-        candidates = (
-            Option(e.kind, e.cost, attack_value(_boosted(attack, e), target), _boosted(attack, e))
-            for e in boosts
-            if can_spend(being, e.cost)
-        )
         base = attack_value(attack, target)
-        option = best_option(replace(o, score=o.score - base) for o in candidates)
+        boosted = [(e, _boosted(attack, e)) for e in boosts if can_spend(being, e.cost)]
+        option = best_option(
+            Option(e.kind, e.cost, attack_value(better, target) - base, better)
+            for e, better in boosted
+        )
         if option is None:
             return attack
         pay_effort(being, option.cost)
