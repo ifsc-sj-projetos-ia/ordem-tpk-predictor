@@ -126,6 +126,7 @@ def apply_trail(
         ritual_effort_bonus=_total(passive, "effort_limit_bonus", attributes),
         trail_effects=tuple(e for e in later if e.condition not in WEAPON_CONDITIONS - conditions),
         trail_rituals=trail.rituals,
+        trail_conditions=conditions,
     )
     hit_points = sum(
         e.number("value") * (nex // e.number("per_nex")) for e in _of(passive, "hit_points_bonus")
@@ -139,7 +140,7 @@ def apply_trail(
             agent.initiative,
             bonus=agent.initiative.bonus + _total(passive, "initiative_bonus", attributes),
         ),
-        defenses=_with_resistances(agent.defenses, _of(passive, "damage_resistance"), attributes),
+        defenses=with_resistances(agent.defenses, _of(passive, "damage_resistance"), attributes),
         powers=powers,
     )
 
@@ -190,12 +191,20 @@ def _trail_attack(
     )
 
 
-def _with_resistances(
-    defenses: DamageDefenses, effects: list[TrailEffect], attributes: Mapping[str, int]
+def with_resistances(
+    defenses: DamageDefenses,
+    effects: list[TrailEffect],
+    attributes: Mapping[str, int],
+    sign: int = 1,
 ) -> DamageDefenses:
+    """``defenses`` plus (``sign`` 1) or minus (-1) the RD of damage_resistance effects.
+
+    ``with_resistances(DamageDefenses(), [unbreakable_rd], {}).resistances["fear"] == 5``
+    """
     resistances = dict(defenses.resistances)
     for effect in effects:
         types = effect.params.get("types", "all")
+        amount = sign * effect_amount(effect, attributes)
         for kind in ALL_DAMAGE_TYPES if types == "all" else types:
-            resistances[kind] = resistances.get(kind, 0) + effect_amount(effect, attributes)
+            resistances[kind] = resistances.get(kind, 0) + amount
     return replace(defenses, resistances=resistances)

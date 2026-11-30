@@ -200,17 +200,21 @@ class CombatReactions:
         being.defense, being.reflexes = self._waiting.pop(id(being))
         return True
 
-    def resolve(self, rng: Random, attack: Attack, attacker: Being, target: Being) -> None:
-        """Every strike of ``attack`` on ``target``, with the target's reactions.
+    def resolve(self, rng: Random, attack: Attack, attacker: Being, target: Being) -> int:
+        """Every strike of ``attack`` on ``target``, with the target's reactions; the hits.
 
         Stops once either side of the exchange drops (a counterattack can drop the attacker).
         """
+        hits = 0
         for _ in range(attack.count):
             if not (target.is_active and attacker.is_active):
-                return
+                break
             defense_bonus, resistance = self._guard(attack, attacker, target)
-            if not strike(rng, attack, target, defense_bonus, resistance) and attack.melee:
+            hit = strike(rng, attack, target, defense_bonus, resistance)
+            hits += hit
+            if not hit and attack.melee:
                 self._counterattack(rng, attacker, target)
+        return hits
 
     def _guard(self, attack: Attack, attacker: Being, target: Being) -> tuple[int, int]:
         if self._rules is None:

@@ -23,6 +23,7 @@ from ordem_tpk.rules.attack import best_attack, expected_damage, hit_probability
 from ordem_tpk.rules.being import Attack, Being
 from ordem_tpk.rules.powers import AttackBoost, DamageRitual
 from ordem_tpk.rules.rituals import PASSES_TO_END, expected_ritual_damage
+from ordem_tpk.rules.trail_runtime import can_spend, limit_left
 
 LIKELY_HIT = 0.5
 SUSTAINED_STRIKES = 1 + PASSES_TO_END
@@ -67,7 +68,8 @@ def choose_ritual(
     caster: Being, target: Being, allies_standing: bool, sustaining: bool, floor: float = 0.0
 ) -> DamageRitual | None:
     """The ritual the policy above casts at ``target``, or None to attack instead; a ritual
-    must beat ``floor``, the expected damage of the weapon attack.
+    must beat ``floor``, the expected damage of the weapon attack, and fit the PE and the
+    limit left this turn.
 
     ``choose_ritual(occultist, zombie, allies_standing=True, sustaining=False).circle``
     """
@@ -75,7 +77,7 @@ def choose_ritual(
     usable = [
         ritual
         for ritual in caster.powers.rituals
-        if ritual.cost <= caster.effort_points
+        if can_spend(caster, ritual.cost, for_ritual=True)
         and not (ritual.hits_allies and allies_standing)
         and not (ritual.sustained and sustaining)
     ]
@@ -90,15 +92,17 @@ def _ritual_value(ritual: DamageRitual, dc: int, target: Being) -> float:
 
 
 def affordable_steps(being: Being) -> list[AttackBoost]:
-    """Ataque Especial steps the being can pay now: within its PE and the turn limit, where
-    the cheapest step is always allowed even above the limit (rulebook p. 23).
+    """Ataque Especial steps the being can pay now: within its PE and the limit left this
+    turn, where the cheapest step is always allowed as the turn's first spend (rulebook p. 23).
 
     ``affordable_steps(combatant_at_nex_5) == [AttackBoost(5, 2, 5)]`` with limit 1.
     """
     steps = being.powers.special_attack
     if not steps:
         return []
-    cap = max(being.powers.effort_limit, min(step.cost for step in steps))
+    cap = limit_left(being)
+    if being.trail_state.spent == 0:
+        cap = max(cap, min(step.cost for step in steps))
     return [step for step in steps if step.cost <= min(cap, being.effort_points)]
 
 

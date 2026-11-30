@@ -79,6 +79,8 @@ class Powers:
     trail_rituals: tuple[TrailRitual, ...] = ()
     # Added to the PE limit only when the PE go to rituals (Presença Poderosa, p. 35).
     ritual_effort_bonus: int = 0
+    # Trail conditions the agent's weapon and training meet (rules.trail_build).
+    trail_conditions: frozenset[str] = frozenset()
 
 
 def effort_limit_at(limits: Sequence[tuple[int, int]], nex: int) -> int:

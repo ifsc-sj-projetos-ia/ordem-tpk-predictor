@@ -6,8 +6,9 @@ from random import Random
 
 from ordem_tpk.rules.being import Being, Side, Status
 from ordem_tpk.rules.dice import roll_test
+from ordem_tpk.rules.effort_budget import TurnContext, play_plan, start_turn
 from ordem_tpk.rules.reactions import CombatReactions
-from ordem_tpk.rules.rituals import cast_ritual, tick_sustained
+from ordem_tpk.rules.rituals import tick_sustained
 from ordem_tpk.rules.tactics import plan_turn
 from ordem_tpk.rules.wounds import begin_turn
 
@@ -119,13 +120,26 @@ def _play_round(
         # Only threat turns are measured: an agent's turn never costs the party HP.
         before = _party_hit_points(order) if being.side is Side.THREATS else 0
         tick_sustained(rng, being)
-        if begin_turn(being):
-            _take_attack_action(rng, being, order, choose_target, reactions)
+        _take_turn(rng, being, order, choose_target, reactions)
         if being.side is Side.THREATS:
             dealt[id(being)] += before - _party_hit_points(order)
         if _side_down(order, Side.PARTY) or _side_down(order, Side.THREATS):
             return True
     return False
+
+
+def _take_turn(
+    rng: Random,
+    being: Being,
+    order: Sequence[Being],
+    choose_target: TargetPolicy,
+    reactions: CombatReactions,
+) -> None:
+    """A turn: one standard action, or as many as the trail's PE buys (rules.effort_budget)."""
+    if not begin_turn(being):
+        return
+    for _ in range(start_turn(being, order)):
+        _take_attack_action(rng, being, order, choose_target, reactions)
 
 
 def _party_hit_points(beings: Sequence[Being]) -> int:
@@ -140,6 +154,8 @@ def _take_attack_action(
     reactions: CombatReactions,
 ) -> None:
     enemies = [being for being in order if being.side is not attacker.side and being.is_active]
+    if not enemies:
+        return
     target = choose_target(attacker, enemies, rng)
     allies = [being for being in order if being.side is attacker.side and being is not attacker]
     plan = plan_turn(
@@ -148,11 +164,7 @@ def _take_attack_action(
         allies_standing=any(ally.is_active for ally in allies),
         sustaining=any(enemy.sustained and enemy.sustained.caster is attacker for enemy in enemies),
     )
-    attacker.effort_points -= plan.effort_cost
-    if plan.ritual is None:
-        reactions.resolve(rng, plan.attack, attacker, target)
-        return
-    cast_ritual(rng, attacker, plan.ritual, enemies if plan.ritual.area else [target])
+    play_plan(TurnContext(rng, attacker, order, reactions), plan, target)
 
 
 def _side_down(beings: Sequence[Being], side: Side) -> bool:

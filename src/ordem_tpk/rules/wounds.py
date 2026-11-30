@@ -4,6 +4,7 @@ from random import Random
 
 from ordem_tpk.rules.being import Being, Side, Status
 from ordem_tpk.rules.dice import roll_test
+from ordem_tpk.rules.trail_runtime import refresh_hurt_bonus
 
 DYING_TURNS_TO_DEATH = 3
 MASSIVE_DAMAGE_BASE_DC = 15
@@ -36,6 +37,7 @@ def apply_damage(rng: Random, target: Being, amount: int) -> None:
     if amount <= 0:
         return
     target.hit_points = max(target.hit_points - amount, 0)
+    refresh_hurt_bonus(target)
     if target.hit_points == 0 or _fails_massive_damage(rng, target, amount):
         _drop(target)
 
