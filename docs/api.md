@@ -134,6 +134,48 @@ As parties icônicas (agentes oficiais das campanhas, ADR 0006) vêm primeiro, c
 e cada ficha com `"portrait"` (`/art/agents/<id>.webp`). Nas parties genéricas as duas chaves ficam
 de fora.
 
+### `GET /api/model`
+
+O que o modelo aprendeu e como ele se sai, para a tela de estatísticas. Vem de
+`reports/metrics.json` e `reports/experiments/summary.json` do catálogo ativo; um bloco cujo
+arquivo não existe é omitido.
+
+```jsonc
+{
+  "trained_on": {"train_encounters": 39700, "test_encounters": 9927},
+  "metrics": [   // rótulo TPK, conjunto de teste
+    {"model": "rulebook", "label": "Regra do livro", "roc_auc": 0.78, "brier": 0.20, "mae_vs_mc": 0.34},
+    {"model": "boosting_calibrated", "label": "Modelo", "roc_auc": 0.97, "brier": 0.07, "mae_vs_mc": 0.05}
+  ],
+  "calibration": {   // pontos (previsto, observado) por faixa
+    "rulebook": [{"predicted": 0.1, "observed": 0.02, "count": 812}],
+    "boosting_calibrated": [{"predicted": 0.1, "observed": 0.11, "count": 840}]
+  },
+  "importance": [{"feature": "rounds_for_threats_to_drop_party", "label": "Rodadas até a party cair", "value": 1.93}],
+  "learning_curve": [{"rows": 1000, "model": 0.93, "logistic": 0.94}]   // ROC-AUC por tamanho do treino
+}
+```
+
+### `POST /api/encounter/sweep`
+
+O modelo respondendo várias versões do encontro de uma vez (o que só um modelo instantâneo
+consegue). Corpo: o encontro mais `vary`:
+
+```jsonc
+{"party": [...], "threats": [...], "vary": {"kind": "threat_count", "id": "blood_zombie", "max": 8}}
+// ou {"kind": "nex"}: a party inteira em cada NEX do treino
+```
+
+Resposta: `{"points": [{"x": 1, "p_tpk": 0.04, "p_any_death": 0.2, "in_training_range": true}]}`,
+um ponto por valor de `x` (contagem da ameaça ou NEX).
+
+### Campos extras
+
+- `/predict` → `model.contributions`: `[{"feature": "...", "label": "...", "shap": 0.84}]`, todas
+  as features com a contribuição SHAP (log-odds) daquele encontro, maior módulo primeiro.
+- `/simulate` → `rounds_histogram`: `[{"rounds": 3, "count": 212}]` e `downed_histogram`:
+  `[{"downed": 2, "count": 140}]` (quantos agentes terminaram caídos), das mesmas simulações.
+
 ## Erros
 
 Em todas as respostas, um campo opcional sem valor fica de fora (nunca `null`): uma ficha sem
