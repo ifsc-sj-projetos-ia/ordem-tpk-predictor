@@ -62,6 +62,27 @@ decisão: [0,75; 2,75] a partir de 5%, [0,3; 1,4] de 15%, [0,25; 1,1] de 25%, [0
 10% e 20%. Num piloto de 50 mil combates a taxa de TPK por faixa de NEX médio ficou entre 0,38
 e 0,44 (0,46-0,51 com as ameaças genéricas).
 
+### NEX até 99%
+
+Depois o sorteio passou a cobrir a tabela de NEX inteira (`max_nex: 99`), para o modelo
+responder também em NEX alto em vez de mandar tudo acima de 50% para o Monte Carlo. Só
+estender o NEX com a faixa [0,2; 0,9] de 45% levava a taxa de TPK (piloto de 10 mil combates,
+catálogo real) de 0,46 em NEX 45-50% a 0,50 em 55-60%, 0,58 em 65-70%, 0,62 em 75-80%, 0,67 em
+85-90% e 0,69 em 95-99%: o mesmo desvio de antes, os agentes ficando para trás. Quatro degraus
+novos, calibrados num piloto de 20 mil combates, trazem cada faixa de volta para perto de 0,4:
+[0,15; 0,8] a partir de 55%, [0,15; 0,7] de 65%, [0,12; 0,65] de 75% e [0,1; 0,6] de 85%. No
+dataset de 50 mil combates a taxa de TPK por faixa de NEX médio ficou entre 0,35 (85-90%) e
+0,45 (5-10%), e entre 0,40 e 0,54 com as ameaças genéricas.
+
+`max_threats` (12) não limita: com razões tão baixas a party de NEX alto atinge o orçamento
+com uma mediana de 3 ameaças, e quase nenhum encontro chega a 12. A patente já cobria NEX
+até 99% (oficial de operações a partir de 55%, acima).
+
+Limitação: o simulador não tem poderes de classe, trilhas nem rituais, e é aí que um agente de
+NEX alto ganha a maior parte da força numa mesa real. As faixas de razão compensam isso só no
+sorteio (encontros mais leves por NEX), não na ficha: o agente simulado de NEX 80% é muito mais
+fraco que o de uma mesa, e o P(TPK) previsto em NEX alto é pessimista para um mesmo encontro.
+
 Consequências:
 
 - A razão do encontro deixa de ser independente do NEX no dataset; o modelo precisa aprender

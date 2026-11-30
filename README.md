@@ -26,7 +26,7 @@ Os dados são **simulados**, não coletados. Resumo (detalhes, vieses e usos pro
   um com a página do livro). As ameaças vêm do catálogo local com as fichas reais
   (`livro/creatures.yaml`, nunca versionado) ou, na versão pública, de ameaças genéricas por VD
   derivadas delas (`configs/generic_threats.yaml`, ADR 0004).
-- **Sorteio**: party de 1 a 5 agentes, NEX 5% a 50%, fichas legais pelas regras de criação,
+- **Sorteio**: party de 1 a 5 agentes, NEX 5% a 99%, fichas legais pelas regras de criação,
   1 a 12 ameaças cuja soma de VD segue uma razão VD/NEX sorteada numa faixa por NEX (ADR 0005).
   Nove ameaças que um combate só de ataques não representa ficam de fora (ADR 0003).
 - **Variáveis**: 20 features conhecidas antes do combate (party, ameaças e features cruzadas
@@ -39,7 +39,7 @@ Os dados são **simulados**, não coletados. Resumo (detalhes, vieses e usos pro
 
 ## Modelo e resultados
 
-Quatro modelos, o mesmo split e o mesmo teste (9.932 encontros nunca vistos). O modelo final é
+Quatro modelos, o mesmo split e o mesmo teste (9.973 encontros nunca vistos). O modelo final é
 um gradient boosting com restrições monotônicas (mais dano das ameaças nunca diminui o risco)
 e calibração isotônica, com hiperparâmetros escolhidos por validação cruzada agrupada.
 
@@ -47,43 +47,44 @@ e calibração isotônica, com hiperparâmetros escolhidos por validação cruza
 
 | Modelo | ROC-AUC | PR-AUC | Brier | MAE vs Monte Carlo |
 |---|---|---|---|---|
-| Regra do livro (só a razão VD/NEX, p. 177) | 0,773 | 0,644 | 0,206 | 0,338 |
-| Regressão logística | 0,966 | 0,955 | 0,072 | 0,060 |
-| Random forest | 0,967 | 0,957 | 0,071 | 0,060 |
-| **Boosting calibrado (final)** | **0,967** | **0,955** | **0,071** | **0,054** |
+| Regra do livro (só a razão VD/NEX, p. 177) | 0,788 | 0,649 | 0,203 | 0,372 |
+| Regressão logística | 0,970 | 0,958 | 0,067 | 0,048 |
+| Random forest | 0,970 | 0,957 | 0,067 | 0,057 |
+| **Boosting calibrado (final)** | **0,972** | **0,958** | **0,066** | **0,048** |
 
 **Pelo menos uma morte**
 
 | Modelo | ROC-AUC | PR-AUC | Brier | MAE vs Monte Carlo |
 |---|---|---|---|---|
-| Regra do livro | 0,755 | 0,743 | 0,210 | 0,348 |
-| Regressão logística | 0,961 | 0,970 | 0,078 | 0,045 |
-| Random forest | 0,962 | 0,971 | 0,078 | 0,051 |
-| **Boosting calibrado (final)** | **0,962** | **0,969** | **0,077** | **0,042** |
+| Regra do livro | 0,776 | 0,764 | 0,205 | 0,362 |
+| Regressão logística | 0,973 | 0,980 | 0,065 | 0,039 |
+| Random forest | 0,972 | 0,979 | 0,066 | 0,043 |
+| **Boosting calibrado (final)** | **0,974** | **0,979** | **0,064** | **0,036** |
 
 MAE vs Monte Carlo é o erro médio absoluto entre a probabilidade prevista e a estimada com 500
 simulações em cada encontro de referência. Leitura honesta:
 
 - O aprendizado de máquina vence a regra do livro com folga: o erro médio contra o simulador
-  cai de 34 para 5 pontos percentuais.
+  cai de 37 para 5 pontos percentuais.
 - A regressão logística fica quase empatada com o boosting. O sinal está nas features
   engenheiradas (dano esperado por rodada, rodadas para cada lado derrubar o outro), não na
   complexidade do modelo; o
-  boosting ganha um pouco no erro contra o Monte Carlo e garante as direções monotônicas.
+  boosting empata no erro contra o Monte Carlo em TPK, ganha um pouco em morte e garante as
+  direções monotônicas.
 - O modelo imita o simulador. Nada aqui mostra quanto um encontro mata numa mesa real.
 
 Curva de aprendizado, ablação de features e estabilidade entre sementes
 ([reports/experiments/summary.md](reports/experiments/summary.md), `make experiments`):
 
-- **Curva de aprendizado**: a logística chega a ROC-AUC 0,965 com só 1.000 combates; o boosting
-  empata com 10.000 e só passa dela com 25.000 ou mais (MAE 0,055 contra 0,061).
-- **Ablação**: só a razão do livro dá MAE 0,290 mesmo no boosting; somar PV e Defesa leva a
-  0,132 e somar o dano esperado por rodada leva a 0,064. Sem as duas features de rodadas, o
-  boosting quase não perde (0,055), mas a logística vai de 0,060 a 0,071: ela depende das
+- **Curva de aprendizado**: a logística chega a ROC-AUC 0,968 com só 1.000 combates; o boosting
+  precisa de 5.000 para chegar perto e empata com ela em MAE (0,049) a partir de 25.000.
+- **Ablação**: só a razão do livro dá MAE 0,296 mesmo no boosting; somar PV e Defesa leva a
+  0,132 e somar o dano esperado por rodada leva a 0,065. Sem as duas features de rodadas, o
+  boosting quase não perde (0,052), mas a logística vai de 0,048 a 0,059: ela depende das
   features engenheiradas, o boosting consegue recombiná-las.
 - **Estabilidade**: em 3 sementes (split, dobras e modelo novos) o boosting varia ±0,001 em
   todas as métricas, e as 5 features mais importantes no SHAP são as mesmas, na mesma ordem
-  (correlação de Spearman média 0,965 entre as ordens completas).
+  (correlação de Spearman média 0,973 entre as ordens completas).
 
 O relatório completo está em [docs/relatorio.md](docs/relatorio.md).
 
@@ -133,18 +134,18 @@ as mesmas métricas. Resultado esperado (catálogo genérico, escala pequena, en
 não são os da tabela acima):
 
 ```text
-049f6d52ab78918c574a3b2ef41faa68982d5cff36cee5c8b72e91bbf4de0c11 data/raw/small.parquet
-87bd3428098f7472e5c7f1af1cf2acbcf98fc822d3c21ea041ebbe8f4a02d59a data/reference/small.parquet
+b5968289ff7b1ee5439812091eeca552ea5643d52a911ad74e1867e52c211740 data/raw/small.parquet
+8d134545d422a6a3cf6a8d456ce27acd4836cba649c93763f738847e7bfc123c data/reference/small.parquet
 
 label           model                ROC-AUC  PR-AUC   Brier log loss MAE vs MC
-tpk             rulebook               0.809   0.754   0.191    0.568     0.318
-tpk             logistic               0.965   0.963   0.076    0.242     0.052
-tpk             random_forest          0.965   0.962   0.075    0.243     0.056
-tpk             boosting_calibrated    0.964   0.957   0.075    0.274     0.052
-any_agent_death rulebook               0.792   0.817   0.185    0.563     0.300
-any_agent_death logistic               0.963   0.976   0.077    0.241     0.038
-any_agent_death random_forest          0.959   0.974   0.080    0.251     0.047
-any_agent_death boosting_calibrated    0.961   0.972   0.078    0.244     0.043
+tpk             rulebook               0.828   0.759   0.184    0.558     0.340
+tpk             logistic               0.977   0.975   0.059    0.195     0.047
+tpk             random_forest          0.976   0.972   0.062    0.205     0.062
+tpk             boosting_calibrated    0.976   0.970   0.061    0.199     0.050
+any_agent_death rulebook               0.810   0.834   0.177    0.550     0.313
+any_agent_death logistic               0.970   0.981   0.067    0.215     0.040
+any_agent_death random_forest          0.966   0.978   0.068    0.229     0.049
+any_agent_death boosting_calibrated    0.968   0.979   0.069    0.225     0.046
 ```
 
 Para os números da tabela acima: `make data reference train` com o catálogo real (local) e
@@ -182,14 +183,14 @@ Métricas do modelo genérico (50.000 combates, 300 encontros de referência × 
 
 ```text
 label           model                ROC-AUC  PR-AUC   Brier log loss MAE vs MC
-tpk             rulebook               0.827   0.776   0.184    0.556     0.315
-tpk             logistic               0.969   0.969   0.071    0.227     0.047
-tpk             random_forest          0.968   0.968   0.071    0.226     0.046
-tpk             boosting_calibrated    0.970   0.967   0.070    0.223     0.036
-any_agent_death rulebook               0.806   0.838   0.176    0.545     0.292
-any_agent_death logistic               0.964   0.979   0.073    0.235     0.035
-any_agent_death random_forest          0.962   0.977   0.075    0.244     0.038
-any_agent_death boosting_calibrated    0.964   0.978   0.073    0.235     0.030
+tpk             rulebook               0.838   0.754   0.183    0.568     0.332
+tpk             logistic               0.976   0.974   0.062    0.198     0.045
+tpk             random_forest          0.976   0.973   0.061    0.197     0.048
+tpk             boosting_calibrated    0.977   0.974   0.060    0.192     0.042
+any_agent_death rulebook               0.815   0.829   0.178    0.562     0.314
+any_agent_death logistic               0.973   0.984   0.064    0.205     0.031
+any_agent_death random_forest          0.972   0.983   0.065    0.209     0.040
+any_agent_death boosting_calibrated    0.973   0.983   0.064    0.204     0.029
 ```
 
 ### API e interface React
@@ -254,8 +255,10 @@ falhar, as funções de `ordem_tpk.demo` rodam direto numa célula do notebook.
   dados; não houve validação com mesas reais.
 - **Mecânicas que faltam.** Sem rituais, poderes de classe, Sanidade, posicionamento, fuga e
   reações, o risco tende a sair alto demais contra ameaças físicas e baixo demais contra
-  ameaças que ferem com ritual ou dano mental. Em NEX 40% ou mais isso pesa mais.
-- **Fora do treino.** O modelo só viu NEX 5% a 50%, 1 a 5 agentes e as 28 ameaças sorteáveis.
+  ameaças que ferem com ritual ou dano mental. Quanto maior o NEX, mais isso pesa: o agente
+  simulado de NEX alto não tem os poderes e rituais que fazem a força dele numa mesa, então o
+  P(TPK) em NEX alto é pessimista.
+- **Fora do treino.** O modelo só viu NEX 5% a 99%, 1 a 5 agentes e as 28 ameaças sorteáveis.
   Fora disso, confie no Monte Carlo, não na previsão.
 - **Apoio, não veredito.** O número não substitui a conversa da mesa nem o combinado da sessão
   zero sobre letalidade. Use para proteger a party, não para garantir mortes.

@@ -6,7 +6,7 @@
 
 O mestre quer escolher na calculadora as ameaças icônicas do livro, como O Diabo (VD 400), a
 Aniquilação (VD 380) e o Kerberos (VD 340). O catálogo parava em VD 160. O modelo foi treinado
-com ameaças até VD 140 e parties até NEX 50, e essas fichas usam muitas habilidades que o
+com ameaças até VD 140, e essas fichas usam muitas habilidades que o
 simulador não tem (enigmas, regeneração, auras, ações extras, relíquias). Se entrassem no sorteio
 do dataset, o modelo aprenderia com combates que não representam a ficha.
 

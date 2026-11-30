@@ -37,9 +37,10 @@ ainda tem esse ruído de até ±4,4 pontos (IC 95%), e parte do "erro" medido é
 Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições na ADR 0005.
 
 1. **Tamanho da party**: pesos 1:2:4:4:2 para 1 a 5 agentes (3-4 é a mesa comum).
-2. **NEX**: um NEX comum sorteado entre 5% e 50%; cada agente tem 20% de chance de ficar um
-   nível acima ou abaixo. NEX acima de 50% fica de fora porque os agentes simulados, sem
-   poderes nem rituais, ficam cada vez mais fracos do que seriam numa mesa.
+2. **NEX**: um NEX comum sorteado entre 5% e 99% (a tabela inteira); cada agente tem 20% de
+   chance de ficar um nível acima ou abaixo. Sem poderes de classe nem rituais, os agentes
+   simulados ficam cada vez mais fracos do que seriam numa mesa conforme o NEX sobe, então o
+   P(TPK) em NEX alto é pessimista (ver "Vieses conhecidos").
 3. **Fichas legais**: atributos e graus pelas regras de criação (`configs/rules.yaml`), com
    80% de chance de o agente focar o atributo de ataque. Arma entre as 3 melhores para esse
    atributo; proteção leve para 80% dos combatentes e 50% dos especialistas.
@@ -47,9 +48,9 @@ Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições 
    cada. Isso limita os itens por categoria que a arma pode ter.
 5. **Razão VD/NEX alvo**, sorteada uniforme numa faixa que depende do NEX médio da party:
 
-   | NEX médio a partir de | 5% | 15% | 25% | 35% | 45% |
-   |---|---|---|---|---|---|
-   | Faixa da razão | 0,75–2,75 | 0,3–1,4 | 0,25–1,1 | 0,2–1,0 | 0,2–0,9 |
+   | NEX médio a partir de | 5% | 15% | 25% | 35% | 45% | 55% | 65% | 75% | 85% |
+   |---|---|---|---|---|---|---|---|---|---|
+   | Faixa da razão | 0,75–2,75 | 0,3–1,4 | 0,25–1,1 | 0,2–1,0 | 0,2–0,9 | 0,15–0,8 | 0,15–0,7 | 0,12–0,65 | 0,1–0,6 |
 
    Uma faixa única dava quase nenhum TPK em NEX baixo e quase só TPK em NEX alto (ADR 0005).
 6. **Ameaças**: sorteadas com reposição entre as que cabem no orçamento de VD restante, até
@@ -59,37 +60,41 @@ Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições 
 
 ## Tamanho e faixas
 
-- 50.000 combates, 349 deles com vetor de features repetido. O split agrupa linhas iguais
+- 50.000 combates, 259 deles com vetor de features repetido. O split agrupa linhas iguais
   para não vazar (RNF09).
-- Tamanho da party: 1 (6%), 2 (16%), 3 (31%), 4 (31%), 5 (16%).
-- Ameaças por encontro: 1 a 10 (mediana 2). VD da maior ameaça: 10 a 140, quase tudo entre
-  20 e 40.
-- Razão VD/NEX realizada: 0,11 a 2,73 (mediana 0,67).
-- Rodadas por combate: 1 a 28 (mediana 4).
+- Tamanho da party: 1 (7%), 2 (16%), 3 (31%), 4 (31%), 5 (16%).
+- Ameaças por encontro: 1 a 12 (mediana 3). VD da maior ameaça: 10 a 140, 80% entre 20 e 100.
+- Razão VD/NEX realizada: 0,05 a 2,73 (mediana 0,49).
+- Rodadas por combate: 1 a 37 (mediana 4).
 
 ## Balanceamento das classes por faixa de NEX
 
 | NEX médio | Combates | Taxa de TPK | Taxa de morte | Razão (mín.–mediana–máx.) |
 |---|---|---|---|---|
-| 5–10% | 10.864 | 0,46 | 0,55 | 0,40–1,50–2,73 |
-| 15–20% | 9.885 | 0,36 | 0,50 | 0,15–0,75–1,39 |
-| 25–30% | 9.940 | 0,39 | 0,55 | 0,13–0,62–1,10 |
-| 35–40% | 10.180 | 0,42 | 0,58 | 0,12–0,56–0,98 |
-| 45–50% | 9.131 | 0,44 | 0,60 | 0,11–0,51–0,90 |
-| Total | 50.000 | 0,41 | 0,55 | |
+| 5–10% | 4.875 | 0,45 | 0,55 | 0,40–1,50–2,73 |
+| 15–20% | 5.034 | 0,39 | 0,53 | 0,15–0,80–2,73 |
+| 25–30% | 4.944 | 0,39 | 0,53 | 0,13–0,63–1,37 |
+| 35–40% | 4.970 | 0,41 | 0,57 | 0,12–0,56–1,09 |
+| 45–50% | 4.957 | 0,44 | 0,61 | 0,11–0,50–0,98 |
+| 55–60% | 4.988 | 0,42 | 0,59 | 0,08–0,46–0,88 |
+| 65–70% | 5.111 | 0,40 | 0,59 | 0,08–0,41–0,79 |
+| 75–80% | 5.079 | 0,39 | 0,58 | 0,07–0,37–0,69 |
+| 85–90% | 5.050 | 0,35 | 0,55 | 0,05–0,33–0,64 |
+| 95–99% | 4.992 | 0,39 | 0,59 | 0,05–0,33–0,60 |
+| Total | 50.000 | 0,40 | 0,57 | |
 
 O desbalanceamento foi tratado no sorteio, não com pesos: as faixas de razão por NEX foram
 calibradas num piloto para que cada faixa tenha taxa de TPK perto do meio. O split treino/teste
 e as dobras da validação cruzada são estratificados pelo rótulo. No conjunto de referência,
-34% dos encontros têm P(TPK) ≤ 0,02, 24% têm P(TPK) ≥ 0,98 e 30% ficam entre 0,1 e 0,9: boa
+37% dos encontros têm P(TPK) ≤ 0,02, 29% têm P(TPK) ≥ 0,98 e 21% ficam entre 0,1 e 0,9: boa
 parte dos encontros é claramente segura ou claramente letal, e a avaliação mais exigente está
-nos 30% do meio.
+nos 21% do meio.
 
 ## Região de treino
 
-O modelo só viu: party de 1 a 5 agentes, NEX de 5% a 50%, de 1 a 12 ameaças das 28
+O modelo só viu: party de 1 a 5 agentes, NEX de 5% a 99%, de 1 a 12 ameaças das 28
 sorteáveis (VD 10 a 140) e a razão VD/NEX dentro da faixa do NEX médio (tabela acima). Fora
-disso (NEX acima de 50%, uma ameaça excluída, razão fora da faixa) a resposta é extrapolação,
+disso (uma ameaça excluída ou só da calculadora, razão fora da faixa) a resposta é extrapolação,
 e o aviso "fora do que o modelo viu no treino" (RF02.f) deve usar exatamente esta região.
 
 ## Vieses conhecidos
@@ -101,7 +106,9 @@ e o aviso "fora do que o modelo viu no treino" (RF02.f) deve usar exatamente est
 - **Agentes fracos em NEX alto.** Na mesma razão VD/NEX o combate fica mais letal conforme o
   NEX sobe: com razão entre 1,0 e 1,25 ("equilibrado" no livro), a taxa de TPK passa de 0,23 em
   NEX 5–10% para 0,69 em 15–20% e 0,88 em 25–30%. É uma propriedade do simulador, não uma
-  descoberta sobre o jogo.
+  descoberta sobre o jogo. O dataset cobre NEX 5% a 99%, mas sem poderes de classe nem rituais
+  um agente de NEX 80% simulado é muito mais fraco que o de uma mesa real: em NEX alto o P(TPK)
+  é pessimista, e as faixas de razão por NEX só compensam isso no sorteio, não na ficha.
 - **Política de alvo fixa.** Todos atacam o inimigo de pé com menos PV; ninguém ataca quem já
   caiu. Um mestre real pode ser mais ou menos tático.
 - **Catálogo real × genérico.** O dataset local usa as fichas reais (`livro/creatures.yaml`,
@@ -116,7 +123,8 @@ e o aviso "fora do que o modelo viu no treino" (RF02.f) deve usar exatamente est
 
 - Afirmar quanto um encontro mata numa mesa real: o modelo imita o simulador, e não houve
   validação com mesas (circularidade, ver `docs/relatorio.md`).
-- Encontros com NEX acima de 50%, com ameaças excluídas ou que dependem de rituais.
+- Encontros com ameaças excluídas ou que dependem de rituais.
+- Ler o P(TPK) de NEX alto como o de uma mesa real: ali ele é pessimista (ver acima).
 - Buscar o encontro que garante a morte da party: a ferramenta foi pensada para proteger
   (README, "Uso responsável").
 - Treinar ou publicar algo que reconstrua as fichas reais: as features agregadas não
