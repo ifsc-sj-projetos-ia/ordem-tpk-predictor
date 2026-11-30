@@ -196,14 +196,14 @@ def _party_size_problems(demo: DemoContext, size: int) -> list[Problem]:
 
 
 def _threat_problems(demo: DemoContext, threats: Sequence[schemas.ThreatPick]) -> list[Problem]:
-    sampleable = demo.catalog.sampleable_threats
+    selectable = demo.catalog.selectable_threats
     problems = [
         Problem(
             field=f"threats[{index}].id",
             message=f"Ameaça '{pick.id}' não existe no catálogo ativo.",
         )
         for index, pick in enumerate(threats)
-        if pick.id not in sampleable
+        if pick.id not in selectable
     ]
     total = sum(pick.count for pick in threats)
     problems += [

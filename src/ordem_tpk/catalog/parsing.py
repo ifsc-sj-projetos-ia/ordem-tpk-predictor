@@ -313,15 +313,26 @@ def parse_excluded_threats(doc: object) -> frozenset[str]:
     return frozenset(require_str(threat_id, "excluded_threats key") for threat_id in excluded)
 
 
-def _require_known_excluded(threats: Mapping[str, ThreatSpec], excluded: frozenset[str]) -> None:
+def parse_calculator_only_threats(doc: object) -> frozenset[str]:
+    """Ids under the optional ``calculator_only_threats`` of configs/encounters.yaml (ADR 0007).
+
+    ``"the_devil" in parse_calculator_only_threats(yaml.safe_load(encounters_text))``
+    """
+    encounters = require_mapping(doc, "encounters")
+    key = "calculator_only_threats"
+    listed = require_mapping(encounters.get(key, {}), key)
+    return frozenset(require_str(threat_id, "calculator_only_threats key") for threat_id in listed)
+
+
+def _require_known_ids(threats: Mapping[str, ThreatSpec], key: str, ids: frozenset[str]) -> None:
     # A typo in excluded_threats would silently put an unfit threat back into sampling. The
-    # generic catalog legitimately lacks the real ids the shared encounters config excludes.
+    # generic catalog legitimately lacks the real ids the shared encounters config lists.
     if all(threat_id.startswith(GENERIC_ID_PREFIX) for threat_id in threats):
         return
-    unknown = sorted(excluded - threats.keys())
+    unknown = sorted(ids - threats.keys())
     if unknown:
         raise ValueError(
-            f"excluded_threats {unknown} match no threat in the threats file; expected ids "
+            f"{key} {unknown} match no threat in the threats file; expected ids "
             f"from {sorted(threats)}"
         )
 
@@ -337,7 +348,9 @@ def build_catalog(rules_doc: object, threats_doc: object, encounters_doc: object
     rules = parse_rules(rules_doc)
     threats = parse_threats(threats_doc)
     excluded = parse_excluded_threats(encounters_doc)
-    _require_known_excluded(threats, excluded)
+    _require_known_ids(threats, "excluded_threats", excluded)
+    calculator_only = parse_calculator_only_threats(encounters_doc)
+    _require_known_ids(threats, "calculator_only_threats", calculator_only)
     unarmed = sorted(
         tid for tid, spec in threats.items() if not spec.attacks and tid not in excluded
     )
@@ -354,4 +367,5 @@ def build_catalog(rules_doc: object, threats_doc: object, encounters_doc: object
         excluded_threats=excluded,
         encounter_balance=rules.encounter_balance,
         defense_base=rules.defense_base,
+        calculator_only_threats=calculator_only,
     )

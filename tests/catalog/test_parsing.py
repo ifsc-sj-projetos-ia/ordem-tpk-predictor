@@ -89,8 +89,11 @@ def creature(threat_id: str = "made_up", **overrides: Any) -> dict[str, Any]:
     return entry
 
 
-def encounters_doc(*excluded: str) -> dict[str, Any]:
-    return {"excluded_threats": {threat_id: "reason" for threat_id in excluded}}
+def encounters_doc(*excluded: str, calculator_only: tuple[str, ...] = ()) -> dict[str, Any]:
+    doc: dict[str, Any] = {"excluded_threats": {threat_id: "reason" for threat_id in excluded}}
+    if calculator_only:
+        doc["calculator_only_threats"] = {threat_id: "reason" for threat_id in calculator_only}
+    return doc
 
 
 def test_rules_numbers_are_read() -> None:
@@ -303,6 +306,19 @@ def test_catalog_rejects_unknown_excluded_threat() -> None:
     # Regression: a typo in excluded_threats used to be accepted silently.
     with pytest.raises(ValueError, match=r"excluded_threats \['swarn'\] match no threat"):
         build_catalog(rules_doc(), {"creatures": [creature("armed")]}, encounters_doc("swarn"))
+
+
+def test_calculator_only_threats_are_selectable_not_sampleable() -> None:
+    threats = {"creatures": [creature("armed"), creature("boss")]}
+    catalog = build_catalog(rules_doc(), threats, encounters_doc(calculator_only=("boss",)))
+    assert list(catalog.sampleable_threats) == ["armed"]
+    assert list(catalog.selectable_threats) == ["armed", "boss"]
+
+
+def test_catalog_rejects_unknown_calculator_only_threat() -> None:
+    with pytest.raises(ValueError, match=r"calculator_only_threats \['bos'\] match no threat"):
+        threats = {"creatures": [creature("armed")]}
+        build_catalog(rules_doc(), threats, encounters_doc(calculator_only=("bos",)))
 
 
 def test_generic_catalog_accepts_real_excluded_ids() -> None:

@@ -12,7 +12,9 @@ class Catalog:
     """Rules numbers plus threats, keyed by their config ids.
 
     ``excluded_threats`` lists threat ids kept in the catalog but never sampled into
-    encounters (docs/adr/0003). ``encounter_balance`` maps easy/balanced/hard to the ratio
+    encounters (docs/adr/0003); ``calculator_only_threats`` lists ids the calculator offers but
+    the sampler never draws, being far outside the training data (docs/adr/0007).
+    ``encounter_balance`` maps easy/balanced/hard to the ratio
     of summed threat VD over summed party NEX (rulebook p. 177).
     """
 
@@ -24,12 +26,25 @@ class Catalog:
     excluded_threats: frozenset[str]
     encounter_balance: Mapping[str, float]
     defense_base: int = 10
+    calculator_only_threats: frozenset[str] = frozenset()
 
     @property
     def sampleable_threats(self) -> dict[str, ThreatSpec]:
         """Threats the encounter sampler may draw.
 
         ``catalog.sampleable_threats["blood_zombie"].challenge_value``
+        """
+        return {
+            threat_id: spec
+            for threat_id, spec in self.selectable_threats.items()
+            if threat_id not in self.calculator_only_threats
+        }
+
+    @property
+    def selectable_threats(self) -> dict[str, ThreatSpec]:
+        """Threats the calculator offers: the sampleable ones plus the calculator-only ones.
+
+        ``catalog.selectable_threats["the_devil"].challenge_value``
         """
         return {
             threat_id: spec

@@ -60,13 +60,13 @@ def threat_display_names(threats_doc: object) -> dict[str, str]:
 
 
 def threat_options(catalog: Catalog, display_names: Mapping[str, str]) -> list[ThreatOption]:
-    """Sampleable threats as picker options, weakest VD first, then by name.
+    """Threats the calculator offers as picker options, weakest VD first, then by name.
 
     ``threat_options(catalog, names)[0].option_label``
     """
     options = [
         ThreatOption(threat_id, display_names.get(threat_id, threat_id), spec.challenge_value)
-        for threat_id, spec in catalog.sampleable_threats.items()
+        for threat_id, spec in catalog.selectable_threats.items()
     ]
     return sorted(options, key=lambda option: (option.challenge_value, option.display_name))
 
@@ -77,11 +77,11 @@ def threat_lineup(catalog: Catalog, counts: Mapping[str, int]) -> tuple[str, ...
     >>> threat_lineup(tiny_catalog(), {"zombie": 2, "caiman": 0})  # doctest: +SKIP
     ('zombie', 'zombie')
     """
-    sampleable = catalog.sampleable_threats
-    unknown = sorted(threat_id for threat_id in counts if threat_id not in sampleable)
+    selectable = catalog.selectable_threats
+    unknown = sorted(threat_id for threat_id in counts if threat_id not in selectable)
     if unknown:
         raise ValueError(
-            f"threats {unknown} are not sampleable; expected ids in {sorted(sampleable)}"
+            f"threats {unknown} are not selectable; expected ids in {sorted(selectable)}"
         )
     negative = {threat_id: count for threat_id, count in counts.items() if count < 0}
     if negative:
