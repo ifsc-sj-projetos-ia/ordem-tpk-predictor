@@ -220,8 +220,9 @@ modelo numa única chamada, sem SHAP.
   e o valor da feature (`value`) nesse encontro.
 - `/predict` → `model.base_log_odds` e `model.raw_p_tpk`, para a cascata SHAP: `base_log_odds` é o
   valor esperado do SHAP (log-odds) do boosting explicado, onde a cascata começa;
-  `raw_p_tpk = sigmoid(base_log_odds + soma dos shap)` é a probabilidade desse boosting antes da
-  calibração. O último degrau da cascata vai de `raw_p_tpk` ao `p_tpk` calibrado.
+  `raw_p_tpk = sigmoid(base_log_odds + soma dos shap)` é a probabilidade desse boosting. Sem
+  calibração isotônica (ver `docs/relatorio.md`), `p_tpk` é ela mesma, só limitada a [0,005; 0,995]
+  (e, para P(morte), nunca abaixo de P(TPK)); a chave `boosting_calibrated` fica pelo contrato.
 - Sem modelo, `model` continua só `{"available": false}`: nenhum desses campos vem (nem como `null`).
 - `/simulate` → `rounds_histogram`: `[{"rounds": 3, "count": 212}]` e `downed_histogram`:
   `[{"downed": 2, "count": 140}]` (quantos agentes terminaram caídos, morrendo ou mortos), das
