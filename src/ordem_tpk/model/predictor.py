@@ -25,7 +25,8 @@ DEFAULT_TOP_FACTORS = 3
 # Isotonic calibration is a step function and outputs exactly 0 or 1 on its end plateaus.
 # A surrogate trained on finitely many simulated combats cannot back "impossible" or
 # "certain", and the GM would read it that way; 0 and 1 also make log-odds infinite.
-PROBABILITY_BOUNDS = (0.001, 0.999)
+# Half a percent: the Monte Carlo reference (500 runs per encounter) cannot tell rarer apart.
+PROBABILITY_BOUNDS = (0.005, 0.995)
 
 
 @dataclass(frozen=True)
@@ -89,7 +90,7 @@ def bounded(probabilities: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
     """Clip probabilities into ``PROBABILITY_BOUNDS``.
 
     >>> bounded(np.array([0.0, 0.5, 1.0])).tolist()
-    [0.001, 0.5, 0.999]
+    [0.005, 0.5, 0.995]
     """
     return np.clip(probabilities, *PROBABILITY_BOUNDS)
 

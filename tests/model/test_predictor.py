@@ -124,7 +124,7 @@ def with_fixed_probability(model: MainModel, probability: float) -> MainModel:
     return replace(model, calibrated=FixedProbabilityClassifier(probability))
 
 
-@pytest.mark.parametrize(("raw", "expected"), [(0.0, 0.001), (1.0, 0.999)])
+@pytest.mark.parametrize(("raw", "expected"), [(0.0, 0.005), (1.0, 0.995)])
 def test_certain_outcomes_are_clipped_inside_the_bounds(
     small_predictor: TpkPredictor, raw: float, expected: float
 ) -> None:
