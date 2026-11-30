@@ -11,6 +11,7 @@ from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.dataset.characters import sample_agent_build
 from ordem_tpk.dataset.settings import SamplingSettings, challenge_ratio_range_at
 from ordem_tpk.rules.agents import AgentBuild
+from ordem_tpk.rules.being import Side
 
 # Redraws of party and ratio before giving up. A redraw is rejection sampling: it truncates
 # the party-size mix and the ratio at low NEX (a NEX 5 solo agent passes only with ratio >= 2;
@@ -23,10 +24,12 @@ class EncounterSpec:
     """A sampled encounter, before any being is built: party builds and threat ids.
 
     ``threat_ids`` may repeat an id; each repeat is another copy of that threat.
+    ``surprise`` is the side that starts surprised, None for neither (rulebook p. 83).
     """
 
     party: tuple[AgentBuild, ...]
     threat_ids: tuple[str, ...]
+    surprise: Side | None = None
 
 
 def sample_encounter(rng: Random, catalog: Catalog, settings: SamplingSettings) -> EncounterSpec:

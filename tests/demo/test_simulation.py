@@ -1,10 +1,12 @@
 from collections import deque
+from dataclasses import replace
 
 import pytest
 
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.demo.party_form import AgentChoice, build_from_choice
 from ordem_tpk.demo.simulation import DEFAULT_SEED, damage_shares, estimate_by_simulation
+from ordem_tpk.rules.being import Side
 from ordem_tpk.rules.combat import CombatResult
 from tests.tiny_catalog import CHARACTER_RULES, tiny_catalog
 
@@ -88,3 +90,11 @@ def test_estimate_splits_the_damage_by_threat_id() -> None:
 def test_no_damage_gives_zero_shares() -> None:
     result = CombatResult(False, 0, 100, True, 0, threat_damage=(0,))
     assert damage_shares(["zombie"], [result]) == (("zombie", 0.0),)
+
+
+def test_a_surprised_party_falls_more_often() -> None:
+    spec = EncounterSpec((AGENT,), ("zombie",))
+    calm = estimate_by_simulation(CATALOG, spec, 200, clock=SteppingClock([0.0, 1.0]))
+    ambushed = replace(spec, surprise=Side.PARTY)
+    surprised = estimate_by_simulation(CATALOG, ambushed, 200, clock=SteppingClock([0.0, 1.0]))
+    assert surprised.p_any_death > calm.p_any_death

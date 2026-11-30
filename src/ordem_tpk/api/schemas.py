@@ -62,6 +62,8 @@ class ThreatPick(Body):
 class Encounter(Body):
     party: list[AgentSheet] = Field(min_length=1)
     threats: list[ThreatPick] = Field(min_length=1)
+    # The side that starts surprised (rulebook p. 83); only the simulation plays it so far.
+    surprise: Literal["none", "party", "threats"] = "none"
 
 
 class SimulationRequest(Encounter):

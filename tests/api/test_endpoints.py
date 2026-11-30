@@ -219,6 +219,24 @@ def test_overrides_reach_the_simulation() -> None:
     assert tough["p_tpk"]["value"] < plain["p_tpk"]["value"]
 
 
+def test_surprise_reaches_the_simulation() -> None:
+    api = client()
+    plain = api.post("/api/encounter/simulate", json={**ENCOUNTER, "n": 200}).json()
+    ambushed = {**ENCOUNTER, "n": 200, "surprise": "party"}
+    surprised = api.post("/api/encounter/simulate", json=ambushed).json()
+    assert surprised["p_any_death"]["value"] > plain["p_any_death"]["value"]
+
+
+def test_predict_and_sweep_accept_surprise_and_refuse_an_unknown_side() -> None:
+    api = client()
+    body = {**ENCOUNTER, "surprise": "threats"}
+    assert api.post("/api/encounter/predict", json=body).json()["valid"] is True
+    sweep = api.post("/api/encounter/sweep", json={**body, "vary": {"kind": "nex"}})
+    assert sweep.status_code == 200
+    wrong = api.post("/api/encounter/predict", json={**ENCOUNTER, "surprise": "both"})
+    assert wrong.status_code == 422
+
+
 def test_simulation_has_intervals_rounds_and_model_gap() -> None:
     body = client().post("/api/encounter/simulate", json={**ENCOUNTER, "n": 200, "seed": 3}).json()
     assert body["n"] == 200

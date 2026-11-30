@@ -61,7 +61,12 @@ Resposta: `AgentSheet` (nome "Agente 1"). Classe ou NEX inexistente: 422 com `pr
 ### `POST /api/encounter/predict`
 
 Resposta instantânea do modelo para um encontro. Corpo:
-`{"party": [AgentSheet], "threats": [ThreatPick]}`.
+`{"party": [AgentSheet], "threats": [ThreatPick], "surprise": "none"}`.
+
+`surprise` é opcional e vale nos três endpoints de encontro (`predict`, `simulate`, `sweep`):
+`none` (padrão), `party` (os agentes começam surpreendidos) ou `threats` (as ameaças). O lado
+surpreendido perde a 1ª rodada, fica desprevenido até o primeiro turno e não reage (ADR 0009).
+Só a simulação leva a surpresa em conta por enquanto: o modelo foi treinado sem ela.
 
 ```jsonc
 {

@@ -16,6 +16,7 @@ from ordem_tpk.dataset.settings import CharacterRules, item_limits_at
 from ordem_tpk.demo.encounter_form import threat_count_problems, threat_lineup
 from ordem_tpk.demo.party_form import ATTACK_GRADES, AgentChoice, suggested_attributes
 from ordem_tpk.demo.sources import DemoContext
+from ordem_tpk.rules.being import Side
 from ordem_tpk.sheets.legality import build_from_sheet, sheet_field_problems
 from ordem_tpk.sheets.sheet import Adjustment, AgentSheet, SheetOverrides
 
@@ -224,4 +225,5 @@ def encounter_spec(demo: DemoContext, body: schemas.Encounter) -> EncounterSpec:
     counts: dict[str, int] = {}
     for pick in body.threats:
         counts[pick.id] = counts.get(pick.id, 0) + pick.count
-    return EncounterSpec(party, threat_lineup(demo.catalog, counts))
+    surprise = None if body.surprise == "none" else Side(body.surprise)
+    return EncounterSpec(party, threat_lineup(demo.catalog, counts), surprise)

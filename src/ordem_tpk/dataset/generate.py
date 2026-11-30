@@ -72,12 +72,12 @@ def build_encounter(
 
 
 def fight(rng: Random, catalog: Catalog, spec: EncounterSpec) -> CombatResult:
-    """Run one combat of ``spec`` with fresh beings.
+    """Run one combat of ``spec`` with fresh beings, its surprised side included.
 
     ``fight(Random(1), catalog, spec).tpk``
     """
     party, threats = build_encounter(catalog, spec)
-    reactions = CombatReactions(catalog.reaction_rules)
+    reactions = CombatReactions(catalog.reaction_rules, spec.surprise)
     agents, enemies = [being for _, being in party], [being for _, being in threats]
     return run_combat(rng, agents, enemies, reactions=reactions)
 
