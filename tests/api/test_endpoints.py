@@ -6,9 +6,19 @@ from typing import Any
 
 import pytest
 
+from ordem_tpk.api.answers import model_trajectory
 from ordem_tpk.demo.risk import PredictorStatus
 from ordem_tpk.sheets.presets import parse_party_presets
-from tests.api.fixtures import AGENT, DEMO, ENCOUNTER, BrokenPredictor, FixedPredictor, client
+from tests.api.fixtures import (
+    AGENT,
+    DEMO,
+    ENCOUNTER,
+    BrokenPredictor,
+    FixedPredictor,
+    StagelessPredictor,
+    api_context,
+    client,
+)
 from tests.project_trails import CATALOG as PROJECT
 from tests.sheets.preset_docs import SHEET_DOC, party_doc
 
@@ -169,6 +179,23 @@ def test_detector_decides_the_training_range_and_reports_its_score() -> None:
     assert body["model"]["ood_score"] == 1.7
     outside = next(notice for notice in body["notices"] if notice["id"] == "outside_training")
     assert outside["text"].startswith("Este encontro fica longe dos combates simulados")
+
+
+def test_prediction_carries_the_tree_by_tree_trajectory() -> None:
+    body = client().post("/api/encounter/predict", json=ENCOUNTER).json()
+    assert body["model"]["trajectory"] == [{"trees": 1, "p_tpk": 0.5}, {"trees": 40, "p_tpk": 0.5}]
+
+
+def test_failing_trajectory_leaves_the_prediction_whole() -> None:
+    status = PredictorStatus(StagelessPredictor(0.3), None)
+    body = client(predictor=status).post("/api/encounter/predict", json=ENCOUNTER).json()
+    assert body["model"]["p_tpk"] == {"value": 0.3}
+    assert "trajectory" not in body["model"]
+
+
+def test_no_model_has_no_trajectory() -> None:
+    context = api_context(predictor=PredictorStatus(None, "Modelo não encontrado."))
+    assert model_trajectory(context, {}) is None
 
 
 def test_without_a_detector_there_is_no_ood_score() -> None:

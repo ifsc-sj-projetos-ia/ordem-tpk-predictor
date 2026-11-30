@@ -69,6 +69,9 @@ class FixedPredictor:
     def ood_score(self, features: Mapping[str, float]) -> float | None:
         return self.ood
 
+    def tpk_trajectory(self, features: Mapping[str, float]) -> list[tuple[int, float]]:
+        return [(1, 0.5), (40, self.p_tpk)]
+
 
 class CrowdPredictor(FixedPredictor):
     """Risk grows with the threat count; counts its batch calls, so a test sees one per sweep."""
@@ -82,6 +85,13 @@ class CrowdPredictor(FixedPredictor):
         return [(row["threat_count"] / 20, row["threat_count"] / 10) for row in encounters]
 
 
+class StagelessPredictor(FixedPredictor):
+    """Predicts, but cannot replay its trees, like an artifact whose booster lacks the stages."""
+
+    def tpk_trajectory(self, features: Mapping[str, float]) -> list[tuple[int, float]]:
+        raise AttributeError("'Booster' object has no attribute 'staged_predict_proba'")
+
+
 class BrokenPredictor:
     """Loads, then fails on every encounter, like a model pickled by other library versions."""
 
@@ -92,6 +102,9 @@ class BrokenPredictor:
         raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
 
     def ood_score(self, features: Mapping[str, float]) -> float | None:
+        raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
+
+    def tpk_trajectory(self, features: Mapping[str, float]) -> list[tuple[int, float]]:
         raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
 
 

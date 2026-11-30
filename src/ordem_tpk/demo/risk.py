@@ -46,6 +46,8 @@ class RiskPredictor(Protocol):
 
     def ood_score(self, features: Mapping[str, float]) -> float | None: ...
 
+    def tpk_trajectory(self, features: Mapping[str, float]) -> Sequence[tuple[int, float]]: ...
+
 
 @dataclass(frozen=True)
 class PredictorStatus:

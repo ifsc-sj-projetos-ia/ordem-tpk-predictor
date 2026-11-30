@@ -245,6 +245,11 @@ modelo numa única chamada, sem SHAP.
   `raw_p_tpk = sigmoid(base_log_odds + soma dos shap)` é a probabilidade desse boosting. Sem
   calibração isotônica (ver `docs/relatorio.md`), `p_tpk` é ela mesma, só limitada a [0,005; 0,995]
   (e, para P(morte), nunca abaixo de P(TPK)); a chave `boosting_calibrated` fica pelo contrato.
+- `/predict` → `model.trajectory`: `[{"trees": 1, "p_tpk": 0.26}, …, {"trees": 300, "p_tpk": 0.047}]`,
+  a P(TPK) do boosting depois das primeiras `trees` árvores (`staged_predict_proba`), em até 32
+  pontos espaçados do 1º ao último; o último ponto é o modelo inteiro e vale `p_tpk`. Mesmos
+  limites de `p_tpk`. A interface usa para mostrar o modelo somando árvores. Custa ~20 ms por
+  pedido; se falhar, o campo não vem e o resto da resposta fica igual.
 - Sem modelo, `model` continua só `{"available": false}`: nenhum desses campos vem (nem como `null`).
 - `/simulate` → `rounds_histogram`: `[{"rounds": 3, "count": 212}]` e `downed_histogram`:
   `[{"downed": 2, "count": 140}]` (quantos agentes terminaram caídos, morrendo ou mortos), das

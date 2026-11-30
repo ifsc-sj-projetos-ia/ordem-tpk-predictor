@@ -44,6 +44,23 @@ def ood_score(context: ApiContext, features: dict[str, float]) -> float | None:
         return None
 
 
+def model_trajectory(
+    context: ApiContext, features: dict[str, float]
+) -> list[schemas.TrajectoryPoint] | None:
+    """The TPK probability tree by tree, for the page to replay; None when it cannot be had.
+
+    ``model_trajectory(context, assessment.features)[-1].p_tpk == predict(...).model.p_tpk.value``
+    """
+    predictor = context.predictor.predictor
+    if predictor is None:
+        return None
+    try:
+        stages = predictor.tpk_trajectory(features)
+    except Exception:  # noqa: BLE001 - the replay is decoration over p_tpk; never fail predict
+        return None
+    return [schemas.TrajectoryPoint(trees=trees, p_tpk=p) for trees, p in stages]
+
+
 def training_reasons(
     context: ApiContext, spec: EncounterSpec, features: dict[str, float], score: float | None
 ) -> list[str]:
@@ -112,7 +129,7 @@ def predict(context: ApiContext, spec: EncounterSpec) -> schemas.Prediction:
     return schemas.Prediction(
         valid=True,
         book=_book(assessment),
-        model=_model_answer(estimate, assessment.features, score),
+        model=_model_answer(estimate, assessment.features, score, context),
         in_training_range=not reasons,
         notices=notices,
     )
@@ -130,7 +147,10 @@ def _book(assessment: EncounterAssessment) -> schemas.Book:
 
 
 def _model_answer(
-    estimate: RiskEstimate | None, features: dict[str, float], score: float | None
+    estimate: RiskEstimate | None,
+    features: dict[str, float],
+    score: float | None,
+    context: ApiContext,
 ) -> schemas.ModelAnswer:
     if estimate is None:
         return schemas.ModelAnswer(available=False)
@@ -159,6 +179,7 @@ def _model_answer(
         base_log_odds=estimate.base_log_odds,
         raw_p_tpk=estimate.raw_p_tpk,
         ood_score=score,
+        trajectory=model_trajectory(context, features),
     )
 
 

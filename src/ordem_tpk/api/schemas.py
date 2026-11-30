@@ -156,6 +156,11 @@ class Contribution(BaseModel):
     value: float
 
 
+class TrajectoryPoint(BaseModel):
+    trees: int
+    p_tpk: float
+
+
 class ModelAnswer(BaseModel):
     available: bool
     p_tpk: Probability | None = None
@@ -168,6 +173,8 @@ class ModelAnswer(BaseModel):
     raw_p_tpk: float | None = None
     # Distance from the training encounters over the flagging threshold (model.ood); > 1 is out.
     ood_score: float | None = None
+    # p_tpk as the booster's trees are added, first tree to last; the last point is p_tpk.
+    trajectory: list[TrajectoryPoint] | None = None
 
 
 class Notice(BaseModel):
