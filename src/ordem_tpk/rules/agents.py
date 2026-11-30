@@ -172,7 +172,9 @@ def weapon_attack(build: AgentBuild) -> Attack:
     """
     weapon = build.weapon
     if weapon.proficiency not in build.class_rules.proficiencies and not (
-        trail_grants_proficiency(build.trail, build.nex, build_conditions(build))
+        trail_grants_proficiency(
+            build.trail, build.nex, build_conditions(build), weapon.proficiency
+        )
     ):
         raise ValueError(
             f"{build.class_rules.name} lacks proficiency {weapon.proficiency!r} for "

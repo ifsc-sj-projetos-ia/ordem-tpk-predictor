@@ -65,6 +65,9 @@ WEAPON_LABELS: Mapping[str, str] = {
     "shotgun": "Espingarda",
     "assault_rifle": "Fuzil de assalto",
     "sniper_rifle": "Fuzil de precisão",
+    "bazooka": "Bazuca",
+    "flamethrower": "Lança-chamas",
+    "machine_gun": "Metralhadora",
     "unarmed": "Desarmado",
 }
 

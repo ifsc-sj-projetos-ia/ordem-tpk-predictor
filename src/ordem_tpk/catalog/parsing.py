@@ -147,7 +147,9 @@ def parse_weapon(name: str, entry: object) -> WeaponSpec | None:
     threat_range, multiplier = require_int_pair(
         require_key(fields, "critical", where), f"{where}.critical"
     )
-    tactical = fields.get("tactical", False) is True
+    # Heavy weapons need their own proficiency (Armamento Pesado, rulebook p. 25, 54).
+    tactical, heavy = (fields.get(flag, False) is True for flag in ("tactical", "heavy"))
+    proficiency = "heavy_weapons" if heavy else "tactical_weapons" if tactical else "simple_weapons"
     return WeaponSpec(
         name=name,
         dice=dice,
@@ -156,7 +158,7 @@ def parse_weapon(name: str, entry: object) -> WeaponSpec | None:
         multiplier=multiplier,
         kind=require_str(require_key(fields, "kind", where), f"{where}.kind"),
         damage_type=require_str(require_key(fields, "type", where), f"{where}.type"),
-        proficiency="tactical_weapons" if tactical else "simple_weapons",
+        proficiency=proficiency,
         category=require_int(category, f"{where}.category"),
         ammo_category=_optional_int(fields, "ammo_category", where),
         ammo=_optional_str(fields, "ammo", where),

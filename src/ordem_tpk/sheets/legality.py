@@ -194,7 +194,7 @@ def _proficient(class_rules: ClassRules, weapon: WeaponSpec, trail: Trail | None
     # Mira de Elite makes a sniper proficient with long-bullet rifles (rulebook p. 30).
     conditions = agent_conditions(weapon.kind, weapon.damage_type, weapon.ammo, aims=False)
     return weapon.proficiency in class_rules.proficiencies or trail_grants_proficiency(
-        trail, nex, conditions
+        trail, nex, conditions, weapon.proficiency
     )
 
 

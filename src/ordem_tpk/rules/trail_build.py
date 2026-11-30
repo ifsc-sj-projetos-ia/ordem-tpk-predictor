@@ -51,8 +51,6 @@ ALL_DAMAGE_TYPES = (
     "energy",
     "fear",
 )
-# proficiency.with -> the weapon condition it covers (Mira de Elite, rulebook p. 30).
-PROFICIENCY_CONDITIONS = {"long_bullet_firearms": "long_bullet_firearm"}
 
 
 def agent_conditions(kind: str, damage_type: str, ammo: str | None, aims: bool) -> frozenset[str]:
@@ -74,15 +72,19 @@ def agent_conditions(kind: str, damage_type: str, ammo: str | None, aims: bool) 
     return frozenset(conditions)
 
 
-def trail_grants_proficiency(trail: Trail | None, nex: int, conditions: frozenset[str]) -> bool:
-    """Whether the trail makes the agent proficient with its weapon (Mira de Elite).
+def trail_grants_proficiency(
+    trail: Trail | None, nex: int, conditions: frozenset[str], proficiency: str
+) -> bool:
+    """Whether the trail (or a class power folded into it) makes the agent proficient with a
+    weapon of ``proficiency`` that meets ``conditions``: Mira de Elite, rulebook p. 30.
 
-    ``trail_grants_proficiency(sniper, 10, agent_conditions(...assault rifle...)) is True``
+    ``trail_grants_proficiency(sniper, 10, assault_rifle_conditions, "tactical_weapons")``
     """
     if trail is None:
         return False
     return any(
-        PROFICIENCY_CONDITIONS.get(str(effect.params.get("with"))) in conditions
+        effect.params.get("with") == proficiency
+        and (effect.condition is None or effect.condition in conditions)
         for effect in trail.effects_at(nex)
         if effect.kind == "proficiency"
     )

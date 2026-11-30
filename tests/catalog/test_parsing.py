@@ -127,6 +127,13 @@ def test_weapons_get_proficiency_from_tactical_flag() -> None:
     assert (blade.kind, blade.damage_type) == ("melee", "slashing")
 
 
+def test_heavy_weapons_need_their_own_proficiency() -> None:
+    doc = rules_doc()
+    cannon = {"category": 3, "damage": [10, 8], "critical": [20, 2], "kind": "firing"}
+    doc["weapons"]["cannon"] = cannon | {"type": "impact", "heavy": True}
+    assert parse_rules(doc).weapons["cannon"].proficiency == "heavy_weapons"
+
+
 def test_weapons_carry_their_item_category() -> None:
     weapons = parse_rules(rules_doc()).weapons
     assert (weapons["stick"].category, weapons["blade"].category) == (0, 1)

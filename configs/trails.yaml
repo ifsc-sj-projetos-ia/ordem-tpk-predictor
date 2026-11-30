@@ -50,7 +50,8 @@
 #   act_while_dying     {}                               not helpless and can act while dying
 #   learn_ritual        {ritual}                         ritual id from `trail_rituals` below
 #   category_reduction  {value, item}                    item category -value for rank limits
-#   proficiency         {with}
+#   proficiency         {with}                           that weapon proficiency, for weapons that
+#                                                        meet the effect's condition (all without one)
 #   on_hit_effect       {save, dc_attribute, fail: unconscious_or_dying}
 # Conditions:
 #   melee, firing, firearm, long_bullet_firearm, favorite_weapon, cursed_weapon,
@@ -206,7 +207,8 @@ trails:
         modeled: true
         gist: proficiency with long-bullet firearms; adds Intellect to their damage
         effects:
-          - {kind: proficiency, with: long_bullet_firearms}  # hunting, assault, sniper rifles
+          # The tactical long-bullet rifles (assault, sniper); the hunting rifle is simple.
+          - {kind: proficiency, with: tactical_weapons, condition: long_bullet_firearm}
           - {kind: damage_bonus, attribute: intellect, condition: long_bullet_firearm}
       - nex: 40
         id: lethal_shot  # disparo letal

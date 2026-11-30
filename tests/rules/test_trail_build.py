@@ -92,7 +92,9 @@ def test_elite_aim_grants_long_bullet_tactical_rifles() -> None:
     with pytest.raises(ValueError, match="lacks proficiency"):
         agent(SPECIALIST, None, weapon=ASSAULT_RIFLE)
     assert agent(SPECIALIST, trail("specialist", "sniper"), weapon=ASSAULT_RIFLE).attacks
-    assert not trail_grants_proficiency(None, 99, frozenset({"long_bullet_firearm"}))
+    assert not trail_grants_proficiency(
+        None, 99, frozenset({"long_bullet_firearm"}), "tactical_weapons"
+    )
 
 
 def test_thick_skin_adds_hit_points_and_keeps_runtime_effects() -> None:
