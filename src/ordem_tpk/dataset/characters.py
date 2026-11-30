@@ -77,9 +77,7 @@ def sample_agent_build(
     grades |= sample_medicine_grade(
         rng, settings, class_rules.name, trail, grades=grades, attributes=attributes, nex=nex
     )
-    build = AgentBuild(
-        name, class_rules, nex, attributes, weapon, protection, grades, trail=trail
-    )
+    build = AgentBuild(name, class_rules, nex, attributes, weapon, protection, grades, trail=trail)
     return outfit(catalog, build, limits)
 
 

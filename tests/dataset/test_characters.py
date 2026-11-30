@@ -496,6 +496,8 @@ def test_sampled_agents_carry_class_powers() -> None:
     rng, settings = Random(5), tiny_settings()
     builds = [sample_agent_build(rng, CATALOG, settings, "agent", nex=60) for _ in range(10)]
     assert all(build.class_powers for build in builds)
+
+
 def test_a_field_medic_always_trains_medicine() -> None:
     medic = TRAILS["specialist"]["field_medic"]
     settings = tiny_settings(medicine_training_probability={})

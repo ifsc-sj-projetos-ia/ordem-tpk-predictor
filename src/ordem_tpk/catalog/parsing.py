@@ -5,9 +5,9 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Any
 
+from ordem_tpk.catalog.care import parse_care_rules, parse_disturbing_presence
 from ordem_tpk.catalog.class_powers import ClassPowersSection, parse_class_powers
 from ordem_tpk.catalog.curses import CursesSection, parse_curses
-from ordem_tpk.catalog.care import parse_care_rules, parse_disturbing_presence
 from ordem_tpk.catalog.fields import (
     require_int,
     require_int_pair,
