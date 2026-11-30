@@ -264,7 +264,6 @@ describe("ResultsPanel", () => {
         simulation={{ status: "idle" }}
         onSimulate={() => {}}
         onStep={() => {}}
-        onSurprise={() => {}}
       />,
     );
 
@@ -469,7 +468,9 @@ describe("Surpresa", () => {
       return simulate(request, signal);
     };
     renderScreen(<Calculator api={api} catalog={MOCK_CATALOG} />);
-    const surprise = screen.getByRole("radiogroup", { name: "Surpresa" });
+    // a GM-side setting: it sits with the GM's style on the threats' panel
+    const threats = screen.getByRole("region", { name: /Ameaças/ });
+    const surprise = within(threats).getByRole("radiogroup", { name: "Surpresa" });
     expect(within(surprise).getByRole("radio", { name: "Sem surpresa" })).toBeChecked();
     await user.click(within(surprise).getByRole("radio", { name: "Agentes surpreendidos" }));
     await waitFor(() => expect(asked).toContain("party"), { timeout: 2000 });

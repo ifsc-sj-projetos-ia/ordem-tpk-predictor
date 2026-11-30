@@ -180,6 +180,8 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
             onRemove={(id) => step(id, -1)}
             gmStyle={encounter}
             onGmStyle={(style) => dispatch({ type: "set_gm_style", style })}
+            surprise={encounter.surprise}
+            onSurprise={(surprise) => dispatch({ type: "set_surprise", surprise })}
           />
           {/* The table itself: O Anfitrião's dice on the left, the lights on the right.
               pb-1: room for the dice badge that hangs below the host button. */}
@@ -206,7 +208,6 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
           simulation={simulation.state}
           onSimulate={simulation.run}
           onStep={step}
-          onSurprise={(surprise) => dispatch({ type: "set_surprise", surprise })}
         />
       </div>
       {choosing && (

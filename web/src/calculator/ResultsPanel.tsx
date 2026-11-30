@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
-import type { Catalog, Encounter, Prediction, Surprise, TpkApi } from "../api/types";
+import type { Catalog, Encounter, Prediction, TpkApi } from "../api/types";
 import { EncounterStats } from "../model/EncounterStats";
 import { ModelReportView } from "../model/ModelReport";
 import { cn } from "../shared/cn";
@@ -22,7 +22,6 @@ import { Hint, IconText, verdictTextClass } from "../shared/ui";
 import { CombatField, drawField, PIPS, useSettle } from "./CombatField";
 import { GmSummary } from "./GmSummary";
 import { DecisionRoute, GrowingTree, TreeRing, useModelReveal } from "./ModelThinking";
-import { SurprisePick } from "./SurprisePick";
 import { SIMULATION_COUNT, type PredictionState, type SimulationState } from "./usePrediction";
 
 interface ResultsPanelProps {
@@ -33,7 +32,6 @@ interface ResultsPanelProps {
   simulation: SimulationState;
   onSimulate: () => void;
   onStep: (id: string, delta: 1 | -1) => void;
-  onSurprise: (surprise: Surprise) => void;
 }
 
 /** The right column: the two numbers on top, then why (this fight) and the model (overall). */
@@ -52,12 +50,6 @@ export function ResultsPanel(props: ResultsPanelProps) {
       <div className="fibre relative grid grid-cols-2 border border-accent/40">
         <ModelFigure prediction={prediction} />
         <SimulationFigure state={simulation} onRetry={props.onSimulate} />
-        {/* On the simulation's right edge, since only the simulation plays surprise out. */}
-        <SurprisePick
-          surprise={props.encounter.surprise ?? "none"}
-          onChange={props.onSurprise}
-          className="col-span-2 flex justify-center gap-1 border-t border-accent/30 p-1 lg:absolute lg:top-1/2 lg:right-1 lg:-translate-y-1/2 lg:flex-col lg:gap-0 lg:rounded-full lg:border lg:border-line-strong lg:p-0.5"
-        />
       </div>
       {valid && (
         <GmSummary

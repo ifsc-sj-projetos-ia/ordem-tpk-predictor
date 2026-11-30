@@ -1,9 +1,10 @@
-import type { Catalog, Problem, ThreatPick } from "../api/types";
+import type { Catalog, Problem, Surprise, ThreatPick } from "../api/types";
 import { ThreatPortrait } from "../shared/Portrait";
 import { ColumnHead, FieldErrors } from "../shared/ui";
 import { threatTotal } from "./encounterState";
 import { GmLevel, type GmStyle } from "./GmLevel";
 import { messagesUnder } from "./problems";
+import { SurprisePick } from "./SurprisePick";
 
 interface PickedThreatsProps {
   catalog: Catalog;
@@ -13,18 +14,22 @@ interface PickedThreatsProps {
   /** How the GM plays these threats, sealed on the panel's bottom edge. */
   gmStyle: GmStyle;
   onGmStyle: (style: GmStyle) => void;
+  /** Who starts surprised: another GM-side setting, sealed beside the style. */
+  surprise: Surprise;
+  onSurprise: (surprise: Surprise) => void;
 }
 
 /**
  * The GM's side of the table: the threats in this fight as small tiles with their counts (a
- * click takes one away), in a thin blood frame with the GM's style set on its bottom edge.
+ * click takes one away), in a thin blood frame with the GM's settings (surprise, style) on its
+ * bottom edge: the GM's screen.
  */
 export function PickedThreats(props: PickedThreatsProps) {
   const { catalog, threats, problems, onRemove } = props;
   return (
     <section
       aria-labelledby="picked-h"
-      className="relative grid gap-3 border border-accent/50 bg-bg/40 p-3 pb-6 shadow-[inset_0_0_0_3px_var(--bg),inset_0_0_0_4px_color-mix(in_oklab,var(--p-accent)_25%,transparent)] max-lg:mb-3 max-lg:pb-8"
+      className="relative grid gap-3 border border-accent/50 bg-bg/40 p-3 shadow-[inset_0_0_0_3px_var(--bg),inset_0_0_0_4px_color-mix(in_oklab,var(--p-accent)_25%,transparent)] lg:pb-6"
     >
       <ColumnHead
         id="picked-h"
@@ -73,8 +78,10 @@ export function PickedThreats(props: PickedThreatsProps) {
         </ul>
       )}
       {threats.length > 0 && <FieldErrors messages={messagesUnder(problems, "threats")} />}
-      {/* half over the frame's edge, like the catalog's closing sigil */}
-      <div className="absolute right-3 bottom-0 translate-y-1/2">
+      {/* half over the frame's edge on a desktop, like the catalog's closing sigil; in the flow
+          on a phone, where two touch-sized pills don't fit side by side on a 320px edge */}
+      <div className="flex flex-wrap justify-end gap-1.5 lg:absolute lg:right-3 lg:bottom-0 lg:translate-y-1/2">
+        <SurprisePick surprise={props.surprise} onChange={props.onSurprise} />
         <GmLevel style={props.gmStyle} onChange={props.onGmStyle} />
       </div>
     </section>
