@@ -24,29 +24,40 @@ export function useRememberedEncounter(api: TpkApi, catalog: Catalog) {
   return { encounter: query.data, remember };
 }
 
-/** Preset party × scenario pairs, the fairest first: summed VD closest to summed NEX. */
-function fairestPairs(presets: Presets, catalog: Catalog): Encounter[] {
+/** The first preset party (the first iconic one) with every scenario, each with its gap:
+ * how far the summed VD is from the summed NEX. */
+function scenarioPairs(presets: Presets, catalog: Catalog): { pair: Encounter; gap: number }[] {
+  const first = presets.parties[0];
+  if (!first) return [];
+  const nex = first.party.reduce((sum, agent) => sum + agent.nex, 0);
   const vd = (threats: ThreatPick[]) =>
     threats.reduce(
       (sum, pick) =>
         sum + (catalog.threats.find((t) => t.id === pick.id)?.challenge_value ?? 0) * pick.count,
       0,
     );
-  const gap = ({ party, threats }: Encounter) =>
-    Math.abs(vd(threats) - party.reduce((sum, agent) => sum + agent.nex, 0));
-  return presets.parties
-    .flatMap((p) => presets.scenarios.map((s) => ({ party: p.party, threats: s.threats })))
-    .sort((a, b) => gap(a) - gap(b));
+  return presets.scenarios.map((s) => ({
+    pair: { party: first.party, threats: s.threats },
+    gap: Math.abs(vd(s.threats) - nex),
+  }));
 }
 
-/** The fairest preset pair the model can answer for, else three suggested agents and no threats. */
+/**
+ * The first preset party against its fairest valid scenario; between equally fair ones, the one
+ * inside the model's training. With no presets, three suggested agents and no threats.
+ */
 export async function startingEncounter(api: TpkApi, catalog: Catalog): Promise<Encounter> {
   try {
-    // shortcut: tries the 8 fairest pairs only; scan more if presets grow and all 8 fall outside.
-    for (const pair of fairestPairs(await api.presets(), catalog).slice(0, 8)) {
-      const answer = await api.predict(pair);
-      if (answer.valid && answer.in_training_range) return pair;
-    }
+    const scored = await Promise.all(
+      scenarioPairs(await api.presets(), catalog).map(async ({ pair, gap }) => {
+        const answer = await api.predict(pair);
+        return { pair, gap, valid: answer.valid, outside: answer.in_training_range === false };
+      }),
+    );
+    const best = scored
+      .filter((entry) => entry.valid)
+      .sort((x, y) => x.gap - y.gap || Number(x.outside) - Number(y.outside))[0];
+    if (best) return best.pair;
   } catch {
     // presets are optional (RF03); fall through to suggestions
   }
