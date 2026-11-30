@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Prediction } from "../api/types";
-import { REPLAY_MS, replayAt } from "./ModelThinking";
+import type { Prediction, TreePath } from "../api/types";
+import { PATH_MS, REPLAY_MS, replayAt, revealAt } from "./ModelThinking";
 import { ModelFigure, SimulationFigure } from "./ResultsPanel";
 
 const TRAJECTORY = [
@@ -21,6 +21,27 @@ const LANDED: Prediction = {
   },
   notices: [],
 };
+const PATHS: TreePath[] = [
+  {
+    tree: 1,
+    steps: [
+      { feature: "rounds_for_threats_to_drop_party", label: "x", threshold: 3, went_left: false },
+      { feature: "nex_mean", label: "NEX médio", threshold: 12.5, went_left: true },
+    ],
+    leaf_value: 0.2,
+  },
+  {
+    tree: 150,
+    steps: [{ feature: "gm_mercy", label: "y", threshold: 0.4, went_left: true }],
+    leaf_value: -0.1,
+  },
+  {
+    tree: 300,
+    steps: [{ feature: "threat_count", label: "z", threshold: 2.5, went_left: false }],
+    leaf_value: 0.05,
+  },
+];
+const WALKED: Prediction = { ...LANDED, model: { ...LANDED.model!, tree_paths: PATHS } };
 const SIMULATED = {
   n: 1000,
   elapsed_ms: 140,
@@ -37,10 +58,13 @@ function allowMotion(allowed: boolean) {
 const shownPercent = () => document.querySelector(".result-pct")?.textContent;
 const litTrees = () => document.querySelectorAll(".tree-glyph[data-lit]").length;
 
+const route = () => document.querySelector(".decision-route");
+const routeLabel = () => document.querySelector(".route-label")?.textContent;
+
 /** The figure while the first answer loads, then the answer landing. */
-function landPrediction() {
+function landPrediction(prediction = LANDED) {
   const view = render(<ModelFigure prediction={{ busy: true, failed: false }} />);
-  view.rerender(<ModelFigure prediction={{ busy: false, failed: false, prediction: LANDED }} />);
+  view.rerender(<ModelFigure prediction={{ busy: false, failed: false, prediction }} />);
 }
 
 describe("model replay", () => {
@@ -78,10 +102,50 @@ describe("model replay", () => {
     expect(litTrees()).toBe(24);
   });
 
-  it("keeps every tree dark before any answer", () => {
+  it("keeps every tree dark and grows a sketch of one before any answer", () => {
     render(<ModelFigure prediction={{ busy: true, failed: false }} />);
     expect(litTrees()).toBe(0);
     expect(document.querySelectorAll(".tree-glyph.animate-tree-think")).toHaveLength(24);
+    expect(document.querySelectorAll(".growing-tree .animate-tree-grow")).toHaveLength(7);
+  });
+
+  it("walks each sampled tree, grows it, then lights its route down to the leaf", () => {
+    const slot = PATH_MS / PATHS.length;
+    expect(revealAt(TRAJECTORY, PATHS, 0)).toEqual({
+      tree: { path: PATHS[0], drawn: 0, lit: 0, sink: 0 },
+    });
+    expect(revealAt(TRAJECTORY, PATHS, slot * 0.35).tree).toMatchObject({ drawn: 1, lit: 0 });
+    expect(revealAt(TRAJECTORY, PATHS, slot * 0.99).tree).toMatchObject({ drawn: 1, lit: 3 });
+    expect(revealAt(TRAJECTORY, PATHS, slot * 1.5).tree?.path).toBe(PATHS[1]);
+    const counting = revealAt(TRAJECTORY, PATHS, PATH_MS + REPLAY_MS * 0.1);
+    expect(counting.point).toBe(TRAJECTORY[0]);
+    expect(counting.tree).toMatchObject({ path: PATHS[2], lit: 2 });
+    expect(revealAt(TRAJECTORY, PATHS, PATH_MS + REPLAY_MS * 0.5).tree).toBeUndefined();
+  });
+
+  it("draws the real route before the count, then lands on the prediction", () => {
+    allowMotion(true);
+    landPrediction(WALKED);
+    expect(shownPercent()).toBeUndefined();
+    expect(route()?.getAttribute("data-tree")).toBe("1");
+    act(() => vi.advanceTimersByTime((PATH_MS / 3) * 0.7));
+    expect(routeLabel()).toBe("Grupo cai em > 3");
+    act(() => vi.advanceTimersByTime((PATH_MS / 3) * 0.25));
+    expect(routeLabel()).toBe("NEX médio ≤ 12,5");
+    expect(document.querySelectorAll(".decision-route path[data-lit]")).toHaveLength(2);
+    act(() => vi.advanceTimersByTime(PATH_MS * 0.7));
+    expect(shownPercent()).toBe("26%");
+    act(() => vi.advanceTimersByTime(REPLAY_MS));
+    expect(shownPercent()).toBe("47%");
+    expect(route()).toBeNull();
+    expect(litTrees()).toBe(24);
+  });
+
+  it("skips the routes when the reader asked for less motion", () => {
+    allowMotion(false);
+    landPrediction(WALKED);
+    expect(route()).toBeNull();
+    expect(shownPercent()).toBe("47%");
   });
 });
 

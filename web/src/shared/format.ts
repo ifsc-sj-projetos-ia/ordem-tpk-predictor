@@ -13,6 +13,13 @@ export function formatPercent(probability: number): string {
   return `${integer.format(Math.round(percent))}%`;
 }
 
+const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+
+/** A number with at most one decimal, comma-separated. `formatDecimal(4.685) === "4,7"` */
+export function formatDecimal(value: number): string {
+  return decimal.format(value);
+}
+
 /** A whole number with the Brazilian thousands dot. `formatCount(1000) === "1.000"` */
 export function formatCount(value: number): string {
   return integer.format(value);

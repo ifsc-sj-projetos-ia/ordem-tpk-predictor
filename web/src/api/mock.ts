@@ -15,6 +15,7 @@ import {
   mockHistograms,
   mockSweep,
   mockTrajectory,
+  mockTreePaths,
 } from "./mockModel";
 import { encounterProblems, suggestedSheet } from "./mockRules";
 import { CLASS_ORDER } from "../shared/labels";
@@ -129,6 +130,7 @@ export class MockTpkApi implements TpkApi {
         ...mockExplanation(encounter, catalog),
         ood_score: book.ratio / TRAINING_RATIO,
         trajectory: mockTrajectory(tpk),
+        tree_paths: mockTreePaths(encounter, catalog),
       },
       in_training_range: book.ratio <= TRAINING_RATIO,
       notices: notices(book.band, tpk, encounter, catalog),

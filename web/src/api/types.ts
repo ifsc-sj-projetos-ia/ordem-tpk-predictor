@@ -181,6 +181,23 @@ export interface TrajectoryPoint {
   p_tpk: number;
 }
 
+export interface PathStep {
+  feature: string;
+  label: string;
+  threshold: number;
+  /** The encounter's value is at or below the threshold. */
+  went_left: boolean;
+}
+
+/** The encounter's route down one of the booster's trees, ending on that tree's leaf. */
+export interface TreePath {
+  /** 1-based position of the tree in the booster. */
+  tree: number;
+  steps: PathStep[];
+  /** Log-odds the leaf adds. */
+  leaf_value: number;
+}
+
 export interface ModelEstimate {
   available: boolean;
   p_tpk?: Probability;
@@ -197,6 +214,8 @@ export interface ModelEstimate {
   ood_score?: number;
   /** P(TPK) as the trees are added, first to last; the last point equals `p_tpk`. */
   trajectory?: TrajectoryPoint[];
+  /** The route down a few of the booster's trees: the first, one from the middle, the last. */
+  tree_paths?: TreePath[];
 }
 
 export interface Notice {

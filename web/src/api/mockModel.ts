@@ -8,6 +8,7 @@ import type {
   Simulation,
   SweepRequest,
   SweepPoint,
+  TreePath,
 } from "./types";
 
 // Plausible stand-ins for the model's explanation, its report and the sweep, so the statistics
@@ -182,4 +183,23 @@ export function mockExplanation(encounter: Encounter, catalog: Catalog) {
     base_log_odds: MOCK_BASE_LOG_ODDS,
     raw_p_tpk: logistic(MOCK_BASE_LOG_ODDS + sum),
   };
+}
+
+/**
+ * Routes down three made-up trees (first, middle, last), asking the mock's own features about
+ * this encounter, so the reveal draws a real-looking path. `went_left` follows the values.
+ */
+export function mockTreePaths(encounter: Encounter, catalog: Catalog): TreePath[] {
+  const asked = mockContributions(encounter, catalog).filter((c) => c.value !== undefined);
+  return [1, 150, 300].map((tree, t) => {
+    const steps = Array.from({ length: 3 + ((tree + t) % 3) }, (_, i) => {
+      const c = asked[(i + t) % asked.length] as Contribution;
+      const value = c.value as number;
+      // A cut a little to one side of the value, the side changing step by step.
+      const threshold = Math.round((value + (i % 2 ? -0.5 : 0.5) * (1 + value / 4)) * 10) / 10;
+      return { feature: c.feature, label: c.label, threshold, went_left: value <= threshold };
+    });
+    const leaf_value = 0.02 * (asked[t]?.shap ?? 0);
+    return { tree, steps, leaf_value };
+  });
 }

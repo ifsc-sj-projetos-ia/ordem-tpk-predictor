@@ -21,7 +21,7 @@ import { verdictFor } from "../shared/risk";
 import { Hint, IconText, verdictTextClass } from "../shared/ui";
 import { CombatField, drawField, PIPS, useSettle } from "./CombatField";
 import { GmSummary } from "./GmSummary";
-import { TreeRing, useTrajectoryReplay } from "./ModelThinking";
+import { DecisionRoute, GrowingTree, TreeRing, useModelReveal } from "./ModelThinking";
 import { SurprisePick } from "./SurprisePick";
 import { SIMULATION_COUNT, type PredictionState, type SimulationState } from "./usePrediction";
 
@@ -173,19 +173,25 @@ export function ModelFigure({ prediction }: { prediction: PredictionState }) {
   const model = shown?.valid ? shown.model : undefined;
   const tpk = model?.p_tpk?.value;
   const death = model?.p_any_death?.value;
-  const trajectory = model?.trajectory;
-  // The real path tree by tree, then the answer itself, so the last number is always p_tpk.
-  const replayed = useTrajectoryReplay(trajectory);
-  const trees = trajectory?.at(-1)?.trees ?? 1;
-  const lit = replayed ? replayed.trees / trees : tpk === undefined ? 0 : 1;
+  // The real routes down a few trees, then the real path tree by tree, then p_tpk itself.
+  const frame = useModelReveal(model);
+  const replayed = frame?.point;
+  const trees = model?.trajectory?.at(-1)?.trees ?? 1;
+  const lit = replayed ? replayed.trees / trees : frame || tpk === undefined ? 0 : 1;
+  const thinking = prediction.busy && !frame;
   return (
     <Figure
       icon={Brain}
       label="Modelo"
       row={
         <>
-          <TreeRing lit={lit} thinking={prediction.busy && !replayed} />
-          <Percent value={replayed?.p_tpk ?? tpk} busy={prediction.busy && !replayed} />
+          <TreeRing lit={lit} thinking={thinking} />
+          {thinking && <GrowingTree faint={tpk !== undefined} />}
+          {frame?.tree && <DecisionRoute {...frame.tree} />}
+          {/* while a tree is walked the ring is its own; the number comes as the count starts */}
+          {!(frame && !replayed) && (
+            <Percent value={frame ? replayed?.p_tpk : tpk} busy={thinking} />
+          )}
         </>
       }
       note={

@@ -123,6 +123,23 @@
       color: var(--danger-text);
     }
   }
+  /* while the answer is on its way, a decision tree grows split by split, fades and regrows */
+  --animate-tree-grow: tree-grow 1600ms ease-in-out infinite;
+
+  @keyframes tree-grow {
+    from {
+      stroke-dashoffset: 1;
+    }
+    40%,
+    82% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
   @keyframes drawer-in {
     from {
       transform: translateX(24px);
