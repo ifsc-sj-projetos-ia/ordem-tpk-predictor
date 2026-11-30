@@ -21,6 +21,9 @@ HEADER = (
     "# Encounters outside these bounds get the out-of-training warning (RF02.f). The untrimmed\n"
     "# maxima back hard limits such as the most threats any training encounter had.\n"
 )
+# Knobs the sampler spans on purpose keep their whole range: the GM's mercy is Beta(2, 2) over
+# [0, 1] (docs/adr/0019), so its percentiles would only trim ends the model did see, thinly.
+DESIGN_RANGES = {"gm_mercy": (0.0, 1.0)}
 
 
 def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
@@ -45,6 +48,7 @@ def main(argv: list[str] | None = None) -> None:
     bounds = features.quantile([low, high])
     lows, highs = bounds.iloc[0].tolist(), bounds.iloc[1].tolist()
     region = dict(zip(FEATURE_COLUMNS, zip(lows, highs, strict=True), strict=True))
+    region |= DESIGN_RANGES
     maxima = dict(zip(FEATURE_COLUMNS, features.max().tolist(), strict=True))
     document = region_document(region, DEFAULT_QUANTILES, arguments.data.name, maxima)
     write_training_region(arguments.out, document, HEADER)
