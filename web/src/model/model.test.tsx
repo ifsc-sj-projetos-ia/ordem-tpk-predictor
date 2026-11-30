@@ -96,10 +96,10 @@ describe("EncounterStats", () => {
     renderScreen(<EncounterStats api={api()} catalog={MOCK_CATALOG} />);
     const contributions = await screen.findByRole("table", { name: /Contribuição de cada fator/ });
     expect(within(contributions).getAllByRole("row").length).toBeGreaterThan(2);
-    const byCount = await screen.findByRole("table", { name: /^Com mais .*chance de TPK/ });
+    const byCount = await screen.findByRole("table", { name: /^Risco com mais .*chance de TPK/ });
     expect(within(byCount).getAllByRole("row")).toHaveLength(1 + 8);
     expect(within(byCount).getByText(/^8× /)).toBeInTheDocument();
-    const byNex = await screen.findByRole("table", { name: /^Com o grupo em outro NEX/ });
+    const byNex = await screen.findByRole("table", { name: /^Risco por NEX do grupo/ });
     expect(within(byNex).getByText("NEX 50")).toBeInTheDocument();
   });
 
@@ -107,8 +107,8 @@ describe("EncounterStats", () => {
     renderScreen(<EncounterStats api={api()} catalog={MOCK_CATALOG} />);
     await screen.findByText(/^alguma morte/);
     fireEvent.click(await screen.findByRole("button", { name: "Simular 1.000 combates" }));
-    expect(await screen.findByRole("table", { name: "Rodadas até acabar" })).toBeInTheDocument();
-    expect(screen.getByRole("table", { name: "Agentes caídos no fim" })).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "Rodadas por combate" })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Agentes caídos por combate" })).toBeInTheDocument();
     const comparison = screen.getByRole("table", { name: "Modelo contra simulação" });
     expect(within(comparison).getByText("Alguma morte")).toBeInTheDocument();
   });

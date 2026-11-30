@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
+import { Link } from "react-router";
 import type { ModelMetric, TpkApi } from "../api/types";
 import { cn } from "../shared/cn";
 import { formatCount } from "../shared/format";
@@ -8,28 +9,31 @@ import { micro } from "../shared/ui";
 import { useBackend } from "../shared/useBackend";
 import { bestModel, type MetricKey } from "./chartData";
 import { CalibrationChart, ImportanceChart, LearningCurveChart } from "./charts";
-import { Empty, EncounterStats } from "./EncounterStats";
+import { EncounterStats } from "./EncounterStats";
 
-const heading = "font-display text-[clamp(28px,3vw,44px)] leading-none font-black uppercase";
+const heading = "font-display text-[clamp(22px,2.2vw,32px)] leading-none font-black uppercase";
 
 /** /modelo: the calculator's encounter explained, then how the trained model does overall. */
 export function ModelPage() {
   const backend = useBackend();
   useEffect(() => {
-    document.title = "Ordem · TPK: o modelo por dentro";
+    document.title = "Ordem · TPK: o modelo de risco por dentro";
   }, []);
   return (
     <>
       <TopBar mocked={backend.status === "ready" && backend.api.mocked} />
       <section
-        className="hero model stage h-auto min-h-svh pt-[calc(var(--nav)+32px)] pb-16 max-lg:h-auto"
+        className="hero model h-auto min-h-svh pt-[calc(var(--nav)+32px)] pb-8 max-lg:h-auto"
         data-enter
         aria-labelledby="model-title"
       >
         <div className="wrap h-auto">
-          <div className="hero-text grid gap-8">
-            <h1 id="model-title" className={heading}>
-              Este combate
+          <div className="hero-text grid gap-6">
+            <h1
+              id="model-title"
+              className="font-display text-[clamp(40px,5vw,76px)] leading-none font-black uppercase"
+            >
+              Modelo de risco de TPK
             </h1>
             {backend.status === "ready" ? (
               <EncounterStats api={backend.api} catalog={backend.catalog} />
@@ -41,14 +45,7 @@ export function ModelPage() {
           </div>
         </div>
       </section>
-      <section className="model border-t border-line py-16" aria-labelledby="training-h">
-        <div className="wrap grid gap-8">
-          <h2 id="training-h" className={heading}>
-            O treino
-          </h2>
-          {backend.status === "ready" && <ModelReportView api={backend.api} />}
-        </div>
-      </section>
+      {backend.status === "ready" && <ModelReportView api={backend.api} />}
     </>
   );
 }
@@ -71,6 +68,7 @@ const decimal = (value: number) => value.toFixed(2).replace(".", ",");
 const metricText = (key: MetricKey, value: number) =>
   key === "mae_vs_mc" ? `${Math.round(value * 100)} p.p.` : decimal(value);
 
+/** The training report in two sections: the model against the rulebook, then what it learned. */
 export function ModelReportView({ api }: { api: TpkApi }) {
   const report = useQuery({
     queryKey: ["model-report", api.mocked],
@@ -78,25 +76,56 @@ export function ModelReportView({ api }: { api: TpkApi }) {
     staleTime: Infinity,
     retry: false,
   });
-  if (report.isError)
-    return <Empty title="Métricas" text="O servidor ainda não publica as métricas do treino." />;
-  if (!report.data) return <p className="text-muted">Carregando…</p>;
-  const { trained_on, metrics, calibration, importance, learning_curve } = report.data;
+  const data = report.data;
   return (
-    <div className="grid gap-12">
-      {trained_on && (
-        <p className="max-w-[60ch] text-body text-muted">
-          Treinado em {formatCount(trained_on.train_encounters)} combates simulados e medido em{" "}
-          {formatCount(trained_on.test_encounters)} que ele nunca viu.
-        </p>
-      )}
-      <div className="grid gap-12 lg:grid-cols-2">
-        {metrics && <MetricsTable metrics={metrics} />}
-        {calibration && <CalibrationChart calibration={calibration} />}
-        {importance && <ImportanceChart importance={importance} />}
-        {learning_curve && <LearningCurveChart curve={learning_curve} />}
+    <>
+      <TrainingSection id="training-h" title="Modelo contra o livro">
+        {report.isError && (
+          <p className="text-muted">O servidor ainda não publica as métricas do treino.</p>
+        )}
+        {!data && !report.isError && <p className="text-muted">Carregando…</p>}
+        {data?.trained_on && (
+          <p className="max-w-[70ch] text-body">
+            Treinado em {formatCount(data.trained_on.train_encounters)} combates simulados e medido
+            em {formatCount(data.trained_on.test_encounters)} que ele nunca viu.
+          </p>
+        )}
+        <div className="grid gap-x-[var(--gutter)] gap-y-8 lg:grid-cols-2">
+          {data?.metrics && <MetricsTable metrics={data.metrics} />}
+          {data?.calibration && <CalibrationChart calibration={data.calibration} />}
+        </div>
+      </TrainingSection>
+      <TrainingSection id="learned-h" title="O que o modelo aprendeu">
+        <div className="grid gap-x-[var(--gutter)] gap-y-8 lg:grid-cols-2">
+          {data?.importance && <ImportanceChart importance={data.importance} />}
+          {data?.learning_curve && <LearningCurveChart curve={data.learning_curve} />}
+        </div>
+        <Link to="/" className="btn btn--primary justify-self-start">
+          Montar outro combate
+        </Link>
+      </TrainingSection>
+    </>
+  );
+}
+
+function TrainingSection({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="model border-t border-line" aria-labelledby={id}>
+      <div className="wrap grid content-start gap-8">
+        <h2 id={id} className={heading}>
+          {title}
+        </h2>
+        {children}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -114,7 +143,7 @@ function MetricsTable({ metrics }: { metrics: ModelMetric[] }) {
               <th
                 key={m.model}
                 scope="col"
-                className={cn(micro, "px-4 py-2 text-right font-medium")}
+                className={cn(micro, "px-2 py-2 text-right font-medium sm:px-4")}
               >
                 {m.label}
               </th>
@@ -134,7 +163,7 @@ function MetricsTable({ metrics }: { metrics: ModelMetric[] }) {
                   <td
                     key={m.model}
                     className={cn(
-                      "px-4 py-3 text-right font-mono text-[22px] whitespace-nowrap tabular-nums",
+                      "px-2 py-3 text-right font-mono text-[18px] whitespace-nowrap tabular-nums sm:px-4 sm:text-[22px]",
                       m.model === best ? "font-semibold text-ink" : "text-muted",
                     )}
                   >

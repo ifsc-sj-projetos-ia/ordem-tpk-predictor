@@ -22,8 +22,8 @@ import { micro } from "../shared/ui";
 import { histogramShares, percentTicks, type ContributionRow } from "./chartData";
 
 // The project's thin layer over Recharts: every chart on the statistics screen and in the
-// presentation, in the app's tokens, each with a hidden table so a screen reader (and a test)
-// reads the same numbers the picture draws.
+// presentation, in the app's tokens, each with its numbers as a table behind a "números" toggle,
+// so a screen reader (and a test) reads what the picture draws.
 
 export type ChartScale = "screen" | "projector";
 
@@ -48,7 +48,7 @@ const percent = (value: number) => formatPercent(value);
 const signed = (value: number) =>
   `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(2).replace(".", ",")}`;
 
-/** A titled chart frame with an optional legend row and the hidden table. */
+/** A titled chart with an optional legend row and its table behind a toggle. */
 export function ChartCard({
   title,
   legend,
@@ -63,14 +63,14 @@ export function ChartCard({
   children: ReactNode;
 }) {
   return (
-    <figure className={cn("m-0 grid min-w-0 content-start gap-3", className)}>
-      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className={micro}>{title}</span>
-        {legend && <span className="flex flex-wrap gap-x-4 text-small text-muted">{legend}</span>}
-      </figcaption>
+    <div className={cn("grid min-w-0 content-start gap-3", className)}>
+      <div className="grid gap-1">
+        <p className={micro}>{title}</p>
+        {legend && <p className="flex flex-wrap gap-x-4 text-small text-muted">{legend}</p>}
+      </div>
       <div aria-hidden="true">{children}</div>
       {table}
-    </figure>
+    </div>
   );
 }
 
@@ -98,27 +98,34 @@ function HiddenTable({
   rows: Array<Array<string | number>>;
 }) {
   return (
-    <table className="sr-only">
-      <caption>{caption}</caption>
-      <thead>
-        <tr>
-          {head.map((cell) => (
-            <th key={cell} scope="col">
-              {cell}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={String(row[0])}>
-            {row.map((cell, i) => (
-              <td key={i}>{cell}</td>
+    <details className="text-small text-muted">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center hover:text-ink">
+        números
+      </summary>
+      <table className="w-full border-collapse font-mono">
+        <caption className="sr-only">{caption}</caption>
+        <thead>
+          <tr>
+            {head.map((cell) => (
+              <th key={cell} scope="col" className="py-1 pr-4 text-left font-medium">
+                {cell}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={String(row[0])} className="border-t border-line">
+              {row.map((cell, i) => (
+                <td key={i} className="py-1 pr-4">
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
   );
 }
 
@@ -137,12 +144,14 @@ export function ContributionChart({
   scale?: ChartScale;
 }) {
   const height = rows.length * (scale === "projector" ? 52 : 36) + 16;
-  const labelWidth = scale === "projector" ? 340 : 170;
-  // Zero in the middle, so up and down read as sides; the end labels need room on both.
-  const reach = Math.max(0.1, ...rows.map((row) => Math.abs(row.shap)));
+  const labelWidth = scale === "projector" ? 340 : 200;
+  // Room past the longest bar on each side for its value label.
+  const low = Math.min(0, ...rows.map((row) => row.shap));
+  const high = Math.max(0, ...rows.map((row) => row.shap));
+  const room = Math.max(0.1, high - low) * 0.4;
   return (
     <ChartCard
-      title="O que pesou neste combate"
+      title="Peso de cada fator neste combate"
       legend={
         <>
           <Key color="var(--chart-model)" label="aumenta o risco" />
@@ -159,7 +168,7 @@ export function ContributionChart({
     >
       <ResponsiveContainer {...box(height)}>
         <BarChart data={rows} layout="vertical" margin={{ left: 0, right: 8, top: 0, bottom: 0 }}>
-          <XAxis type="number" hide domain={[-reach * 1.9, reach * 1.9]} />
+          <XAxis type="number" hide domain={[low - room, high + room]} />
           <YAxis
             type="category"
             dataKey="label"
@@ -482,7 +491,7 @@ export function CalibrationChart({
   ];
   return (
     <ChartCard
-      title="Calibração: previsto contra visto"
+      title="Calibração do modelo"
       legend={
         <>
           {series.map((s) => (
@@ -505,7 +514,7 @@ export function CalibrationChart({
         />
       }
     >
-      <ResponsiveContainer {...box(300)}>
+      <ResponsiveContainer {...box(320)}>
         <LineChart margin={{ left: 0, right: 16, top: 8, bottom: 16 }}>
           <CartesianGrid stroke="var(--chart-grid)" />
           <XAxis
@@ -574,7 +583,7 @@ export function ImportanceChart({
   const rows = importance.slice(0, 8);
   return (
     <ChartCard
-      title="O que o modelo mais usa"
+      title="Fatores que o modelo mais usa"
       table={
         <HiddenTable
           caption="Importância média de cada fator"
@@ -583,7 +592,7 @@ export function ImportanceChart({
         />
       }
     >
-      <ResponsiveContainer {...box(rows.length * 34 + 8)}>
+      <ResponsiveContainer {...box(rows.length * 40 + 8)}>
         <BarChart data={rows} layout="vertical" margin={{ left: 0, right: 48, top: 0, bottom: 0 }}>
           <XAxis type="number" hide />
           <YAxis
@@ -598,7 +607,7 @@ export function ImportanceChart({
             dataKey="value"
             fill="var(--chart-model)"
             radius={2}
-            barSize={18}
+            barSize={20}
             isAnimationActive={false}
           >
             <LabelList
@@ -626,7 +635,7 @@ export function LearningCurveChart({
   const auc = (value: number) => value.toFixed(2).replace(".", ",");
   return (
     <ChartCard
-      title="Curva de aprendizado (ROC-AUC)"
+      title="Curva de aprendizado do modelo"
       legend={
         <>
           <Key color="var(--chart-model)" label="modelo" />
@@ -641,7 +650,7 @@ export function LearningCurveChart({
         />
       }
     >
-      <ResponsiveContainer {...box(300)}>
+      <ResponsiveContainer {...box(320)}>
         <LineChart data={curve} margin={{ left: 0, right: 64, top: 8, bottom: 16 }}>
           {grid}
           <XAxis

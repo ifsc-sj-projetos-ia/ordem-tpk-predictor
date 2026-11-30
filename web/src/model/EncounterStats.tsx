@@ -19,6 +19,8 @@ import {
 } from "./charts";
 
 const SWEEP_MAX = 8;
+// Below the page's h1: here the two numbers are data under the title, not the headline.
+const FIGURE_SIZE = "text-[40px] lg:text-[56px]";
 
 /** The calculator's encounter, explained: what weighed, what-if curves and the simulation's spread. */
 export function EncounterStats({ api, catalog }: { api: TpkApi; catalog: Catalog }) {
@@ -53,30 +55,35 @@ function EncounterCharts({
 
   return (
     <div className="grid gap-8">
-      <div className="grid items-end gap-6 sm:grid-cols-[auto_auto_minmax(0,1fr)] sm:gap-12">
+      <div className="grid items-end gap-x-[var(--gutter)] gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
         <Figure
           label="Modelo"
           value={tpk}
           busy={prediction.busy}
           note={death === undefined ? "calculando…" : `alguma morte ${formatPercent(death)}`}
+          numberClass={FIGURE_SIZE}
         />
         <SimulationFigure
           state={simulation.state}
           enabled={answer !== undefined}
           onSimulate={simulation.run}
+          numberClass={FIGURE_SIZE}
         />
-        <p className="text-small text-muted sm:justify-self-end">
+        <p className="text-small sm:col-span-2 lg:col-span-1">
           {summary(encounter, label)} ·{" "}
           <Link to="/" className="underline underline-offset-4">
             mudar o combate
           </Link>
         </p>
       </div>
-      <div className="grid gap-8 lg:grid-cols-3">
+      <div className="grid gap-x-[var(--gutter)] gap-y-8 lg:grid-cols-3">
         {contributions?.length ? (
           <ContributionChart rows={contributionRows(contributions)} />
         ) : (
-          <Empty title="O que pesou neste combate" text="O servidor ainda não explica o modelo." />
+          <Empty
+            title="Peso de cada fator neste combate"
+            text="O servidor ainda não explica o modelo."
+          />
         )}
         {threatId && (
           <div className="grid content-start gap-3">
@@ -91,7 +98,7 @@ function EncounterCharts({
               encounter={encounter}
               vary={{ kind: "threat_count", id: threatId, max: SWEEP_MAX }}
               current={encounter.threats.find((t) => t.id === threatId)?.count}
-              title={`Com mais ${label(threatId)}`}
+              title={`Risco com mais ${label(threatId)}`}
               xName={(x) => `${x}× ${label(threatId)}`}
             />
           </div>
@@ -101,7 +108,7 @@ function EncounterCharts({
           encounter={encounter}
           vary={{ kind: "nex" }}
           current={partyNex(encounter)}
-          title="Com o grupo em outro NEX"
+          title="Risco por NEX do grupo"
           xName={(x) => `NEX ${x}`}
         />
       </div>
@@ -195,26 +202,24 @@ function SimulationCharts({
 }) {
   if (state.status !== "done")
     return (
-      <p className="text-muted">
-        Depois de simular aparecem aqui as rodadas, quem cai e o modelo contra a simulação.
-      </p>
+      <p>Depois de simular aparecem aqui as rodadas, quem cai e o modelo contra a simulação.</p>
     );
   const { simulation } = state;
   return (
-    <div className="grid gap-8 lg:grid-cols-3">
+    <div className="grid gap-x-[var(--gutter)] gap-y-8 lg:grid-cols-3">
       {model.tpk !== undefined && model.death !== undefined && (
         <ComparisonChart model={{ tpk: model.tpk, death: model.death }} simulation={simulation} />
       )}
       {simulation.rounds_histogram && (
         <HistogramChart
-          title="Rodadas até acabar"
+          title="Rodadas por combate"
           rows={roundsRows(simulation)}
           xName={(x) => `${x} rodadas`}
         />
       )}
       {simulation.downed_histogram && (
         <HistogramChart
-          title="Agentes caídos no fim"
+          title="Agentes caídos por combate"
           rows={downedRows(simulation)}
           xName={(x) => `${x} caídos`}
         />

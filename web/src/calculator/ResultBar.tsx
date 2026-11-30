@@ -115,10 +115,12 @@ export function SimulationFigure({
   state,
   enabled,
   onSimulate,
+  numberClass,
 }: {
   state: SimulationState;
   enabled: boolean;
   onSimulate: () => void;
+  numberClass?: string;
 }) {
   if (state.status === "done") {
     const { p_tpk: p, n } = state.simulation;
@@ -130,11 +132,18 @@ export function SimulationFigure({
         value={p.value}
         interval={interval}
         note={`${formatCount(n)} combates`}
+        numberClass={numberClass}
       />
     );
   }
   if (state.status === "running")
-    return <Figure label="Simulação" note={`simulando ${formatCount(SIMULATION_COUNT)}…`} />;
+    return (
+      <Figure
+        label="Simulação"
+        note={`simulando ${formatCount(SIMULATION_COUNT)}…`}
+        numberClass={numberClass}
+      />
+    );
   return (
     <div className="grid justify-items-start gap-2">
       <p className={micro}>Simulação</p>

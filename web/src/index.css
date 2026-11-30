@@ -251,3 +251,11 @@
       linear-gradient(180deg, transparent 55%, rgb(0 0 0 / 0.75));
   }
 }
+
+/* A closed <details> keeps its content laid out (content-visibility), so a chart's number table
+   would still take room past its section; display: none takes it out until it opens. */
+@layer components {
+  details:not([open]) > :not(summary) {
+    display: none;
+  }
+}
