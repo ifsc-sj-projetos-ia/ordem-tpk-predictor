@@ -182,10 +182,7 @@ export function ThreatPortrait({
       }}
     >
       {!portrait && <Sigil id={id} color={color} />}
-      <Art
-        src={portrait}
-        className={cn(LIGHT_ART.has(id) && "opacity-80 invert-[.92] hue-rotate-180")}
-      />
+      <Art src={portrait} className={cn(LIGHT_ART.has(id) && "invert-[.92] hue-rotate-180")} />
     </span>
   );
 }
