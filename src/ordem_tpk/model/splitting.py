@@ -10,7 +10,7 @@ combats of one encounter together when a dataset holds them.
 
 They are also stratified on the label (``StratifiedGroupKFold``): TPK is a minority
 outcome, and an unlucky grouped split could leave a fold with almost no positives,
-which makes ROC-AUC, PR-AUC and isotonic calibration on that fold unstable.
+which makes ROC-AUC, PR-AUC and the log loss of that fold unstable.
 """
 
 from dataclasses import dataclass

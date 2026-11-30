@@ -1,10 +1,8 @@
 """SHAP explanations of the main model, globally and for a single encounter.
 
-SHAP explains the gradient boosting inside the calibrated model, not the isotonic map on
-top: tree SHAP is exact for trees, and the map is a monotone function of that same
-booster's log-odds, so it keeps the ranking SHAP explains. Contributions are therefore in
-log-odds of the booster, and read as "how much this feature pushes TPK risk up (positive)
-or down (negative)".
+SHAP explains the gradient boosting whose probabilities ship: tree SHAP is exact for trees.
+Contributions are in log-odds of the booster, and read as "how much this feature pushes TPK
+risk up (positive) or down (negative)".
 """
 
 from typing import cast

@@ -11,7 +11,6 @@ from typing import Protocol
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
-from sklearn.calibration import CalibratedClassifierCV
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
@@ -127,10 +126,10 @@ class MainModelSearch:
 class MainModel:
     """The product model for one label.
 
-    ``calibrated`` gives the probabilities; ``booster`` is the very gradient boosting
-    inside it, fit on the whole training set, whose log-odds the isotonic map turns into
-    probabilities. SHAP explains ``booster``, so every probability is a monotone function
-    of the quantity SHAP decomposes.
+    ``calibrated`` gives the probabilities and is ``booster`` itself: an isotonic map on top
+    changed no error against the Monte Carlo sets (docs/relatorio.md), so the booster's own
+    probabilities ship and SHAP decomposes exactly what the GM reads. The name stays for
+    the callers and the report key ``boosting_calibrated``.
     """
 
     calibrated: ProbabilisticClassifier
@@ -141,11 +140,7 @@ class MainModel:
 def fit_main_model(
     features: pd.DataFrame, labels: pd.Series, folds: FoldIndices, search: MainModelSearch
 ) -> MainModel:
-    """Pick hyperparameters by grouped-CV log loss, then calibrate isotonically on the same folds.
-
-    ``ensemble=False`` fits the isotonic map on out-of-fold scores and a single booster on
-    all of ``features``; the default ensemble would average one booster and one map per
-    fold, and no single tree model would explain its output.
+    """Pick hyperparameters by grouped-CV log loss, then fit one booster on all ``features``.
 
     >>> search = MainModelSearch(grid, TPK_RISK_DIRECTION, seed=0)  # doctest: +SKIP
     >>> fit_main_model(features, labels, folds, search)  # doctest: +SKIP
@@ -156,17 +151,8 @@ def fit_main_model(
         scoring="neg_log_loss",
         cv=folds,
         n_jobs=search.n_jobs,
-        refit=False,  # the calibrator below fits the one booster that ships
     ).fit(features, labels)
-    calibrated = CalibratedClassifierCV(
-        build_boosting(search.seed, search.risk_direction).set_params(**grid_search.best_params_),
-        method="isotonic",
-        cv=folds,
-        ensemble=False,
-    ).fit(features, labels)
-    (fitted,) = calibrated.calibrated_classifiers_
+    booster: HistGradientBoostingClassifier = grid_search.best_estimator_
     return MainModel(
-        calibrated=calibrated,
-        booster=fitted.estimator,
-        best_params=dict(grid_search.best_params_),
+        calibrated=booster, booster=booster, best_params=dict(grid_search.best_params_)
     )

@@ -1,6 +1,6 @@
 """The demo's single entry point: encounter features in, TPK and death risk out.
 
-Holds the calibrated main model of each label plus the TPK booster that SHAP explains.
+Holds the main model of each label; SHAP explains the TPK one.
 """
 
 import math
@@ -22,7 +22,6 @@ from ordem_tpk.model.explanation import BoostingExplainer, FeatureContribution, 
 from ordem_tpk.model.ood import OodDetector
 
 DEFAULT_TOP_FACTORS = 3
-# Isotonic calibration is a step function and outputs exactly 0 or 1 on its end plateaus.
 # A surrogate trained on finitely many simulated combats cannot back "impossible" or
 # "certain", and the GM would read it that way; 0 and 1 also make log-odds infinite.
 # Half a percent: the Monte Carlo reference (500 runs per encounter) cannot tell rarer apart.
@@ -52,7 +51,7 @@ class Prediction:
 
     @property
     def raw_p_tpk(self) -> float:
-        """The booster's own, uncalibrated TPK probability: sigmoid of base plus every SHAP."""
+        """The booster's own TPK probability before clipping: sigmoid of base plus every SHAP."""
         log_odds = self.base_log_odds + sum(value for _, value in self.contributions)
         return 1.0 / (1.0 + math.exp(-log_odds))
 
@@ -128,7 +127,7 @@ class TpkPredictor:
         return self._explainer
 
     def probabilities(self, frame: pd.DataFrame) -> dict[str, npt.NDArray[np.float64]]:
-        """Calibrated probabilities per label for each row of ``frame``, clipped to the bounds.
+        """Probabilities per label for each row of ``frame``, clipped to the bounds.
 
         scikit-learn's boosting starts every OpenMP thread even for one row: 13 s per
         prediction on 12 threads against 0.05 s on one (WSL2, 2026-11-29). The demo predicts
@@ -157,7 +156,7 @@ class TpkPredictor:
     def predict_many(self, encounters: Sequence[Mapping[str, float]]) -> list[tuple[float, float]]:
         """``(p_tpk, p_any_death)`` of each encounter, scored in one batch and without SHAP.
 
-        One call for a whole sweep: the per-call overhead of the calibrated models, not the
+        One call for a whole sweep: the per-call overhead of the models, not the
         row count, dominates a handful of rows.
         ``predictor.predict_many([easy, hard])[1][0] > predictor.predict_many([easy, hard])[0][0]``
         """

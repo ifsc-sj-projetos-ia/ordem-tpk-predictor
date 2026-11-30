@@ -106,9 +106,8 @@ def test_main_model_picks_params_from_the_grid(main_model: MainModel) -> None:
     assert main_model.best_params["learning_rate"] in LEARNING_RATES
 
 
-def test_explained_booster_is_the_one_inside_the_calibrated_model(main_model: MainModel) -> None:
-    (inner,) = main_model.calibrated.calibrated_classifiers_  # type: ignore[attr-defined]
-    assert main_model.booster is inner.estimator
+def test_shipped_probabilities_come_from_the_explained_booster(main_model: MainModel) -> None:
+    assert main_model.calibrated is main_model.booster
 
 
 def test_main_model_never_lowers_risk_as_the_ratio_grows(main_model: MainModel) -> None:
