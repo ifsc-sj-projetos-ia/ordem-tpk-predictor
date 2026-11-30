@@ -163,7 +163,8 @@ export class MockTpkApi implements TpkApi {
       budget -= threat.challenge_value;
     }
     const threats = [...counts].map(([id, count]) => ({ id, count }));
-    return { party: drawn, threats, surprise: "none" };
+    const { party_tactics = 5, gm_tactics = 5 } = request;
+    return { party: drawn, threats, surprise: "none", party_tactics, gm_tactics };
   }
 
   async presets(): Promise<Presets> {

@@ -91,6 +91,9 @@ export interface Catalog {
 export interface Encounter {
   party: AgentSheet[];
   threats: ThreatPick[];
+  /** How tactically the agents and the GM play (λ, 1 to 20); the server's default is 5. */
+  party_tactics?: number;
+  gm_tactics?: number;
 }
 
 /** POST /api/encounter/random: no body draws everything; keep_party draws threats for `party`. */
@@ -98,6 +101,8 @@ export interface RandomRequest {
   seed?: number;
   keep_party?: boolean;
   party?: AgentSheet[];
+  party_tactics?: number;
+  gm_tactics?: number;
 }
 
 export interface RandomEncounter extends Encounter {

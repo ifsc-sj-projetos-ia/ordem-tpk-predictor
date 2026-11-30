@@ -8,7 +8,14 @@ import { suggestedSheet } from "../api/mockRules";
 import type { Notice, Presets } from "../api/types";
 import { withClass } from "../sheet/sheetEdits";
 import { Calculator } from "./Calculator";
-import { nextAgentName, sharedNex, stepThreat, withThreatCount } from "./encounterState";
+import {
+  EMPTY_ENCOUNTER,
+  encounterReducer,
+  nextAgentName,
+  sharedNex,
+  stepThreat,
+  withThreatCount,
+} from "./encounterState";
 import { messagesAt, messagesUnder } from "./problems";
 import {
   approximationFor,
@@ -46,6 +53,15 @@ describe("encounter state", () => {
     expect(sharedNex([a, b])).toBe(10);
     expect(sharedNex([a, { ...b, nex: 20 }])).toBeNull();
     expect(nextAgentName([a, b])).toBe("Agente 2");
+  });
+
+  it("sets one play level for both sides and keeps it through a new fight", () => {
+    const casual = encounterReducer(EMPTY_ENCOUNTER, { type: "set_tactics", tactics: 2 });
+    expect([casual.party_tactics, casual.gm_tactics]).toEqual([2, 2]);
+    const drawn = encounterReducer(casual, { type: "load", party: [], threats: [] });
+    expect(drawn.gm_tactics).toBe(2);
+    const remembered = { type: "load" as const, party: [], threats: [], party_tactics: 15 };
+    expect(encounterReducer(casual, remembered).party_tactics).toBe(15);
   });
 
   it("keeps the weapon legal when the class changes", () => {
@@ -387,6 +403,26 @@ describe("Calculator", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("corrija os campos marcados")).toBeInTheDocument();
+  });
+});
+
+describe("Nível de jogo", () => {
+  it("starts atenta and asks the model again at the level picked", async () => {
+    const user = userEvent.setup();
+    const api = new MockTpkApi(undefined, async () => undefined);
+    const asked: (number | undefined)[] = [];
+    const predict = api.predict.bind(api);
+    api.predict = (encounter) => {
+      asked.push(encounter.party_tactics);
+      return predict(encounter);
+    };
+    renderScreen(<Calculator api={api} catalog={MOCK_CATALOG} />);
+    const level = screen.getByRole("radiogroup", { name: "Nível de jogo da mesa" });
+    expect(within(level).getByRole("radio", { name: "Mesa atenta" })).toBeChecked();
+    await user.click(within(level).getByRole("radio", { name: "Mesa casual" }));
+    await waitFor(() => expect(asked).toContain(2), { timeout: 2000 });
+    await user.click(within(level).getByRole("radio", { name: "Mesa casual" }));
+    expect(within(level).getByRole("radio", { name: "Mesa casual" })).toBeChecked();
   });
 });
 

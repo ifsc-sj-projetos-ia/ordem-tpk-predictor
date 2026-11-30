@@ -6,7 +6,12 @@ import type { Encounter, Prediction, Simulation, TpkApi } from "../api/types";
 const DEBOUNCE_MS = 220;
 // Longer than the model's: the server cannot stop a run it started, so fewer runs start.
 const SIMULATION_DEBOUNCE_MS = 350;
-const EMPTY_KEY = JSON.stringify({ party: [], threats: [] });
+
+/** Whether a settled encounter key has anything to ask about (the play level alone does not). */
+function hasFighters(key: string): boolean {
+  const encounter = JSON.parse(key) as Encounter;
+  return encounter.party.length > 0 || encounter.threats.length > 0;
+}
 
 export const SIMULATION_COUNT = 1000;
 export const SIMULATION_SEED = 42; // the API's default seed
@@ -34,7 +39,7 @@ export function usePrediction(api: TpkApi, encounter: Encounter): PredictionStat
   const query = useQuery({
     queryKey: ["predict", api.mocked, settledKey],
     queryFn: ({ signal }) => api.predict(JSON.parse(settledKey) as Encounter, signal),
-    enabled: settledKey !== EMPTY_KEY,
+    enabled: hasFighters(settledKey),
     placeholderData: keepPreviousData,
     staleTime: Infinity,
   });
@@ -67,7 +72,7 @@ export function useSimulation(api: TpkApi, encounter: Encounter, enabled: boolea
         { ...(JSON.parse(settledKey) as Encounter), n: SIMULATION_COUNT, seed: SIMULATION_SEED },
         signal,
       ),
-    enabled: enabled && settledKey !== EMPTY_KEY,
+    enabled: enabled && hasFighters(settledKey),
     placeholderData: keepPreviousData,
     staleTime: Infinity,
     retry: false,

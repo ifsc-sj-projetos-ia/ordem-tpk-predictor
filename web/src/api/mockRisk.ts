@@ -56,7 +56,11 @@ function pressure(encounter: Encounter, catalog: Catalog): number {
   const armored = encounter.party.filter((agent) => agent.protection !== undefined).length;
   const armorShare = encounter.party.length ? armored / encounter.party.length : 0;
   const smallParty = Math.max(0, 3 - encounter.party.length) * 0.25;
-  return ratio * (1 + meanNex / 40) + smallParty - armorShare * 0.15;
+  // A sharper table lowers the risk more than a sharper GM raises it (reports/policy_sensitivity).
+  const tactics =
+    0.15 * Math.log((encounter.gm_tactics ?? 5) / 5) -
+    0.3 * Math.log((encounter.party_tactics ?? 5) / 5);
+  return ratio * (1 + meanNex / 40) + smallParty - armorShare * 0.15 + tactics;
 }
 
 export function mockTpk(encounter: Encounter, catalog: Catalog): number {

@@ -145,6 +145,16 @@ describe("MockTpkApi draws random encounters", () => {
     expect(drawn.party).toBe(kept);
     expect(drawn.threats.map((pick) => pick.id)).toEqual([catalog.threats[2]!.id]);
   });
+
+  it("echoes the play level and lets a sharper table lower the risk", async () => {
+    const client = api();
+    const drawn = await client.randomEncounter({ seed: 2, party_tactics: 15 });
+    expect([drawn.party_tactics, drawn.gm_tactics]).toEqual([15, 5]);
+    const fight = encounter(10, 40, 2);
+    const casual = await client.predict({ ...fight, party_tactics: 2, gm_tactics: 2 });
+    const sharp = await client.predict({ ...fight, party_tactics: 15, gm_tactics: 15 });
+    expect(sharp.model?.p_tpk?.value).toBeLessThan(casual.model?.p_tpk?.value ?? 0);
+  });
 });
 
 class RecordingFetcher {

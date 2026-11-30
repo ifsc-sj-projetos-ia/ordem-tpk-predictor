@@ -39,6 +39,8 @@ export const CLASS_ORDER: ClassId[] = ["combatant", "specialist", "occultist"];
 // reads whole at a glance. The server's longer label stays the fallback for a feature not listed.
 export const FEATURE_SHORT: Record<string, string> = {
   rounds_for_party_to_drop_threats: "Ameaças caem em",
+  party_tactics: "Jogo dos agentes",
+  gm_tactics: "Jogo do mestre",
   rounds_for_threats_to_drop_party: "Grupo cai em",
   challenge_value_max: "Maior VD",
   challenge_value_sum: "VD total",

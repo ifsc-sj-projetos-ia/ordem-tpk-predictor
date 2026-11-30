@@ -95,6 +95,8 @@ describe("FEATURE_SHORT", () => {
     "challenge_to_nex_ratio",
     "rounds_for_threats_to_drop_party",
     "rounds_for_party_to_drop_threats",
+    "party_tactics",
+    "gm_tactics",
   ];
 
   it("names every feature once, in three words at most", () => {
