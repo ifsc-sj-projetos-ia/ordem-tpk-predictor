@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MockTpkApi } from "../api/mock";
 import { renderScreen } from "../test-render";
@@ -9,8 +9,8 @@ import { buildSteps, isRevealed, keyDelta, moveStep, stepFromHash, stepHash } fr
 describe("steps", () => {
   const steps = buildSteps(3);
 
-  it("has an intro, six steps per encounter and the metrics", () => {
-    expect(steps).toHaveLength(1 + 3 * 6 + 1);
+  it("has an intro, seven steps per encounter and the metrics", () => {
+    expect(steps).toHaveLength(1 + 3 * 7 + 1);
     expect(steps[0]).toEqual({ kind: "intro" });
     expect(steps[1]).toEqual({ kind: "encounter", encounter: 0, phase: 0 });
     expect(steps.at(-1)).toEqual({ kind: "metrics" });
@@ -52,14 +52,14 @@ describe("Presentation", () => {
 
   it("walks the script with the keyboard and the buttons", async () => {
     renderScreen(<Presentation api={new MockTpkApi(undefined, noSleep)} catalog={MOCK_CATALOG} />);
-    expect(await screen.findByText("1 / 20")).toBeInTheDocument();
+    expect(await screen.findByText("1 / 23")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(await screen.findByText("Equilibrado pelo livro")).toBeInTheDocument();
-    expect(screen.getByText("2 / 20")).toBeInTheDocument();
+    expect(screen.getByText("2 / 23")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Próximo" }));
-    expect(screen.getByText("3 / 20")).toBeInTheDocument();
+    expect(screen.getByText("3 / 23")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Anterior" }));
-    expect(screen.getByText("2 / 20")).toBeInTheDocument();
+    expect(screen.getByText("2 / 23")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "End" });
     expect(await screen.findByText("Modelo contra a regra do livro")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Modelo treinado" })).toBeInTheDocument();
@@ -68,8 +68,17 @@ describe("Presentation", () => {
 
   it("runs the live simulation at the simulator step", async () => {
     renderScreen(<Presentation api={new MockTpkApi(undefined, noSleep)} catalog={MOCK_CATALOG} />);
-    await screen.findByText("1 / 20");
+    await screen.findByText("1 / 23");
     for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(await screen.findByText(/\d+(–\d+)?% · \d+ ms/)).toBeInTheDocument();
+    expect(await screen.findByText(/\d+(–\d+)?% · 1\.000 combates/)).toBeInTheDocument();
+  });
+
+  it("shows what weighed in the model's number at the chart step", async () => {
+    renderScreen(<Presentation api={new MockTpkApi(undefined, noSleep)} catalog={MOCK_CATALOG} />);
+    await screen.findByText("1 / 23");
+    for (let i = 0; i < 5; i++) fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByText("6 / 23")).toBeInTheDocument();
+    const table = await screen.findByRole("table", { name: /Contribuição de cada fator/ });
+    expect(within(table).getAllByRole("row").length).toBeGreaterThan(2);
   });
 });

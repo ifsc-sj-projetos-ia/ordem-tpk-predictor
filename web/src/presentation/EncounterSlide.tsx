@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import type { Catalog, Prediction, PresentationEncounter, Simulation } from "../api/types";
+import { contributionRows } from "../model/chartData";
+import { ContributionChart } from "../model/charts";
 import { cn } from "../shared/cn";
-import { formatCount, formatElapsed, formatInterval, formatPercent } from "../shared/format";
+import { formatCount, formatInterval, formatPercent } from "../shared/format";
 import { verdictFor } from "../shared/risk";
 import { micro, verdictTextClass } from "../shared/ui";
 import { ROLE_LIMITATIONS } from "./script";
@@ -21,6 +23,7 @@ interface EncounterSlideProps {
 
 const label = cn(micro, "text-pres-small");
 const sub = "text-pres text-muted";
+const CONTRIBUTION_ROWS = 5;
 
 export function EncounterSlide({
   catalog,
@@ -31,6 +34,7 @@ export function EncounterSlide({
 }: EncounterSlideProps) {
   const shown = (phase: Phase) => isRevealed(step, phase);
   const lineup = !shown("book");
+  const contributions = prediction?.model?.contributions;
   return (
     <div className={cn("flex min-h-0 flex-col gap-4", lineup && "h-full justify-center")}>
       <h1
@@ -43,10 +47,15 @@ export function EncounterSlide({
         {encounter.title}
       </h1>
       <Versus catalog={catalog} encounter={encounter} compact={!lineup} />
-      <div className={cn("grid gap-[var(--gutter)] lg:grid-cols-3", lineup && "hidden")}>
+      <div
+        className={cn(
+          "grid gap-[var(--gutter)] lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1fr)_minmax(0,1fr)]",
+          lineup && "hidden",
+        )}
+      >
         <Reveal shown={shown("book")} className={card}>
-          <p className={label}>O livro diz</p>
-          <p className="flex min-h-[var(--text-pres-big)] items-center font-display text-[max(48px,min(7vh,3.6vw))] leading-none font-medium tracking-[-0.03em] max-lg:min-h-0 max-lg:text-[44px]">
+          <p className={label}>Livro</p>
+          <p className="font-display text-[max(36px,min(5vh,2.6vw))] leading-none font-medium tracking-[-0.03em]">
             {prediction?.book?.label ?? "—"}
           </p>
           {prediction?.book && (
@@ -56,38 +65,50 @@ export function EncounterSlide({
           )}
         </Reveal>
         <Reveal shown={shown("model")} className={card}>
-          <p className={label}>O modelo estima</p>
+          <p className={label}>Modelo</p>
           <BigProbability value={prediction?.model?.p_tpk?.value} />
-          <p className={sub}>na hora, sem simular</p>
+          <p className={sub}>na hora</p>
         </Reveal>
         <Reveal shown={shown("simulator")} className={card}>
-          <p className={label}>O simulador confirma</p>
+          <p className={label}>Simulação</p>
           <SimulatorResult slot={simulation} />
         </Reveal>
       </div>
       <div className={cn("grid gap-[var(--gutter)] lg:grid-cols-3", lineup && "hidden")}>
-        <Reveal shown={shown("why")} className="lg:col-span-2">
-          <p className={label}>Por quê</p>
-          <ul className="mt-2 grid gap-1 text-pres leading-[1.3]">
-            {(prediction?.model?.factors ?? []).slice(0, 3).map((factor) => (
-              <li key={factor.text}>
-                <span
-                  className={factor.direction === "up" ? "text-danger" : undefined}
-                  aria-hidden="true"
-                >
-                  {factor.direction === "up" ? "↑" : "↓"}
-                </span>{" "}
-                {factor.text}
-              </li>
-            ))}
-          </ul>
+        <Reveal shown={shown("chart")} className="lg:col-span-2">
+          {contributions?.length ? (
+            <ContributionChart
+              rows={contributionRows(contributions, CONTRIBUTION_ROWS)}
+              scale="projector"
+            />
+          ) : (
+            <p className={sub}>O servidor ainda não explica o modelo.</p>
+          )}
         </Reveal>
-        <Reveal shown={shown("limitation")}>
-          <p className={label}>Limite</p>
-          <p className="mt-2 text-pres leading-[1.3] text-muted">
-            {ROLE_LIMITATIONS[encounter.role]}
-          </p>
-        </Reveal>
+        <div className="grid content-start gap-6">
+          <Reveal shown={shown("why")}>
+            <p className={label}>Por quê</p>
+            <ul className="mt-2 grid gap-1 text-pres leading-[1.3]">
+              {(prediction?.model?.factors ?? []).slice(0, 2).map((factor) => (
+                <li key={factor.text}>
+                  <span
+                    className={factor.direction === "up" ? "text-danger" : undefined}
+                    aria-hidden="true"
+                  >
+                    {factor.direction === "up" ? "↑" : "↓"}
+                  </span>{" "}
+                  {factor.text}
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+          <Reveal shown={shown("limitation")}>
+            <p className={label}>Limite</p>
+            <p className="mt-2 text-pres leading-[1.3] text-muted">
+              {ROLE_LIMITATIONS[encounter.role]}
+            </p>
+          </Reveal>
+        </div>
       </div>
     </div>
   );
@@ -124,16 +145,11 @@ function BigProbability({ value }: { value?: number }) {
   return (
     <p
       className={cn(
-        "flex flex-wrap items-baseline gap-3 font-mono text-pres-big leading-none font-medium tracking-[-0.06em] max-lg:text-[64px]",
+        "font-mono text-pres-big leading-none font-medium tracking-[-0.06em] max-lg:text-[64px]",
         verdictTextClass(verdict?.id),
       )}
     >
       {value === undefined ? "—" : formatPercent(value)}
-      {verdict && (
-        <span className="font-display text-pres leading-none tracking-[-0.01em]">
-          {verdict.label}
-        </span>
-      )}
     </p>
   );
 }
@@ -143,25 +159,24 @@ function SimulatorResult({ slot }: { slot?: SimulationSlot }) {
     return (
       <>
         <p className="font-mono text-pres-big leading-none text-muted max-lg:text-[64px]">…</p>
-        <p className={sub}>Simulando {formatCount(1000)} combates</p>
+        <p className={sub}>simulando {formatCount(1000)}</p>
       </>
     );
   if (slot.status === "error")
     return (
       <>
         <p className="font-mono text-pres-big leading-none max-lg:text-[64px]">—</p>
-        <p className={sub}>A simulação falhou</p>
+        <p className={sub}>falhou</p>
       </>
     );
-  const { p_tpk: p, n, elapsed_ms: elapsed } = slot.simulation;
+  const { p_tpk: p, n } = slot.simulation;
   return (
     <>
       <BigProbability value={p.value} />
       <p className={cn(sub, "font-mono")}>
         {p.low !== undefined && p.high !== undefined ? `${formatInterval(p.low, p.high)} · ` : ""}
-        {formatElapsed(elapsed)}
+        {formatCount(n)} combates
       </p>
-      <p className="sr-only">{formatCount(n)} combates simulados</p>
     </>
   );
 }

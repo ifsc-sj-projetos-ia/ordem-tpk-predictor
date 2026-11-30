@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatElapsed, formatInterval, formatPercent, formatPoints } from "./format";
+import { formatCount, formatInterval, formatPercent, formatPoints } from "./format";
 import { verdictFor } from "./risk";
 import { rememberTheme, storedTheme } from "./theme";
 
@@ -34,8 +34,6 @@ describe("format", () => {
   it("formats intervals, times and points", () => {
     expect(formatInterval(0.152, 0.194)).toBe("15–19%");
     expect(formatInterval(0.996, 1)).toBe("100%");
-    expect(formatElapsed(140.4)).toBe("140 ms");
-    expect(formatElapsed(2340)).toBe("2,3 s");
     expect(formatPoints(0.041)).toBe("4,1 p.p.");
   });
 });

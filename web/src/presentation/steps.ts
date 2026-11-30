@@ -1,8 +1,16 @@
 // The presentation as a flat list of steps. Each scripted encounter reveals its parts one per step,
-// in this order, so the audience sees the rulebook's answer before the model's and the live
-// simulation last.
+// in this order, so the audience sees the rulebook's answer before the model's, then the live
+// simulation, then what weighed in the model's number.
 
-export const PHASES = ["lineup", "book", "model", "simulator", "why", "limitation"] as const;
+export const PHASES = [
+  "lineup",
+  "book",
+  "model",
+  "simulator",
+  "chart",
+  "why",
+  "limitation",
+] as const;
 export type Phase = (typeof PHASES)[number];
 
 export type Step =

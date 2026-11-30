@@ -24,12 +24,6 @@ export function formatInterval(low: number, high: number): string {
   return from === to ? `${from}%` : `${from}–${to}%`;
 }
 
-/** Elapsed simulation time: milliseconds under a second, seconds with one decimal above. */
-export function formatElapsed(ms: number): string {
-  if (ms < 1000) return `${integer.format(Math.round(ms))} ms`;
-  return `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
-}
-
 /** A difference in percentage points, e.g. "4,1 p.p.". */
 export function formatPoints(fraction: number): string {
   return `${(fraction * 100).toFixed(1).replace(".", ",")} p.p.`;
