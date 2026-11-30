@@ -46,7 +46,7 @@ from ordem_tpk.rules.powers import BuffRitual, DamageRitual, HexRitual
 from ordem_tpk.rules.reactions import CombatReactions
 from ordem_tpk.rules.ritual_buffs import apply_buff, buff_candidates
 from ordem_tpk.rules.ritual_hexes import cast_hex, hex_candidates
-from ordem_tpk.rules.rituals import cast_ritual, expected_ritual_damage
+from ordem_tpk.rules.rituals import expected_ritual_damage
 from ordem_tpk.rules.sanity import pay_ritual_sanity
 from ordem_tpk.rules.scoring import SCENE_ROUNDS, Option, best_option
 from ordem_tpk.rules.tactics import TurnPlan, choose_ritual, expected_turn_damage, plan_turn
@@ -506,7 +506,7 @@ def _cast(context: TurnContext, ritual: DamageRitual, target: Being) -> None:
     if pay_sanity is not None:
         pay_sanity(context.being, ritual.cost)
     enemies = context.enemies()
-    cast_ritual(context.rng, context.being, ritual, enemies if ritual.area else [target])
+    context.reactions.cast(context.rng, context.being, ritual, enemies if ritual.area else [target])
     dropped = len(enemies) - len(context.enemies())
     # Absorver Agonia: temporary PE equal to the circle per enemy the ritual drops.
     absorbs = [e for e in effects_of(context.being, "temporary_effort") if e.params.get("circle")]

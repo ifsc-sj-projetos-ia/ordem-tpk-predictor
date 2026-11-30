@@ -17,8 +17,9 @@ from ordem_tpk.rules.attack import best_attack, expected_damage, hit_probability
 from ordem_tpk.rules.being import Attack, Being, Side, Status
 from ordem_tpk.rules.healing import CareRules
 from ordem_tpk.rules.policy import OPTIMAL_POLICY, DecisionPolicy
+from ordem_tpk.rules.powers import DamageRitual
 from ordem_tpk.rules.ritual_buffs import shed_image
-from ordem_tpk.rules.rituals import save_check
+from ordem_tpk.rules.rituals import cast_ritual, save_check
 
 # What each defensive reaction answers and when it is declared, as the simulator plays it;
 # configs/rules.yaml must say the same (catalog.reactions checks it).
@@ -236,6 +237,14 @@ class CombatReactions:
             if not hit and attack.melee:
                 self._counterattack(rng, attacker, target)
         return hits
+
+    def cast(self, rng: Random, caster: Being, ritual: DamageRitual, targets: list[Being]) -> None:
+        """Cast ``ritual`` on ``targets``: the damage roll and each target's save
+        (rules.rituals); a seam so a turn can be scored without rolling (rules.turn_preview).
+
+        ``reactions.cast(rng, occultist, flay, [zombie])``
+        """
+        cast_ritual(rng, caster, ritual, targets)
 
     def _guard(self, attack: Attack, attacker: Being, target: Being) -> tuple[int, int]:
         if self._rules is None:
