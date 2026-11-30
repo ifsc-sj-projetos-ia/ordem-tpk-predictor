@@ -76,3 +76,6 @@ TPK:
   Na referência ele passa a marcar 1,7% dos encontros (era 1,0%).
 - O modelo de produção precisa ser copiado ou treinado de novo em cada máquina (`make train
   train-generic`): os arquivos em `models/` não vão para o repositório.
+- A ADR 0015 trocou `party_trail_damage_per_round` e `reaction_damage_saved_per_round` por
+  versões tomadas ameaça por ameaça (sufixo `_min`), para que mais uma ameaça nunca alivie o
+  encontro. Os números acima são da versão antiga.
