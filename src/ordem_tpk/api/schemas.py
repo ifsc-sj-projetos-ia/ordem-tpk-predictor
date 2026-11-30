@@ -180,6 +180,18 @@ class DownedCount(BaseModel):
     count: int
 
 
+class AgentRisk(BaseModel):
+    index: int
+    name: str
+    p_down: float
+    p_dead: float
+
+
+class ThreatShare(BaseModel):
+    id: str
+    damage_share: float
+
+
 class Simulation(BaseModel):
     n: int
     elapsed_ms: int
@@ -189,6 +201,8 @@ class Simulation(BaseModel):
     model_disagrees: bool
     rounds_histogram: list[RoundsCount]
     downed_histogram: list[DownedCount]
+    agents: list[AgentRisk]
+    threats: list[ThreatShare]
 
 
 class ClassOption(BaseModel):

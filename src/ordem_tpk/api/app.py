@@ -92,7 +92,7 @@ def predict(body: schemas.Encounter, context: Context) -> schemas.Prediction:
 @router.post("/encounter/simulate", response_model_exclude_none=True)
 def simulate(body: schemas.SimulationRequest, context: Context) -> schemas.Simulation:
     spec = encounter_spec(context.demo, body)
-    return answers.simulate(context, spec, body.n, body.seed)
+    return answers.simulate(context, spec, body.n, body.seed, [a.name for a in body.party])
 
 
 @router.post("/encounter/sweep", response_model_exclude_none=True)

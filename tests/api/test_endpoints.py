@@ -241,6 +241,23 @@ def test_simulation_histograms_count_every_combat() -> None:
     assert downed.get(1, 0) == round(body["p_tpk"]["value"] * 200)
 
 
+def test_simulation_says_who_falls_and_what_hurts() -> None:
+    second = {**AGENT, "name": "Agente 2"}
+    threats = [{"id": "zombie", "count": 2}, {"id": "caiman", "count": 1}]
+    body = (
+        client()
+        .post("/api/encounter/simulate", json={"party": [AGENT, second], "threats": threats})
+        .json()
+    )
+    assert [(a["index"], a["name"]) for a in body["agents"]] == [
+        (0, AGENT["name"]),
+        (1, "Agente 2"),
+    ]
+    assert all(0 <= a["p_dead"] <= a["p_down"] <= 1 for a in body["agents"])
+    assert {t["id"] for t in body["threats"]} == {"zombie", "caiman"}
+    assert sum(t["damage_share"] for t in body["threats"]) == pytest.approx(1)
+
+
 def test_same_seed_gives_the_same_simulation() -> None:
     api = client()
     first = api.post("/api/encounter/simulate", json={**ENCOUNTER, "n": 30, "seed": 1}).json()

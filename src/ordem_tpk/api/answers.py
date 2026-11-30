@@ -4,7 +4,7 @@ Both are built from the demo's pure pieces; this module only arranges them in th
 """
 
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from statistics import median, quantiles
 
 from ordem_tpk.api import schemas
@@ -162,10 +162,13 @@ def _model_answer(
     )
 
 
-def simulate(context: ApiContext, spec: EncounterSpec, runs: int, seed: int) -> schemas.Simulation:
-    """Monte Carlo of one valid encounter, with Wilson intervals and the model gap (RF01.g-h).
+def simulate(
+    context: ApiContext, spec: EncounterSpec, runs: int, seed: int, names: Sequence[str]
+) -> schemas.Simulation:
+    """Monte Carlo of one valid encounter, with Wilson intervals and the model gap (RF01.g-h);
+    ``names`` are the agents' sheet names, in party order.
 
-    ``simulate(context, spec, 1000, 42).p_tpk.low``
+    ``simulate(context, spec, 1000, 42, ["Agente 1"]).p_tpk.low``
     """
     estimate = estimate_by_simulation(context.demo.catalog, spec, runs, seed)
     assessment = assess_encounter(context.demo.catalog, spec)
@@ -187,6 +190,16 @@ def simulate(context: ApiContext, spec: EncounterSpec, runs: int, seed: int) -> 
         downed_histogram=[
             schemas.DownedCount(downed=value, count=count)
             for value, count in histogram(estimate.downed)
+        ],
+        agents=[
+            schemas.AgentRisk(index=index, name=name, p_down=down, p_dead=dead)
+            for index, (name, down, dead) in enumerate(
+                zip(names, estimate.p_down, estimate.p_dead, strict=True)
+            )
+        ],
+        threats=[
+            schemas.ThreatShare(id=threat_id, damage_share=share)
+            for threat_id, share in estimate.damage_share
         ],
     )
 

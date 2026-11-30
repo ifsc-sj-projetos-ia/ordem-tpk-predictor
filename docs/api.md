@@ -109,9 +109,19 @@ Monte Carlo ao vivo. Corpo: `{"party": [...], "threats": [...], "n": 1000, "seed
   "p_tpk": {"value": 0.17, "low": 0.15, "high": 0.19},       // intervalo de Wilson 95%
   "p_any_death": {"value": 0.50, "low": 0.47, "high": 0.53},
   "rounds": {"median": 4, "p10": 2, "p90": 7},
-  "model_disagrees": false        // true quando |modelo - Monte Carlo| > 10 p.p.
+  "model_disagrees": false,       // true quando |modelo - Monte Carlo| > 10 p.p.
+  "agents": [                     // um por agente, na ordem da party
+    {"index": 0, "name": "Agente 1", "p_down": 0.42, "p_dead": 0.11}
+  ],
+  "threats": [                    // um por id de ameaça, cópias somadas
+    {"id": "blood_zombie", "damage_share": 0.73}
+  ]
 }
 ```
+
+`p_down` é a fração dos combates em que o agente caiu (morrendo ou morto) e `p_dead` a fração em
+que ele morreu. `damage_share` é a parte de todo o dano que o grupo sofreu vinda daquela ameaça,
+medida em PV perdidos; as partes somam 1, ou ficam todas em 0 se ninguém levou dano.
 
 ### `GET /api/presets`
 
