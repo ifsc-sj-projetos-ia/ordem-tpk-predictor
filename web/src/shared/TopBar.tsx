@@ -11,6 +11,7 @@ interface TopBarProps {
 
 const LINKS = [
   { to: "/", label: "Calculadora" },
+  { to: "/modelo", label: "Modelo" },
   { to: "/apresentacao", label: "Apresentação" },
 ];
 

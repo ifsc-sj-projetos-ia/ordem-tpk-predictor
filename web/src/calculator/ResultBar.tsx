@@ -72,7 +72,7 @@ export function ResultBar({ prediction, simulation, onSimulate }: ResultBarProps
 }
 
 /** One of the two big numbers: a micro label, the percentage and one short line under it. */
-function Figure({
+export function Figure({
   label,
   value,
   note,
@@ -111,7 +111,7 @@ function Figure({
   );
 }
 
-function SimulationFigure({
+export function SimulationFigure({
   state,
   enabled,
   onSimulate,

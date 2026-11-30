@@ -133,6 +133,15 @@
   /* the dark ground of a portrait and the carmine haze of the stage, both themes */
   --void: #060606;
   --haze: color-mix(in oklab, var(--p-accent) 26%, transparent);
+  /* Chart colours, one per entity across every chart (dataviz validator, all pairs, dark
+     surface): the model red, the rulebook blue, the logistic baseline amber; the simulation is
+     the reference, so it wears the ink. Raises/lowers risk reuse red and blue as the diverging
+     pair. */
+  --chart-model: #ff3b7f;
+  --chart-book: #338ced;
+  --chart-logistic: #d28e05;
+  --chart-sim: #e9e2d2;
+  --chart-grid: #262626;
 }
 
 /* start.mjs brand --page software --bg #F4EFE6 --ink #121212 --accent #C70048: light theme. */
@@ -158,11 +167,18 @@
   --el-fear: #121212;
   --el-none: #8a8278;
   --haze: color-mix(in oklab, var(--p-accent) 14%, transparent);
+  /* the same entities stepped for the paper surface; amber and red sit at CVD 7.2, so the
+     logistic line is also dashed and labelled */
+  --chart-model: #c70048;
+  --chart-book: #257de0;
+  --chart-logistic: #a86b00;
+  --chart-sim: #121212;
+  --chart-grid: #d9d3c8;
 }
 
 /* A projector is often 1920 wide: both screens use it rather than the 1280 reading
    column, bar included. A selector on the page, so it stays CSS. */
-:root:has(main > :is(.pres, .calc)) {
+:root:has(main > :is(.pres, .calc, .model)) {
   --gut: clamp(16px, 4.5vw, 96px);
   --container: 1600px;
 }

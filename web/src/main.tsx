@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { CalculatorPage } from "./calculator/Calculator";
 import "./index.css";
+import { ModelPage } from "./model/ModelPage";
 import { mount } from "./mount";
 import { PresentationPage } from "./presentation/PresentationPage";
 
@@ -11,6 +12,7 @@ import { PresentationPage } from "./presentation/PresentationPage";
 const router = createBrowserRouter([
   { path: "/", element: <CalculatorPage /> },
   { path: "/apresentacao", element: <PresentationPage /> },
+  { path: "/modelo", element: <ModelPage /> },
   { path: "*", element: <CalculatorPage /> },
 ]);
 
