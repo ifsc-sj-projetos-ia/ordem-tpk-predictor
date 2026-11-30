@@ -3,7 +3,6 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { NavLink } from "react-router";
 import { cn } from "./cn";
-import { Mark } from "./Mark";
 import { applyTheme, rememberTheme, safeLocalStorage, type Theme } from "./theme";
 
 interface TopBarProps {
@@ -40,7 +39,7 @@ function TopBarContent({ mocked }: TopBarProps) {
         to="/"
         aria-label="Ordem · TPK, calculadora"
       >
-        <Mark className="size-[22px] text-accent" />
+        <img src="/apple-touch-icon.png" alt="" width={32} height={32} className="size-8" />
         <span className="max-sm:hidden">Ordem · TPK</span>
       </NavLink>
       <nav className="ml-auto flex items-center sm:gap-1" aria-label="Telas">
