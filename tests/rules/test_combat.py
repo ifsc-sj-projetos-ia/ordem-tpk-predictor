@@ -32,7 +32,7 @@ def test_overwhelming_threat_always_causes_tpk() -> None:
         party = [make_being(f"agent{i}", Side.PARTY, FEEBLE_BLOW) for i in range(3)]
         threats = [make_being("titan", Side.THREATS, HEAVY_BLOW, max_hit_points=1000)]
         result = run_combat(Random(seed), party, threats)
-        assert (result.tpk, result.stalemate) == (True, False)
+        assert (result.tpk, result.stalemate, result.agents_down) == (True, False, 3)
 
 
 def test_overwhelming_party_never_suffers_tpk() -> None:
@@ -47,7 +47,9 @@ def test_combat_without_hits_ends_in_stalemate() -> None:
     party = [make_being("agent", Side.PARTY, FEEBLE_BLOW)]
     threats = [make_being("ghoul", Side.THREATS, FEEBLE_BLOW)]
     result = run_combat(Random(1), party, threats, max_rounds=5)
-    assert result == CombatResult(tpk=False, agent_deaths=0, rounds=5, stalemate=True)
+    assert result == CombatResult(
+        tpk=False, agent_deaths=0, rounds=5, stalemate=True, agents_down=0
+    )
 
 
 def test_dropped_agent_dies_while_the_fight_goes_on() -> None:
@@ -57,6 +59,7 @@ def test_dropped_agent_dies_while_the_fight_goes_on() -> None:
     threats = [make_being("ghoul", Side.THREATS, HEAVY_BLOW, max_hit_points=500)]
     result = run_combat(Random(3), [tank, fragile], threats, max_rounds=10)
     assert (result.tpk, result.agent_deaths, result.stalemate) == (False, 1, True)
+    assert result.agents_down == 1
     assert fragile.status is Status.DEAD
     assert result.any_agent_death
 

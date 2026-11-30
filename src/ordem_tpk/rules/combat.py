@@ -25,12 +25,15 @@ class CombatResult:
     agent_deaths: int
     rounds: int
     stalemate: bool
+    # Agents down (dying or dead) when the combat ended; equals the party size on a TPK.
+    agents_down: int
 
     @property
     def any_agent_death(self) -> bool:
         """At least one agent died, counting a TPK as deaths.
 
-        >>> CombatResult(tpk=False, agent_deaths=1, rounds=4, stalemate=False).any_agent_death
+        >>> result = CombatResult(False, agent_deaths=1, rounds=4, stalemate=False, agents_down=1)
+        >>> result.any_agent_death
         True
         """
         return self.tpk or self.agent_deaths > 0
@@ -114,4 +117,5 @@ def _result(party: Sequence[Being], rounds: int, *, stalemate: bool) -> CombatRe
         agent_deaths=sum(agent.status is Status.DEAD for agent in party),
         rounds=rounds,
         stalemate=stalemate,
+        agents_down=sum(not agent.is_active for agent in party),
     )
