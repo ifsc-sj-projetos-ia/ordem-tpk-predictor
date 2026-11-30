@@ -20,6 +20,7 @@ from ordem_tpk.model.columns import feature_matrix
 from ordem_tpk.model.estimators import MainModel, positive_probability
 from ordem_tpk.model.explanation import BoostingExplainer, FeatureContribution, top_contributions
 from ordem_tpk.model.ood import OodDetector
+from ordem_tpk.model.trajectory import DEFAULT_TRAJECTORY_POINTS, staged_positive_probability
 
 DEFAULT_TOP_FACTORS = 3
 # A surrogate trained on finitely many simulated combats cannot back "impossible" or
@@ -174,6 +175,20 @@ class TpkPredictor:
         if detector is None:
             return None
         return float(detector.scores(encounter_frame(features))[0])
+
+    def tpk_trajectory(
+        self, features: Mapping[str, float], points: int = DEFAULT_TRAJECTORY_POINTS
+    ) -> list[tuple[int, float]]:
+        """``(trees, p_tpk)`` as the TPK booster's trees are added, clipped like ``predict``.
+
+        The last point is the full ensemble, so it equals ``predict(features).p_tpk``.
+        ``predictor.tpk_trajectory(features)[-1][1] == predictor.predict(features).p_tpk``
+        """
+        row = feature_matrix(encounter_frame(features))
+        with threadpool_limits(limits=1, user_api="openmp"):
+            stages = staged_positive_probability(self.tpk.booster, row, points)
+        clipped = bounded(np.array([p for _, p in stages]))
+        return [(trees, float(p)) for (trees, _), p in zip(stages, clipped, strict=True)]
 
     def _contributions(self, encounter: pd.DataFrame) -> list[FeatureContribution]:
         # SHAP walks the same booster; one OpenMP thread for the same reason as above.

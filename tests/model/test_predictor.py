@@ -161,3 +161,14 @@ def test_artifact_without_the_detector_has_no_ood_score(small_predictor: TpkPred
     legacy = TpkPredictor(small_predictor.tpk, small_predictor.any_death)
     del legacy.__dict__["ood"]
     assert legacy.ood_score(features_of(3)) is None
+
+
+def test_trajectory_ends_on_the_prediction(small_predictor: TpkPredictor) -> None:
+    trajectory = small_predictor.tpk_trajectory(features_of(3), points=8)
+    trees = [count for count, _ in trajectory]
+    assert trees[0] == 1
+    assert trees[-1] == small_predictor.tpk.booster.n_iter_
+    assert trees == sorted(set(trees))
+    assert len(trajectory) == 8
+    assert trajectory[-1][1] == pytest.approx(small_predictor.predict(features_of(3)).p_tpk)
+    assert all(PROBABILITY_BOUNDS[0] <= p <= PROBABILITY_BOUNDS[1] for _, p in trajectory)
