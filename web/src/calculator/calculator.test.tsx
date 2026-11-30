@@ -445,6 +445,18 @@ describe("O Anfitrião", () => {
     expect(agentNames()).toEqual(names);
   });
 
+  it("puts the starting encounter back after a draw", async () => {
+    const user = userEvent.setup();
+    renderCalculator();
+    await waitFor(() => expect(agentNames().length).toBeGreaterThan(0));
+    const start = agentNames();
+    await user.click(screen.getByRole("button", { name: "Sortear encontro" }));
+    await waitFor(() => expect(agentNames()).not.toEqual(start));
+    const reset = screen.getByRole("button", { name: "Voltar ao encontro inicial" });
+    await user.click(reset);
+    await waitFor(() => expect(agentNames()).toEqual(start));
+  });
+
   it("leaves the encounter as it was when the draw fails", async () => {
     const api = new MockTpkApi(undefined, async () => undefined);
     api.randomEncounter = () => Promise.reject(new Error("offline"));

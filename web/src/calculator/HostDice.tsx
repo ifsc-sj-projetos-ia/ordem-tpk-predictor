@@ -1,34 +1,42 @@
-import { Dices, Shuffle } from "lucide-react";
+import { Dices, RotateCcw, Shuffle } from "lucide-react";
 import { useState } from "react";
 import { cn } from "../shared/cn";
 import { ChalkRing } from "../shared/Mark";
 
 const HOST_ART = "/art/threats/host.webp";
+const smallButton =
+  "grid size-8 flex-none cursor-pointer place-items-center rounded-full border border-line-strong text-muted transition-colors duration-150 hover:border-danger hover:text-ink disabled:cursor-wait max-lg:size-11";
 
 /**
  * O Anfitrião draws the encounter: the big round button draws party and threats, the small one
- * keeps the party and draws only the threats. Each click spins the portrait once.
+ * keeps the party and draws only the threats, the last one puts back the starting encounter. Each
+ * draw spins the portrait once.
  */
 export function HostDice({
   onDraw,
+  onReset,
   canKeepParty,
 }: {
   onDraw: (keepParty: boolean) => Promise<void>;
+  onReset: () => Promise<void>;
   canKeepParty: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   // a new key restarts the one-shot spin on every click
   const [turn, setTurn] = useState(0);
-  const draw = async (keepParty: boolean) => {
+  const run = async (action: () => Promise<void>) => {
     setBusy(true);
-    setTurn((t) => t + 1);
     try {
-      await onDraw(keepParty);
+      await action();
     } catch {
       // a failed draw leaves the encounter as it was; the button is ready again
     } finally {
       setBusy(false);
     }
+  };
+  const draw = (keepParty: boolean) => {
+    setTurn((t) => t + 1);
+    return run(() => onDraw(keepParty));
   };
   const roll = turn > 0 && "motion-reduce:animate-none";
   return (
@@ -68,7 +76,7 @@ export function HostDice({
       {canKeepParty && (
         <button
           type="button"
-          className="grid size-8 flex-none cursor-pointer place-items-center rounded-full border border-line-strong text-muted transition-colors duration-150 hover:border-danger hover:text-ink disabled:cursor-wait max-lg:size-11"
+          className={smallButton}
           onClick={() => draw(true)}
           disabled={busy}
           aria-label="Sortear só as ameaças"
@@ -77,6 +85,16 @@ export function HostDice({
           <Shuffle className="size-3.5" aria-hidden="true" />
         </button>
       )}
+      <button
+        type="button"
+        className={smallButton}
+        onClick={() => run(onReset)}
+        disabled={busy}
+        aria-label="Voltar ao encontro inicial"
+        title="Encontro inicial"
+      >
+        <RotateCcw className="size-3.5" aria-hidden="true" />
+      </button>
     </div>
   );
 }

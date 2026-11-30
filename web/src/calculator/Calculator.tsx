@@ -5,7 +5,7 @@ import { ThemeToggle } from "../shared/ThemeToggle";
 import { useBackend } from "../shared/useBackend";
 import { SheetEditor } from "../sheet/SheetEditor";
 import { AgentRoster } from "./AgentRoster";
-import { DEFAULT_NEX, useRememberedEncounter } from "./currentEncounter";
+import { DEFAULT_NEX, startingEncounter, useRememberedEncounter } from "./currentEncounter";
 import { HostDice } from "./HostDice";
 import { PlayLevel } from "./PlayLevel";
 import { EMPTY_ENCOUNTER, encounterReducer, nextAgentName, sharedNex } from "./encounterState";
@@ -121,6 +121,11 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
     if (!keepParty) setCurrent(0);
   };
 
+  const reset = async () => {
+    dispatch({ type: "load", ...(await startingEncounter(api, catalog)) });
+    setCurrent(0);
+  };
+
   const step = (id: string, delta: 1 | -1) =>
     dispatch({ type: "step_threat", id, delta, max: catalog.limits.max_threats });
 
@@ -162,7 +167,11 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
             onRemove={(id) => step(id, -1)}
           />
           <div className="mt-auto flex flex-wrap items-end gap-2">
-            <HostDice onDraw={randomize} canKeepParty={encounter.party.length > 0} />
+            <HostDice
+              onDraw={randomize}
+              onReset={reset}
+              canKeepParty={encounter.party.length > 0}
+            />
             <PlayLevel
               tactics={encounter.party_tactics}
               onChange={(tactics) => dispatch({ type: "set_tactics", tactics })}
