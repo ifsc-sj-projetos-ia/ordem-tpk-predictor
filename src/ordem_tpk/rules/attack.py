@@ -3,12 +3,7 @@
 from random import Random
 
 from ordem_tpk.rules.being import Attack, Being, CheckBonus
-from ordem_tpk.rules.damage import (
-    DamageDefenses,
-    average_damage_taken,
-    damage_taken,
-    roll_component,
-)
+from ordem_tpk.rules.damage import DamageDefenses, roll_component, total_damage_taken
 from ordem_tpk.rules.dice import D20_SIDES, dice_pool, roll_test
 from ordem_tpk.rules.wounds import apply_damage
 
@@ -60,11 +55,13 @@ def expected_damage(attack: Attack, defense: int, defenses: DamageDefenses) -> f
     >>> round(expected_damage(knife, 11, DamageDefenses()), 4)
     1.5
     """
-    normal = sum(
-        average_damage_taken(part.average, part.damage_type, defenses) for part in attack.damage
+    normal = total_damage_taken(
+        ((part.damage_type, part.average) for part in attack.damage), defenses
     )
     critical_extra = sum(
-        part.dice * (part.sides + 1) / 2 * (attack.multiplier - 1) for part in attack.damage
+        part.dice * (part.sides + 1) / 2 * (attack.multiplier - 1)
+        for part in attack.damage
+        if part.multiplies
     )
     per_attack = (
         hit_probability(attack.check, defense) * normal
@@ -100,8 +97,7 @@ def resolve_attack(rng: Random, attack: Attack, target: Being) -> None:
         if roll.total < target.defense:
             continue
         multiplier = attack.multiplier if roll.kept_face >= attack.threat_range else 1
-        total = sum(
-            damage_taken(roll_component(rng, part, multiplier), part.damage_type, target.defenses)
-            for part in attack.damage
-        )
-        apply_damage(rng, target, total)
+        rolled = [
+            (part.damage_type, roll_component(rng, part, multiplier)) for part in attack.damage
+        ]
+        apply_damage(rng, target, int(total_damage_taken(rolled, target.defenses)))

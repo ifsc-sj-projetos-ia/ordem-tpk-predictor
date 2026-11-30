@@ -1,7 +1,26 @@
 import pytest
 
-from ordem_tpk.rules.damage import DamageComponent, DamageDefenses, damage_taken, roll_component
+from ordem_tpk.rules.damage import (
+    DamageComponent,
+    DamageDefenses,
+    damage_taken,
+    roll_component,
+    total_damage_taken,
+)
 from tests.fakes import ScriptedRandom
+
+
+def test_extra_dice_do_not_multiply_on_a_critical() -> None:
+    # p. 82: only the weapon's dice multiply; an explosive round's 2d6 stays 2d6.
+    explosive = DamageComponent(2, 6, 0, "ballistic", multiplies=False)
+    assert roll_component(ScriptedRandom([3, 4]), explosive, critical_multiplier=3) == 7
+
+
+def test_resistance_counts_once_per_damage_type() -> None:
+    defenses = DamageDefenses(resistances={"ballistic": 5})
+    parts = [("ballistic", 6.0), ("ballistic", 4.0), ("fire", 3.0)]
+    assert total_damage_taken(parts, defenses) == 5 + 3
+
 
 SWORD_STR_2 = DamageComponent(dice=1, sides=8, bonus=2, damage_type="slashing")
 

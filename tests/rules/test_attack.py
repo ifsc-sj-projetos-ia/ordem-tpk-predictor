@@ -101,3 +101,25 @@ def test_resolve_attack_stops_once_target_is_down() -> None:
     script = ScriptedRandom([15, 15, 6])
     resolve_attack(script, ZOMBIE_CLAWS, target)
     assert (target.status, script.remaining) == (Status.DEAD, 0)
+
+
+GUN = DamageComponent(1, 10, 0, "ballistic")
+EXPLOSIVE = DamageComponent(2, 6, 0, "ballistic", multiplies=False)
+
+
+def test_expected_damage_does_not_multiply_extra_dice() -> None:
+    plain = Attack("rifle", 1, CheckBonus(1, 0), (GUN,))
+    loaded = Attack("rifle", 1, CheckBonus(1, 0), (GUN, EXPLOSIVE))
+    # Defense 1 always hits: the extra 2d6 adds its 7 average and nothing on criticals.
+    gained = expected_damage(loaded, 1, DamageDefenses()) - expected_damage(
+        plain, 1, DamageDefenses()
+    )
+    assert gained == pytest.approx(7.0)
+
+
+def test_resolve_attack_applies_resistance_once_per_type() -> None:
+    target = replace(make_target(), defenses=DamageDefenses(resistances={"ballistic": 5}))
+    # Face 15 + 5 hits Defense 17; damage 6 + 3 + 4 = 13, minus resistance 5 once.
+    rifle = Attack("rifle", 1, CheckBonus(1, 5), (GUN, EXPLOSIVE))
+    resolve_attack(ScriptedRandom([15, 6, 3, 4]), rifle, target)
+    assert target.hit_points == 100 - 8

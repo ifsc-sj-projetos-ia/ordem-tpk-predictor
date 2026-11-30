@@ -1,6 +1,6 @@
 """Damage rolls and how resistance, vulnerability and immunity change them."""
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from random import Random
 
@@ -15,6 +15,8 @@ class DamageComponent:
     sides: int
     bonus: int
     damage_type: str
+    # Extra dice from outside the weapon do not multiply on a critical (rulebook p. 82).
+    multiplies: bool = True
 
     @property
     def average(self) -> float:
@@ -41,8 +43,22 @@ def roll_component(rng: Random, component: DamageComponent, critical_multiplier:
     >>> 5 <= roll_component(Random(1), DamageComponent(1, 8, 3, "slashing"), 2) <= 19
     True
     """
-    dice_total = roll_dice_sum(rng, component.dice * critical_multiplier, component.sides)
+    multiplier = critical_multiplier if component.multiplies else 1
+    dice_total = roll_dice_sum(rng, component.dice * multiplier, component.sides)
     return dice_total + component.bonus
+
+
+def total_damage_taken(amounts: Iterable[tuple[str, float]], defenses: DamageDefenses) -> float:
+    """Damage suffered from several rolled parts: parts of one type add up before the
+    defenses, so a resistance counts once per type, not once per part (rulebook p. 180).
+
+    >>> total_damage_taken([("slashing", 6), ("slashing", 4)], DamageDefenses({"slashing": 5}))
+    5.0
+    """
+    by_type: dict[str, float] = {}
+    for damage_type, amount in amounts:
+        by_type[damage_type] = by_type.get(damage_type, 0) + amount
+    return sum(average_damage_taken(amount, kind, defenses) for kind, amount in by_type.items())
 
 
 def damage_taken(amount: int, damage_type: str, defenses: DamageDefenses) -> int:
