@@ -10,6 +10,7 @@ from ordem_tpk.dataset.settings import (
     parse_character_rules,
     parse_sampling_settings,
 )
+from ordem_tpk.rules.being import Side
 from tests.tiny_catalog import CHARACTER_RULES, ITEM_LIMITS_BY_NEX, tiny_settings
 
 CONFIGS = Path(__file__).parents[2] / "configs"
@@ -31,6 +32,7 @@ def test_repo_configs_parse() -> None:
     assert settings.party_size_weights[3] == 4.0
     assert settings.excluded_weapons == frozenset({"unarmed"})
     assert settings.attack_training_probability["combatant"] == 1.0
+    assert settings.surprise_probability == {Side.PARTY: 0.05, Side.THREATS: 0.05}
     assert settings.character_rules == CHARACTER_RULES
 
 
@@ -101,6 +103,8 @@ def test_character_rules_follow_rules_yaml() -> None:
         ({"weapon_choice_top": 0}, "weapon_choice_top"),
         ({"nex_offset_probability": 1.5}, r"\[0, 1\], got 1.5"),
         ({"protection_probability": {"combatant": -0.1}}, "got -0.1"),
+        ({"surprise_probability": {"both": 0.1}}, r"among \['party', 'threats'\], got \['both'\]"),
+        ({"surprise_probability": {"party": 0.6, "threats": 0.6}}, "sum to at most 1"),
     ],
 )
 def test_invalid_sampling_settings_are_rejected(overrides: dict[str, Any], message: str) -> None:

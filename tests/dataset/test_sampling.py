@@ -1,3 +1,4 @@
+from collections import Counter
 from dataclasses import replace
 from random import Random
 
@@ -8,8 +9,10 @@ from ordem_tpk.dataset.sampling import (
     EncounterSpec,
     sample_encounter,
     sample_party_nex,
+    sample_surprise,
     sample_threat_ids,
 )
+from ordem_tpk.rules.being import Side
 from tests.tiny_catalog import NEX_LEVELS, tiny_catalog, tiny_settings
 
 SEEDS = range(300)
@@ -129,3 +132,15 @@ def test_offsets_happen_with_their_probability() -> None:
 def test_max_nex_below_every_level_is_rejected() -> None:
     with pytest.raises(ValueError, match="max_nex 1"):
         sample_party_nex(Random(1), NEX_LEVELS, tiny_settings(max_nex=1), 2)
+
+
+def test_surprise_is_drawn_with_its_probability() -> None:
+    settings = tiny_settings(surprise_probability={Side.PARTY: 0.2, Side.THREATS: 0.3})
+    draws = Counter(sample_surprise(Random(seed), settings) for seed in range(2000))
+    assert 0.15 < draws[Side.PARTY] / 2000 < 0.25
+    assert 0.25 < draws[Side.THREATS] / 2000 < 0.35
+
+
+def test_sampled_encounters_carry_a_surprise() -> None:
+    settings = tiny_settings(surprise_probability={Side.THREATS: 1.0})
+    assert sample_encounter(Random(3), tiny_catalog(), settings).surprise is Side.THREATS

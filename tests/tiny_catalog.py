@@ -5,7 +5,7 @@ from typing import Any
 from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.dataset.settings import CharacterRules, SamplingSettings
 from ordem_tpk.rules.agents import ClassRules, ProtectionSpec, WeaponSpec
-from ordem_tpk.rules.being import Attack, CheckBonus
+from ordem_tpk.rules.being import Attack, CheckBonus, Side
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
 from ordem_tpk.rules.reactions import (
     ConditionPenalty,
@@ -158,6 +158,7 @@ def tiny_settings(**overrides: Any) -> SamplingSettings:
         "weapon_choice_top": 2,
         "excluded_weapons": frozenset({"unarmed"}),
         "attack_training_probability": {"combatant": 1.0, "specialist": 0.7, "occultist": 0.4},
+        "surprise_probability": {Side.PARTY: 0.05, Side.THREATS: 0.05},
         "protection": "light",
         "protection_probability": {"combatant": 0.8, "specialist": 0.5},
         "character_rules": CHARACTER_RULES,

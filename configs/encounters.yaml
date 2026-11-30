@@ -107,6 +107,9 @@ sampling:
   excluded_weapons: [unarmed]
   # Chance of being trained in the attack skill. Combatants always are (rulebook p. 25).
   attack_training_probability: {combatant: 1.0, specialist: 0.7, occultist: 0.4}
+  # Chance an encounter starts with one side surprised (rulebook p. 83). Who noticed whom is
+  # the GM's call, so it stays rare: most fights start with both sides aware.
+  surprise_probability: {party: 0.05, threats: 0.05}
   # Protection worn by agents proficient in it, and the chance each class wears it.
   protection: light
   protection_probability: {combatant: 0.8, specialist: 0.5, occultist: 0.0}

@@ -8,6 +8,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from ordem_tpk.rules.being import Side
+
 
 @dataclass(frozen=True)
 class CharacterRules:
@@ -53,6 +55,8 @@ class SamplingSettings:
     weapon_choice_top: int
     excluded_weapons: frozenset[str]
     attack_training_probability: Mapping[str, float]
+    # Chance per encounter that the party or the threats start surprised (rulebook p. 83).
+    surprise_probability: Mapping[Side, float]
     protection: str
     protection_probability: Mapping[str, float]
     character_rules: CharacterRules
@@ -103,6 +107,7 @@ def parse_sampling_settings(
         weapon_choice_top=_at_least_one(sampling, "weapon_choice_top"),
         excluded_weapons=frozenset(sampling["excluded_weapons"]),
         attack_training_probability=_class_probabilities(sampling["attack_training_probability"]),
+        surprise_probability=_surprise_probabilities(sampling["surprise_probability"]),
         protection=str(sampling["protection"]),
         protection_probability=_class_probabilities(sampling["protection_probability"]),
         character_rules=parse_character_rules(rules),
@@ -190,6 +195,16 @@ def _probability(raw: Any) -> float:
     if not 0 <= value <= 1:
         raise ValueError(f"probability must be in [0, 1], got {raw!r}")
     return value
+
+
+def _surprise_probabilities(raw: Mapping[str, Any]) -> dict[Side, float]:
+    sides = [side.value for side in Side]
+    if not set(raw) <= set(sides):
+        raise ValueError(f"surprise_probability keys must be among {sides}, got {sorted(raw)}")
+    chances = {Side(side): _probability(value) for side, value in raw.items()}
+    if sum(chances.values()) > 1:
+        raise ValueError(f"surprise_probability must sum to at most 1, got {dict(raw)!r}")
+    return chances
 
 
 def _class_probabilities(raw: Mapping[str, Any]) -> dict[str, float]:

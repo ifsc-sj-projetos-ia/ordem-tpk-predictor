@@ -47,14 +47,26 @@ def sample_encounter(rng: Random, catalog: Catalog, settings: SamplingSettings) 
                 sample_agent_build(rng, catalog, settings, f"agent{index}", nex)
                 for index, nex in enumerate(levels, start=1)
             )
-            return EncounterSpec(
-                party, sample_threat_ids(rng, catalog, budget, settings.max_threats)
-            )
+            threat_ids = sample_threat_ids(rng, catalog, budget, settings.max_threats)
+            return EncounterSpec(party, threat_ids, sample_surprise(rng, settings))
     raise ValueError(
         f"no VD budget reached the lowest threat VD {lowest} in {MAX_ENCOUNTER_ATTEMPTS} "
         f"draws; expected challenge_ratio_by_nex {settings.challenge_ratio_by_nex} x summed NEX "
         f"to reach it for some party"
     )
+
+
+def sample_surprise(rng: Random, settings: SamplingSettings) -> Side | None:
+    """The side that starts surprised, drawn with ``surprise_probability``; None for neither.
+
+    ``sample_surprise(Random(1), settings)`` is None in most encounters.
+    """
+    draw = rng.random()
+    for side, chance in settings.surprise_probability.items():
+        if draw < chance:
+            return side
+        draw -= chance
+    return None
 
 
 def lowest_challenge_value(catalog: Catalog) -> int:
