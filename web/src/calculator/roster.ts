@@ -27,6 +27,16 @@ export function filterThreats(threats: CatalogThreat[], filter: RosterFilter): C
   );
 }
 
+/**
+ * The roster's order: threats with a portrait first, then by VD, so the drawn ones lead the grid.
+ * The sort is stable, so equal VDs keep the catalog's order.
+ */
+export function rosterOrder(threats: CatalogThreat[]): CatalogThreat[] {
+  return [...threats].sort(
+    (a, b) => Number(!a.portrait) - Number(!b.portrait) || a.challenge_value - b.challenge_value,
+  );
+}
+
 /** The element ids present in the catalog, in the book's order, then the threats without one. */
 export function rosterElements(threats: CatalogThreat[]): string[] {
   const present = new Set(threats.map((threat) => threat.element || NO_ELEMENT));

@@ -10,7 +10,7 @@ import { Calculator } from "./Calculator";
 import { nextAgentName, sharedNex, stepThreat, withThreatCount } from "./encounterState";
 import { messagesAt, messagesUnder } from "./problems";
 import { noticesFor } from "./ResultBar";
-import { filterThreats, readyAgents, sheetNearNex, tileMove } from "./roster";
+import { filterThreats, readyAgents, rosterOrder, sheetNearNex, tileMove } from "./roster";
 
 describe("encounter state", () => {
   it("adds, updates and drops threat picks", () => {
@@ -57,6 +57,23 @@ describe("rosters", () => {
     expect(ids("high", "blood")).toEqual([100]);
     expect(ids("", "")).toHaveLength(MOCK_CATALOG.threats.length);
     expect(ids("", "none")).toEqual([]);
+  });
+
+  it("puts threats with a portrait first, then orders by VD", () => {
+    const threat = (id: string, vd: number, portrait?: string) => ({
+      id,
+      label: id,
+      challenge_value: vd,
+      category: "creature",
+      ...(portrait ? { portrait } : {}),
+    });
+    const ordered = rosterOrder([
+      threat("plain_10", 10),
+      threat("drawn_80", 80, "/art/threats/drawn_80.webp"),
+      threat("plain_5", 5),
+      threat("drawn_20", 20, "/art/threats/drawn_20.webp"),
+    ]);
+    expect(ordered.map((t) => t.id)).toEqual(["drawn_20", "drawn_80", "plain_5", "plain_10"]);
   });
 
   it("moves through the grid with the arrows and stops at the edges", () => {

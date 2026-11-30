@@ -9,7 +9,14 @@ import { FieldErrors } from "../shared/ui";
 import { Frame } from "../shared/Frame";
 import { threatTotal } from "./encounterState";
 import { messagesUnder } from "./problems";
-import { filterThreats, NO_ELEMENT, rosterElements, tileMove, VD_BANDS } from "./roster";
+import {
+  filterThreats,
+  NO_ELEMENT,
+  rosterElements,
+  rosterOrder,
+  tileMove,
+  VD_BANDS,
+} from "./roster";
 
 interface ThreatRosterProps {
   catalog: Catalog;
@@ -35,7 +42,8 @@ export function ThreatRoster({ catalog, threats, problems, onStep, onSpot }: Thr
   const [filter, setFilter] = useState({ band: "", element: "" });
   const [focus, setFocus] = useState(0);
   const grid = useRef<HTMLUListElement>(null);
-  const visible = filterThreats(catalog.threats, filter);
+  const ordered = useMemo(() => rosterOrder(catalog.threats), [catalog.threats]);
+  const visible = filterThreats(ordered, filter);
   const counts = useMemo(() => new Map(threats.map((pick) => [pick.id, pick.count])), [threats]);
   const full = threatTotal(threats) >= catalog.limits.max_threats;
   const current = Math.min(focus, Math.max(0, visible.length - 1));
