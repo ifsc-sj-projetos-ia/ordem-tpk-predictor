@@ -133,6 +133,14 @@ describe("HttpTpkApi", () => {
     });
   });
 
+  it("leaves the display-only portrait out of what it posts", async () => {
+    const fetcher = new RecordingFetcher();
+    const sheet = { ...suggestedSheet("combatant", 10, "Helena"), portrait: "/art/a.webp" };
+    await new HttpTpkApi(fetcher.fetch).predict({ party: [sheet], threats: [] });
+    expect(String(fetcher.calls[0]!.init?.body)).not.toContain("portrait");
+    expect(sheet.portrait).toBe("/art/a.webp");
+  });
+
   it("passes a 422 body through and throws on other errors", async () => {
     await expect(
       new HttpTpkApi(new RecordingFetcher(422).fetch).predict({ party: [], threats: [] }),

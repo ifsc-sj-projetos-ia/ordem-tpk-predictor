@@ -24,6 +24,8 @@ export interface AgentSheet {
   /** Absent when the agent wears none: the API omits optional fields, never sends null. */
   protection?: string;
   overrides?: Record<string, StatOverride>;
+  /** Display only, from GET /api/presets: a URL path to a 512 px square image. Never sent back. */
+  portrait?: string;
 }
 
 export interface ThreatPick {
@@ -69,6 +71,8 @@ export interface CatalogThreat {
   challenge_value: number;
   category: string;
   element?: ElementId | string | null;
+  /** A URL path to a 512 px square image ("/art/threats/blood_zombie.webp"), when there is art. */
+  portrait?: string;
 }
 
 export interface Catalog {
@@ -141,6 +145,8 @@ export interface PartyPreset {
   label: string;
   nex: number;
   party: AgentSheet[];
+  /** The show's own characters: listed first in the agent roster. */
+  iconic?: boolean;
 }
 
 export interface ScenarioPreset {

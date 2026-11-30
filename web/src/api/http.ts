@@ -67,11 +67,11 @@ export class HttpTpkApi implements TpkApi {
   }
 
   predict(encounter: Encounter, signal?: AbortSignal): Promise<Prediction> {
-    return this.request(PREDICT, encounter, signal);
+    return this.request(PREDICT, withoutPortraits(encounter), signal);
   }
 
   simulate(request: SimulationRequest, signal?: AbortSignal): Promise<Simulation> {
-    return this.request("/encounter/simulate", request, signal);
+    return this.request("/encounter/simulate", withoutPortraits(request), signal);
   }
 
   presentation(): Promise<PresentationScript> {
@@ -81,6 +81,19 @@ export class HttpTpkApi implements TpkApi {
   presets(): Promise<Presets> {
     return this.request("/presets");
   }
+}
+
+/**
+ * The encounter as the server takes it: a portrait is display data from the presets, and the
+ * server refuses unknown fields with a 422. `withoutPortraits(e).party[0]` has no `portrait`.
+ */
+export function withoutPortraits<T extends Encounter>(encounter: T): T {
+  const party = encounter.party.map((agent) => {
+    const sheet = { ...agent };
+    delete sheet.portrait;
+    return sheet;
+  });
+  return { ...encounter, party };
 }
 
 function postJson(body: unknown, signal?: AbortSignal): RequestInit {
