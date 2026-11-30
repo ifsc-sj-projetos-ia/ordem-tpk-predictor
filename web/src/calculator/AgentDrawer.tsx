@@ -154,7 +154,7 @@ export function AgentDrawer(props: AgentDrawerProps) {
                     <span className="text-small">{grade.label}</span>
                     <ToggleGroup.Root
                       type="single"
-                      value={String(agent.grades[grade.id])}
+                      value={String(agent.grades[grade.id] ?? 0)}
                       onValueChange={(value) => value && setGrade(grade.id, Number(value))}
                       aria-label={grade.label}
                       className="flex overflow-hidden rounded-sm border border-line-strong"

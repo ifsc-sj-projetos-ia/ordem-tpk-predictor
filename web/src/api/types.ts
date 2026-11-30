@@ -18,7 +18,8 @@ export interface AgentSheet {
   class: ClassId;
   nex: number;
   attributes: Record<AttributeId, number>;
-  grades: Record<GradeId, number>;
+  /** Untrained skills (grade 0) may be left out by the server. */
+  grades: Partial<Record<GradeId, number>>;
   weapon: string;
   /** Absent when the agent wears none: the API omits optional fields, never sends null. */
   protection?: string;
