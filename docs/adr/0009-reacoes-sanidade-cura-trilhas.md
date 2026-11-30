@@ -94,8 +94,8 @@ o contra-ataque que a reação guardada pode render se o ataque corpo a corpo er
   prática, só os agentes reagem.
 - O bloqueio tira o bônus de Fortitude do dano já reduzido pelas resistências do alvo.
 - A surpresa é entrada do encontro (`surprise` na API, padrão nenhum). O sorteio do dataset
-  surpreende um dos lados em 10% dos encontros, mas o modelo ainda não tem essa coluna: ela
-  entra quando o dataset for gerado de novo e o modelo retreinado.
+  surpreende um dos lados em 10% dos encontros. O modelo ganhou as colunas `party_surprised` e
+  `threats_surprised` na ADR 0014.
 - O sorteio de agentes agora treina Fortitude ou Reflexos (um dos dois, nunca os dois), e a
   ficha aceita grau em Reflexos.
 

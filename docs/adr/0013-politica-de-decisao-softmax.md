@@ -116,7 +116,8 @@ Nenhum dos dois é plano, então as duas colunas ficam. O estudo previa tirar a 
 se a curva fosse plana, ou se o modelo treinado desse importância desprezível a `gm_tactics`.
 Não deu: no boosting do catálogo real, a média do |SHAP| para TPK põe `party_tactics` em 6º
 lugar entre 22 features (0,27) e `gm_tactics` em 11º (0,17), à frente de `party_damage_per_round`
-e dos PV do grupo; para pelo menos uma morte, 6º e 7º. A coluna do mestre fica.
+e dos PV do grupo; para pelo menos uma morte, 6º e 7º. A coluna do mestre fica. Com as 28
+features da ADR 0014, ficam em 7º e 13º para TPK e em 6º e 9º para pelo menos uma morte.
 
 ## Consequências
 
