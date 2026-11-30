@@ -19,6 +19,8 @@
   --color-el-knowledge: var(--el-knowledge);
   --color-el-energy: var(--el-energy);
   --color-el-fear: var(--el-fear);
+  --color-el-none: var(--el-none);
+  --color-void: var(--void);
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --ease-kit: var(--ease);
@@ -40,6 +42,24 @@
   --text-pres-big: max(96px, 13vh);
   --animate-drawer-in: drawer-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
+  /* a fighter steps in: a big portrait slides from its side and its static settles */
+  --animate-step-in: step-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-step-in-right: step-in-right 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes step-in {
+    from {
+      transform: translateX(-16px);
+      opacity: 0;
+      filter: contrast(1.6) brightness(1.6);
+    }
+  }
+  @keyframes step-in-right {
+    from {
+      transform: translateX(16px);
+      opacity: 0;
+      filter: contrast(1.6) brightness(1.6);
+    }
+  }
   @keyframes drawer-in {
     from {
       transform: translateX(24px);
@@ -64,25 +84,26 @@
   src: url("./fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
 }
 
-/* start.mjs brand --page software --bg #0E0E10 --ink #EDEBE6 --accent #C8102E --surface #16161A
-   --type epilogue --radius sharp, kept as printed. Unlayered on purpose: it must override the
-   kit's own defaults, which sit in the kit layer. Dark is the default theme. */
+/* start.mjs brand --page software --bg #0B0909 --ink #E9E2D2 --accent #B3121F --surface #141010
+   --type epilogue --radius sharp, kept as printed: Ordem's near-black, bone and blood red.
+   Unlayered on purpose: it must override the kit's own defaults, which sit in the kit layer.
+   Dark is the default theme. */
 :root {
-  --p-bg: #0e0e10;
-  --p-surface: #16161a;
-  --p-ink: #edebe6;
-  --p-muted: #868584;
-  --p-accent: #c8102e;
+  --p-bg: #0b0909;
+  --p-surface: #141010;
+  --p-ink: #e9e2d2;
+  --p-muted: #827e76;
+  --p-accent: #b3121f;
   --p-accent-ink: #ffffff;
-  --p-action: #c8102e;
+  --p-action: #b3121f;
   --p-action-ink: #ffffff;
-  --p-inv-bg: #edebe6;
-  --p-inv-surface: #dbd9d5;
-  --p-inv-ink: #0e0e10;
-  --p-inv-muted: #585858;
-  --p-inv-accent: #c8102e;
+  --p-inv-bg: #e9e2d2;
+  --p-inv-surface: #d7d0c2;
+  --p-inv-ink: #0b0909;
+  --p-inv-muted: #54514c;
+  --p-inv-accent: #b3121f;
   --p-inv-accent-ink: #ffffff;
-  --p-inv-action: #c8102e;
+  --p-inv-action: #b3121f;
   --p-inv-action-ink: #ffffff;
   --font-display: "Epilogue", system-ui, sans-serif;
   --font-text: "Epilogue", system-ui, sans-serif;
@@ -99,13 +120,17 @@
 :root {
   color-scheme: dark;
   --danger-text: #f0485f;
-  --hairline: #2a2a2e;
+  --hairline: #2a2220;
   --panel: var(--p-surface);
   --el-blood: #d6213d;
-  --el-death: #7d7f86;
+  --el-death: #8a8c93;
   --el-knowledge: #d9a520;
   --el-energy: #22d3ee;
-  --el-fear: #edebe6;
+  --el-fear: #e9e2d2;
+  --el-none: #6f6860;
+  /* the dark ground of a portrait and the red haze of the stage, both themes */
+  --void: #070505;
+  --haze: color-mix(in oklab, var(--p-accent) 28%, transparent);
 }
 
 /* start.mjs brand --page software --bg #F6F4EF --ink #121214 --accent #B00020: light theme. */
@@ -129,11 +154,14 @@
   --el-knowledge: #9a6f00;
   --el-energy: #0e8fa6;
   --el-fear: #121214;
+  --el-none: #8a8278;
+  --haze: color-mix(in oklab, var(--p-accent) 14%, transparent);
 }
 
-/* A projector is often 1920 wide: the presentation uses it rather than the 1280 reading
+/* A projector is often 1920 wide: both screens use it rather than the 1280 reading
    column, bar included. A selector on the page, so it stays CSS. */
-:root:has(main > .pres) {
+:root:has(main > :is(.pres, .calc)) {
+  --gut: clamp(16px, 2.8vw, 48px);
   --container: 1600px;
 }
 
@@ -147,5 +175,61 @@
   }
   .grid > * {
     grid-column: auto;
+  }
+}
+
+/* The select-screen atmosphere: a red haze behind the roster and a fixed film of static over the
+   whole stage. The static is an SVG turbulence tile drawn here, not an image file. */
+@layer components {
+  .stage {
+    background:
+      radial-gradient(60% 55% at 50% 38%, var(--haze), transparent 70%),
+      radial-gradient(
+        120% 80% at 50% 120%,
+        color-mix(in oklab, var(--p-accent) 10%, transparent),
+        transparent 60%
+      ),
+      var(--bg);
+  }
+  .stage::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.07;
+    mix-blend-mode: screen;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  :root[data-theme="light"] .stage::before {
+    mix-blend-mode: multiply;
+    opacity: 0.05;
+  }
+  .stage > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Scratches: a few hairline diagonals and a dark foot over a portrait, the worn photograph of
+     a case file; the foot keeps a name set over the picture readable. */
+  .scratched::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(
+        103deg,
+        transparent 0 37px,
+        rgb(255 255 255 / 0.05) 37px 38px,
+        transparent 38px 91px
+      ),
+      repeating-linear-gradient(
+        -71deg,
+        transparent 0 53px,
+        rgb(255 255 255 / 0.035) 53px 54px,
+        transparent 54px 127px
+      ),
+      linear-gradient(180deg, transparent 55%, rgb(0 0 0 / 0.75));
   }
 }
