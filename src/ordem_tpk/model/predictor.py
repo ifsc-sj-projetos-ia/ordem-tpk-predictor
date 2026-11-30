@@ -39,12 +39,20 @@ class Prediction:
     p_any_death: float
     # Every feature's SHAP contribution, largest magnitude first.
     contributions: list[FeatureContribution]
+    # SHAP expected value of the booster: where the contributions start (log-odds).
+    base_log_odds: float
     top_k: int = DEFAULT_TOP_FACTORS
 
     @property
     def top_factors(self) -> list[FeatureContribution]:
         """The ``top_k`` contributions that move this encounter's risk the most."""
         return self.contributions[: self.top_k]
+
+    @property
+    def raw_p_tpk(self) -> float:
+        """The booster's own, uncalibrated TPK probability: sigmoid of base plus every SHAP."""
+        log_odds = self.base_log_odds + sum(value for _, value in self.contributions)
+        return 1.0 / (1.0 + math.exp(-log_odds))
 
 
 def encounter_frame(features: Mapping[str, float]) -> pd.DataFrame:
@@ -135,6 +143,7 @@ class TpkPredictor:
             p_tpk=float(risk["tpk"][0]),
             p_any_death=float(risk["any_agent_death"][0]),
             contributions=self._contributions(encounter),
+            base_log_odds=self.explainer.base_log_odds,
             top_k=self.top_k,
         )
 

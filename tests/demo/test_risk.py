@@ -18,7 +18,7 @@ class FakePredictor:
     """Same public interface as TpkPredictor, with a fixed answer."""
 
     def predict(self, features: Mapping[str, float]) -> Prediction:
-        return Prediction(0.25, 0.5, [("challenge_to_nex_ratio", 1.2)])
+        return Prediction(0.25, 0.5, [("challenge_to_nex_ratio", 1.2)], -1.0)
 
     def predict_many(self, encounters: Sequence[Mapping[str, float]]) -> list[tuple[float, float]]:
         return [(0.25, 0.5)] * len(encounters)

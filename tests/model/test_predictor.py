@@ -9,6 +9,7 @@ import pytest
 
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
 from ordem_tpk.model.artifact_files import dump_object
+from ordem_tpk.model.columns import feature_matrix
 from ordem_tpk.model.estimators import MainModel
 from ordem_tpk.model.predictor import PROBABILITY_BOUNDS, TpkPredictor
 from tests.model.synthetic import synthetic_encounter_features
@@ -39,6 +40,16 @@ def test_prediction_ranks_every_feature_contribution(small_predictor: TpkPredict
     magnitudes = [abs(value) for _, value in prediction.contributions]
     assert magnitudes == sorted(magnitudes, reverse=True)
     assert prediction.top_factors == prediction.contributions[: small_predictor.top_k]
+
+
+def test_waterfall_adds_up_to_the_booster_log_odds(small_predictor: TpkPredictor) -> None:
+    prediction = small_predictor.predict(features_of(2))
+    shap_sum = sum(value for _, value in prediction.contributions)
+    row = feature_matrix(ENCOUNTERS.iloc[[2]])
+    (raw_log_odds,) = small_predictor.tpk.booster.decision_function(row)
+    assert prediction.base_log_odds + shap_sum == pytest.approx(raw_log_odds, abs=1e-6)
+    ((_, raw_p),) = small_predictor.tpk.booster.predict_proba(row)
+    assert prediction.raw_p_tpk == pytest.approx(raw_p, abs=1e-9)
 
 
 def test_batch_scores_match_single_predictions(small_predictor: TpkPredictor) -> None:

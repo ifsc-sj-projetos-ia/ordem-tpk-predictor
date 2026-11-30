@@ -31,6 +31,12 @@ class BoostingExplainer:
         """SHAP values, one row per encounter and one column per feature (log-odds)."""
         return cast(npt.NDArray[np.float64], np.asarray(self._explainer.shap_values(features)))
 
+    @property
+    def base_log_odds(self) -> float:
+        """SHAP expected value: the log-odds every encounter's contributions start from."""
+        # shap 0.54 gives a one-element array for a binary booster.
+        return float(np.ravel(self._explainer.expected_value)[0])
+
 
 def global_importance(explainer: BoostingExplainer, features: pd.DataFrame) -> dict[str, float]:
     """Mean |SHAP| per feature over ``features``, most important first.
