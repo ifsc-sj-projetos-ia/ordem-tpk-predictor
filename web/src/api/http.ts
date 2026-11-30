@@ -8,6 +8,8 @@ import type {
   Presets,
   Problem,
   ProblemsBody,
+  RandomEncounter,
+  RandomRequest,
   Simulation,
   SimulationRequest,
   Sweep,
@@ -86,6 +88,11 @@ export class HttpTpkApi implements TpkApi {
 
   sweep(request: SweepRequest, signal?: AbortSignal): Promise<Sweep> {
     return this.request("/encounter/sweep", withoutPortraits(request), signal);
+  }
+
+  randomEncounter(request: RandomRequest = {}): Promise<RandomEncounter> {
+    const party = request.party && withoutPortraits({ party: request.party, threats: [] }).party;
+    return this.request("/encounter/random", { ...request, ...(party ? { party } : {}) });
   }
 }
 

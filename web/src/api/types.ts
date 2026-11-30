@@ -91,6 +91,17 @@ export interface Encounter {
   threats: ThreatPick[];
 }
 
+/** POST /api/encounter/random: no body draws everything; keep_party draws threats for `party`. */
+export interface RandomRequest {
+  seed?: number;
+  keep_party?: boolean;
+  party?: AgentSheet[];
+}
+
+export interface RandomEncounter extends Encounter {
+  surprise: "none" | "party" | "threats";
+}
+
 export interface BookVerdict {
   vd_sum: number;
   nex_sum: number;
@@ -252,4 +263,5 @@ export interface TpkApi {
   presets(): Promise<Presets>;
   model(): Promise<ModelReport>;
   sweep(request: SweepRequest, signal?: AbortSignal): Promise<Sweep>;
+  randomEncounter(request?: RandomRequest): Promise<RandomEncounter>;
 }

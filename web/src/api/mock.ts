@@ -11,6 +11,7 @@ import {
 } from "./mockRisk";
 import { MOCK_MODEL_REPORT, mockExplanation, mockHistograms, mockSweep } from "./mockModel";
 import { encounterProblems, suggestedSheet } from "./mockRules";
+import { CLASS_ORDER } from "../shared/labels";
 import { verdictFor } from "../shared/risk";
 import type {
   AgentSheet,
@@ -21,6 +22,8 @@ import type {
   Notice,
   Prediction,
   Presets,
+  RandomEncounter,
+  RandomRequest,
   Simulation,
   SimulationRequest,
   Sweep,
@@ -132,6 +135,35 @@ export class MockTpkApi implements TpkApi {
 
   async sweep(request: SweepRequest): Promise<Sweep> {
     return { points: mockSweep(request, this.catalogFixture) };
+  }
+
+  /** A party drawn at one NEX and threats, portraits first, filling about 0.5-1.5 x summed NEX. */
+  async randomEncounter(request: RandomRequest = {}): Promise<RandomEncounter> {
+    const { nex_levels, threats: all, limits } = this.catalogFixture;
+    const random = seededRandom(request.seed ?? Math.floor(Math.random() * 2 ** 32));
+    const pick = <T>(items: T[]) => items[Math.floor(random() * items.length)] as T;
+    const [fewest, most] = limits.party_size;
+    const nex = pick(nex_levels);
+    const drawn =
+      request.keep_party && request.party
+        ? request.party
+        : Array.from({ length: fewest + Math.floor(random() * (most - fewest + 1)) }, (_, i) =>
+            suggestedSheet(pick(CLASS_ORDER), nex, `Agente ${i + 1}`),
+          );
+    const pictured = all.filter((threat) => threat.portrait);
+    const pool = pictured.length ? pictured : all;
+    const cheapest = Math.min(...pool.map((threat) => threat.challenge_value));
+    let budget = Math.max(cheapest, drawn.reduce((sum, a) => sum + a.nex, 0) * (0.5 + random()));
+    const counts = new Map<string, number>();
+    for (let n = 0; n < limits.max_threats; n++) {
+      const fitting = pool.filter((threat) => threat.challenge_value <= budget);
+      if (!fitting.length) break;
+      const threat = pick(fitting);
+      counts.set(threat.id, (counts.get(threat.id) ?? 0) + 1);
+      budget -= threat.challenge_value;
+    }
+    const threats = [...counts].map(([id, count]) => ({ id, count }));
+    return { party: drawn, threats, surprise: "none" };
   }
 
   async presets(): Promise<Presets> {

@@ -123,6 +123,30 @@ describe("MockTpkApi honours the contract", () => {
   });
 });
 
+describe("MockTpkApi draws random encounters", () => {
+  it("draws a legal party and threats inside the limits, the same for one seed", async () => {
+    const client = api();
+    const drawn = await client.randomEncounter({ seed: 7 });
+    expect(await client.randomEncounter({ seed: 7 })).toEqual(drawn);
+    expect(drawn.surprise).toBe("none");
+    expect((await client.predict(drawn)).problems).toEqual([]);
+    const total = drawn.threats.reduce((sum, pick) => sum + pick.count, 0);
+    expect(total).toBeGreaterThanOrEqual(1);
+    expect(total).toBeLessThanOrEqual(12);
+    expect((await client.randomEncounter()).party.length).toBeGreaterThan(0);
+  });
+
+  it("keeps the party it is given and prefers threats with portraits", async () => {
+    const catalog = await api().catalog();
+    catalog.threats[2]!.portrait = "/art/threats/x.webp";
+    const client = new MockTpkApi(catalog, noSleep);
+    const kept = party(5);
+    const drawn = await client.randomEncounter({ seed: 1, keep_party: true, party: kept });
+    expect(drawn.party).toBe(kept);
+    expect(drawn.threats.map((pick) => pick.id)).toEqual([catalog.threats[2]!.id]);
+  });
+});
+
 class RecordingFetcher {
   readonly calls: Array<{ url: string; init?: RequestInit }> = [];
   constructor(private readonly status = 200) {}
@@ -141,13 +165,16 @@ describe("HttpTpkApi", () => {
     await client.simulate({ party: [], threats: [], n: 1000, seed: 0 });
     await client.model();
     await client.sweep({ party: [], threats: [], vary: { kind: "nex" } });
+    await client.randomEncounter();
     expect(fetcher.calls.map((c) => c.url)).toEqual([
       "/api/catalog",
       "/api/agents/suggest",
       "/api/encounter/simulate",
       "/api/model",
       "/api/encounter/sweep",
+      "/api/encounter/random",
     ]);
+    expect(fetcher.calls[5]!.init?.body).toBe("{}");
     expect(fetcher.calls[1]!.init).toMatchObject({
       method: "POST",
       body: '{"class":"combatant","nex":10}',
@@ -160,6 +187,9 @@ describe("HttpTpkApi", () => {
     await new HttpTpkApi(fetcher.fetch).predict({ party: [sheet], threats: [] });
     expect(String(fetcher.calls[0]!.init?.body)).not.toContain("portrait");
     expect(sheet.portrait).toBe("/art/a.webp");
+    await new HttpTpkApi(fetcher.fetch).randomEncounter({ keep_party: true, party: [sheet] });
+    expect(String(fetcher.calls[1]!.init?.body)).toContain('"keep_party":true');
+    expect(String(fetcher.calls[1]!.init?.body)).not.toContain("portrait");
   });
 
   it("passes a 422 body through and throws on other errors", async () => {
