@@ -98,3 +98,61 @@ o contra-ataque que a reação guardada pode render se o ataque corpo a corpo er
   entra quando o dataset for gerado de novo e o modelo retreinado.
 - O sorteio de agentes agora treina Fortitude ou Reflexos (um dos dois, nunca os dois), e a
   ficha aceita grau em Reflexos.
+
+## Sanidade, cura e reações de trilha no simulador
+
+Entraram depois das reações defensivas. Os números vêm de `configs/sanity.yaml`, de
+`first_aid` em `configs/rules.yaml`, de `healing_rituals` em `configs/powers.yaml` e dos
+efeitos de `configs/trails.yaml`. O catálogo recusa um valor que o simulador não joga
+(`reduces: hit_points`, `when: each_round`...) em vez de ignorá-lo.
+
+- **SAN.** Todo agente começa com a SAN cheia da classe e do NEX. Antes da 1ª rodada, cada
+  um resolve a Presença Perturbadora da criatura de maior VD, com +1d6 por criatura a mais
+  que tenha presença. Mente Sã soma +5 no teste; Inabalável tira 10 do dano mental e não
+  toma nada quando passa. Ataques com parte mental (dois no bestiário) tiram essa parte da
+  SAN, não dos PV.
+- **Enlouquecendo e insano.** Em SAN 0 o agente segue agindo; no começo do 3º turno assim
+  fica insano (`Status.INSANE`) e sai da luta.
+- **TPK agora conta o insano.** O rótulo `tpk` continua sendo "nenhum agente de pé", e de pé
+  quer dizer ativo. Insano não é ativo, então uma party toda insana, ou parte morta e parte
+  insana, é TPK. `any_agent_death` não muda: insano não é morte. Em 2000 encontros
+  sorteados só 7 de cerca de 6700 agentes terminaram insanos, porque as lutas duram umas
+  três rodadas e as reservas de SAN são grandes.
+- **Custo de conjurar.** Todo ritual que o agente conjura (de dano ou de cura) testa
+  Ocultismo contra 20 + PE; falhar tira o PE em SAN, e falhar por 5 ou mais tira 1 de SAN
+  máxima. O ocultista é sempre treinado em Ocultismo e Vontade (p. 33), mesmo que a ficha
+  não diga. Rituais de Medo nunca são conjurados, já que as criaturas são imunes.
+- **Cuidado no turno.** Antes de agir, o agente compara o ataque que planejou com cada
+  opção de cuidado, todas em PV esperados, e fica com a maior (`best_option`): primeiros
+  socorros num aliado morrendo, ritual de cura, Paramédico, Acalmar, Equipe de Trauma e
+  Reanimação. Trazer um aliado de volta vale 3 turnos do dano esperado dele
+  (`fight_worth`), vezes a chance de dar certo. Curar vale os PV que faltam, e acordar um
+  agente morrendo vale os turnos que ele ainda age. Transfusão Vital só pontua quando acorda
+  alguém, porque o conjurador paga os mesmos PV que o alvo recebe.
+- **Cura não encerra morrendo.** Como manda a leitura acima, curar PV acorda o agente
+  morrendo, que volta a agir mas segue contando turnos e morre no 3º. Só primeiros socorros
+  ou Reanimação encerram morrendo. Inquebrável age morrendo do mesmo jeito. Nos dois casos o
+  agente continua caído para o TPK e para os alvos das ameaças.
+- **Reações de trilha.** Cai Dentro puxa o ataque de uma ameaça para quem provoca quando o
+  dano evitado no aliado (contando o aliado que cairia) vale mais que o PE; quem passa no
+  teste fica imune na cena. Duro de Matar e Abraçar a Dor dividem um golpe por dois.
+  Inspirar Confiança faz um aliado repetir um ataque que errou. Todas pagam PE fora do turno,
+  sem o limite por turno, e cada PE vale 1 PV na conta.
+- **Sorteio.** O Médico de Campo sempre tem Medicina treinada (p. 31), e a ficha de um
+  Médico de Campo sem Medicina vira problema de legalidade. Fora dele, Medicina sai com 10%
+  (combatente), 40% (especialista) ou 20% (ocultista), sorteada depois da trilha para não
+  mudar os sorteios anteriores. A ficha passou a aceitar Vontade, Medicina, Ocultismo e
+  Diplomacia.
+
+Atalhos, cada um com `shortcut:` no código:
+
+- Só quem é treinado em Medicina carrega o kit; os outros fazem primeiros socorros com –5.
+- Amaldiçoar Arma não custa SAN: é comprada no começo do turno, onde o simulador ainda não
+  rola dados.
+- Inspirar Confiança só repete testes de ataque, não resistências nem primeiros socorros.
+- As ameaças genéricas (ADR 0004) não têm Presença Perturbadora, então o encontro genérico
+  não perde SAN no começo.
+- O sorteio não treina Diplomacia, então Acalmar só aparece em fichas montadas à mão.
+
+O dataset e o modelo ainda não viram nada disso: tudo entra quando o dataset for gerado de
+novo e o modelo retreinado.
