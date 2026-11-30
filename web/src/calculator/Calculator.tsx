@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState } from "react";
-import type { AgentSheet, Catalog, TpkApi } from "../api/types";
+import type { AgentSheet, Catalog, ScenarioPreset, ThreatPick, TpkApi } from "../api/types";
 import { CLASS_ORDER } from "../shared/labels";
 import { TopBar } from "../shared/TopBar";
 import { useBackend } from "../shared/useBackend";
@@ -142,12 +142,26 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
   );
 }
 
+/** The scenario whose VD sum is nearest the party's NEX sum: a fair fight to open with. */
+function closestScenario(scenarios: ScenarioPreset[], party: AgentSheet[], catalog: Catalog) {
+  const nex = party.reduce((sum, agent) => sum + agent.nex, 0);
+  const vd = (threats: ThreatPick[]) =>
+    threats.reduce(
+      (sum, pick) =>
+        sum + (catalog.threats.find((t) => t.id === pick.id)?.challenge_value ?? 0) * pick.count,
+      0,
+    );
+  return [...scenarios].sort(
+    (a, b) => Math.abs(vd(a.threats) - nex) - Math.abs(vd(b.threats) - nex),
+  )[0];
+}
+
 /** A preset party and scenario when the server has them, else three suggested agents and no threats. */
 async function startingEncounter(api: TpkApi, catalog: Catalog) {
   try {
     const presets = await api.presets();
     const party = presets.parties[0]?.party;
-    const threats = presets.scenarios[0]?.threats;
+    const threats = closestScenario(presets.scenarios, party ?? [], catalog)?.threats;
     if (party?.length && threats) return { party, threats };
   } catch {
     // presets are optional (RF03); fall through to suggestions
