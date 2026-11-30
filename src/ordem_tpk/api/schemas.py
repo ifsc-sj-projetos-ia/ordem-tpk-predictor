@@ -73,6 +73,19 @@ class SimulationRequest(Encounter):
     seed: int = DEFAULT_SEED
 
 
+class RandomRequest(Body):
+    seed: int | None = None
+    # Redraw only the threats for ``party``; without it the party is drawn too.
+    keep_party: bool = False
+    party: list[AgentSheet] | None = Field(default=None, min_length=1)
+
+
+class RandomEncounter(BaseModel):
+    party: list[AgentSheet]
+    threats: list[ThreatPick]
+    surprise: Literal["none", "party", "threats"]
+
+
 class Vary(Body):
     # threat_count needs id and max (checked with the rules, for a Portuguese problem each).
     kind: Literal["threat_count", "nex"]

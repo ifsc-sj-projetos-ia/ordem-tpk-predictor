@@ -17,6 +17,7 @@ from starlette.types import Scope
 from ordem_tpk.api import answers, encounter_sweep, model_report, schemas, views
 from ordem_tpk.api.context import ApiContext
 from ordem_tpk.api.problems import ProblemsError, problems_handler, request_validation_handler
+from ordem_tpk.api.random_encounter import random_encounter
 from ordem_tpk.api.sheets import encounter_problems, encounter_spec, suggested_sheet
 
 MISSING_WEB = (
@@ -99,6 +100,11 @@ def simulate(body: schemas.SimulationRequest, context: Context) -> schemas.Simul
 def sweep(body: schemas.SweepRequest, context: Context) -> schemas.Sweep:
     spec = encounter_spec(context.demo, body)
     return encounter_sweep.sweep(context, spec, body.vary)
+
+
+@router.post("/encounter/random", response_model_exclude_none=True, response_model_by_alias=True)
+def random(context: Context, body: schemas.RandomRequest | None = None) -> schemas.RandomEncounter:
+    return random_encounter(context, body or schemas.RandomRequest())
 
 
 @router.get("/model", response_model_exclude_none=True)
