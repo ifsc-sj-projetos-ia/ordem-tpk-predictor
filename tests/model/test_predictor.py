@@ -119,6 +119,9 @@ class FixedProbabilityClassifier:
         positive = np.full(len(features), self.probability)
         return np.column_stack([1.0 - positive, positive])
 
+    def get_params(self, deep: bool = True) -> dict[str, object]:
+        return {"probability": self.probability}
+
 
 def with_fixed_probability(model: MainModel, probability: float) -> MainModel:
     return replace(model, calibrated=FixedProbabilityClassifier(probability))

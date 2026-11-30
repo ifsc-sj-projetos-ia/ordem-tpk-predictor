@@ -91,19 +91,21 @@ class TrainingReport:
 
 
 @dataclass(frozen=True)
-class TrainedSurrogate:
-    """What a training run produces: the shippable predictor and its report."""
-
-    predictor: TpkPredictor
-    report: TrainingReport
-
-
-@dataclass(frozen=True)
 class LabelModels:
     """Fitted models for one label: the main model and the comparison candidates."""
 
     main: MainModel
     candidates: dict[str, ProbabilisticClassifier]
+
+
+@dataclass(frozen=True)
+class TrainedSurrogate:
+    """What a training run produces: the shippable predictor, its report and, for the run
+    log, every fitted model per label."""
+
+    predictor: TpkPredictor
+    report: TrainingReport
+    label_models: dict[str, LabelModels] = field(default_factory=dict)
 
 
 type ModelProbabilities = dict[str, npt.NDArray[np.float64]]
@@ -244,4 +246,4 @@ def train_surrogate(
         reference_encounters=scored,
         reference_dropped=0 if reference is None else len(reference) - scored,
     )
-    return TrainedSurrogate(predictor=predictor, report=report)
+    return TrainedSurrogate(predictor=predictor, report=report, label_models=models)

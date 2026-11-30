@@ -14,6 +14,8 @@ from ordem_tpk.model.artifact_files import read_parquet, write_json
 from ordem_tpk.model.report_figures import save_report_figures
 from ordem_tpk.model.reporting import metrics_table, report_document
 from ordem_tpk.model.training import TrainingConfig, train_surrogate
+from ordem_tpk.model.training_tracking import TrainingFiles, log_training
+from ordem_tpk.tracking_mlflow import MlflowTracker
 
 PREDICTOR_FILENAME = "tpk_predictor.joblib"
 
@@ -36,6 +38,9 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--reports", type=Path, default=Path("reports"), help="reports folder")
     parser.add_argument("--seed", type=int, default=0, help="seed for splits and models")
     parser.add_argument("--jobs", type=int, default=-1, help="CPU workers, -1 uses all cores")
+    parser.add_argument(
+        "--catalog-source", default="unspecified", help="threats file the dataset was drawn from"
+    )
     return parser.parse_args(argv)
 
 
@@ -51,6 +56,13 @@ def main(argv: list[str] | None = None) -> None:
     trained.predictor.save(predictor_path)
     write_json(report_document(trained.report), arguments.reports / "metrics.json")
     figures = save_report_figures(trained.report, arguments.reports / "figures")
+    files = TrainingFiles(
+        dataset=arguments.data,
+        reference=arguments.reference,
+        catalog_source=arguments.catalog_source,
+        artifacts=[arguments.reports / "metrics.json", *figures, predictor_path],
+    )
+    log_training(MlflowTracker("training"), trained, config, files)
     print(f"\npredictor: {predictor_path}")
     print(f"metrics:   {arguments.reports / 'metrics.json'}")
     print("figures:   " + ", ".join(str(path) for path in figures))

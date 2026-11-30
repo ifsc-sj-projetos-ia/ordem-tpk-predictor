@@ -35,6 +35,8 @@ class ProbabilisticClassifier(Protocol):
 
     def predict_proba(self, features: pd.DataFrame) -> npt.NDArray[np.float64]: ...
 
+    def get_params(self, deep: bool = True) -> dict[str, object]: ...
+
 
 def positive_probability(
     model: ProbabilisticClassifier, features: pd.DataFrame

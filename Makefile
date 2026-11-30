@@ -53,10 +53,13 @@ high-vd:
 TRAIN_DATA := data/raw/encounters.parquet
 REFERENCE_DATA := data/reference/reference.parquet
 
+# The catalog `make data` drew from, recorded with the training run.
+DEFAULT_THREATS := $(if $(wildcard livro/creatures.yaml),livro/creatures.yaml,configs/generic_threats.yaml)
+
 train:
 	uv run python scripts/train_model.py --data $(TRAIN_DATA) \
 		$(if $(wildcard $(REFERENCE_DATA)),--reference $(REFERENCE_DATA)) \
-		--out models --reports reports
+		--catalog-source $(DEFAULT_THREATS) --out models --reports reports
 
 # The generic catalog's own model (ADR 0004): the demo loads the model of the active catalog,
 # and a model trained on the real catalog is badly wrong on the generic threats. Always uses
@@ -77,7 +80,8 @@ reference-generic:
 train-generic:
 	uv run python scripts/train_model.py --data $(GENERIC_DATA) \
 		$(if $(wildcard $(GENERIC_REFERENCE)),--reference $(GENERIC_REFERENCE)) \
-		--out models --model-name tpk_predictor_generic.joblib --reports reports/generic
+		--catalog-source $(GENERIC_THREATS) --out models \
+		--model-name tpk_predictor_generic.joblib --reports reports/generic
 
 # The API and the built React interface (web/dist) on http://127.0.0.1:8000.
 serve:
@@ -126,7 +130,7 @@ reproduce-small:
 	uv run python -c "import hashlib, sys; [print(hashlib.sha256(open(p, 'rb').read()).hexdigest(), p) for p in sys.argv[1:]]" \
 		$(SMALL_DATA) $(SMALL_REFERENCE)
 	uv run python scripts/train_model.py --data $(SMALL_DATA) --reference $(SMALL_REFERENCE) \
-		--out models/small --reports reports/small
+		--catalog-source $(SMALL_THREATS) --out models/small --reports reports/small
 
 # React interface (web/). Needs Node; kept out of `make verify` because the Python CI job and
 # a machine that only serves the demo may have none. The built web/dist is committed, so
