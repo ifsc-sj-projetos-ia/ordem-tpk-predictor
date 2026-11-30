@@ -8,6 +8,8 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from ordem_tpk.demo.formatting import format_seconds
+
 # A check returns a short detail for the report, or raises to fail.
 type Check = Callable[[], str]
 
@@ -47,8 +49,7 @@ def report_line(result: CheckResult) -> str:
     'OK     catálogo (0,25 s): 8 ameaças'
     """
     status = "OK" if result.passed else "FALHA"
-    seconds = f"{result.seconds:.2f}".replace(".", ",")
-    return f"{status:<6} {result.name} ({seconds} s): {result.detail}"
+    return f"{status:<6} {result.name} ({format_seconds(result.seconds)}): {result.detail}"
 
 
 def exit_status(results: Sequence[CheckResult]) -> int:

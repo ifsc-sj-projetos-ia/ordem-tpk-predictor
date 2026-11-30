@@ -6,8 +6,8 @@ de 2,4 rodadas") and, when the trained model weighed it, whether it raises or lo
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ordem_tpk.demo.formatting import format_decimal
 from ordem_tpk.demo.labels import FEATURE_LABELS, label
-from ordem_tpk.presentation.wording import decimal_text
 
 # A contribution this large (log-odds) moves the risk a lot; smaller ones move it a little.
 STRONG_CONTRIBUTION = 1.0
@@ -19,7 +19,7 @@ def _whole(value: float) -> str:
 
 
 def _one_place(value: float) -> str:
-    return decimal_text(value, 1)
+    return format_decimal(value, 1)
 
 
 # feature -> (sentence template with {value}, how to print the value)

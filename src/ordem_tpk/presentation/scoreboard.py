@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from ordem_tpk.presentation.wording import decimal_text
+from ordem_tpk.demo.formatting import format_decimal
 
 RULEBOOK_KEY = "rulebook"
 MAIN_MODEL_KEY = "boosting_calibrated"
@@ -37,13 +37,13 @@ def build_scoreboard(metrics: Mapping[str, Any]) -> Scoreboard:
     rows = (
         (
             "Separa encontros perigosos de seguros (AUC; 1 é perfeito)",
-            decimal_text(rulebook["roc_auc"]),
-            decimal_text(model["roc_auc"]),
+            format_decimal(rulebook["roc_auc"]),
+            format_decimal(model["roc_auc"]),
         ),
         (
             "Erro das probabilidades (Brier; 0 é perfeito)",
-            decimal_text(rulebook["brier"], 3),
-            decimal_text(model["brier"], 3),
+            format_decimal(rulebook["brier"], 3),
+            format_decimal(model["brier"], 3),
         ),
         (
             "Erro médio contra o simulador (em pontos percentuais)",
@@ -61,4 +61,4 @@ def build_scoreboard(metrics: Mapping[str, Any]) -> Scoreboard:
 def _points(error: float | None) -> str:
     if error is None:
         return NOT_AVAILABLE
-    return f"{decimal_text(error * 100, 1)} p.p."
+    return f"{format_decimal(error * 100, 1)} p.p."

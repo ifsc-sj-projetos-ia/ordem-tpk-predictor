@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from ordem_tpk.demo.formatting import format_decimal
 from ordem_tpk.demo.labels import FEATURE_LABELS, label
 
 # Each bound leaves out 0.5% of the training encounters: about 6% of them have some feature
@@ -131,8 +132,7 @@ def outside_training(features: Mapping[str, float], region: TrainingRegion) -> l
 
 
 def _number(value: float) -> str:
-    shown = f"{value:.0f}" if float(value).is_integer() else f"{value:.1f}"
-    return shown.replace(".", ",")
+    return format_decimal(value, 0 if float(value).is_integer() else 1)
 
 
 def out_of_training_lines(outside: Sequence[OutOfRange]) -> list[str]:

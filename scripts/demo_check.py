@@ -13,7 +13,7 @@ from pathlib import Path
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.demo.encounter_form import assess_encounter
 from ordem_tpk.demo.files import load_demo_context
-from ordem_tpk.demo.formatting import format_probability
+from ordem_tpk.demo.formatting import format_probability, format_seconds
 from ordem_tpk.demo.simulation import estimate_by_simulation
 from ordem_tpk.demo.sources import DemoContext, catalog_source
 from ordem_tpk.presentation.checks import Check, exit_status, report_line, run_checks
@@ -24,7 +24,6 @@ from ordem_tpk.presentation.script import (
     encounter_spec,
     parse_presentation_script,
 )
-from ordem_tpk.presentation.wording import seconds_text
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_FILE = REPO_ROOT / "configs/presentation.yaml"
@@ -94,14 +93,14 @@ class PresentationChecks:
         features = assess_encounter(self.context.catalog, self._first_spec()).features
         started = time.perf_counter()
         prediction = predictor.predict(features)
-        elapsed = seconds_text(time.perf_counter() - started)
+        elapsed = format_seconds(time.perf_counter() - started)
         return f"P(TPK) {format_probability(prediction.p_tpk)} no 1º encontro, em {elapsed}"
 
     def monte_carlo(self) -> str:
         estimate = estimate_by_simulation(
             self.context.catalog, self._first_spec(), SMALL_SIMULATIONS, self.script().seed
         )
-        return f"P(TPK) {format_probability(estimate.p_tpk)} em {seconds_text(estimate.seconds)}"
+        return f"P(TPK) {format_probability(estimate.p_tpk)} em {format_seconds(estimate.seconds)}"
 
     def closing(self) -> str:
         # The closing screen: the scoreboard of this catalog's model and its calibration figure.
@@ -139,7 +138,7 @@ def main() -> int:
         print(report_line(result))
     total = time.perf_counter() - started
     within = total < BUDGET_SECONDS
-    print(f"{'OK' if within else 'FALHA':<6} tempo total: {seconds_text(total)} (limite 60 s)")
+    print(f"{'OK' if within else 'FALHA':<6} tempo total: {format_seconds(total)} (limite 60 s)")
     return max(exit_status(results), 0 if within else 1)
 
 

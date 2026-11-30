@@ -10,6 +10,15 @@ def format_decimal(value: float, digits: int = 2) -> str:
     return f"{value:.{digits}f}".replace(".", ",")
 
 
+def format_seconds(seconds: float) -> str:
+    """Elapsed wall time with a decimal comma.
+
+    >>> format_seconds(0.4567)
+    '0,46 s'
+    """
+    return f"{format_decimal(seconds)} s"
+
+
 def format_probability(probability: float) -> str:
     """A probability as a Brazilian percentage with one decimal.
 
