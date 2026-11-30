@@ -19,6 +19,14 @@ ATTRIBUTE_LABELS: Mapping[str, str] = {
     "vigor": "Vigor",
 }
 
+SKILL_LABELS: Mapping[str, str] = {
+    "melee": "Luta",
+    "ranged": "Pontaria",
+    "fortitude": "Fortitude",
+    "reflexes": "Reflexos",
+    "initiative": "Iniciativa",
+}
+
 GRADE_LABELS: Mapping[str, str] = {
     "untrained": "Leigo",
     "trained": "Treinado",

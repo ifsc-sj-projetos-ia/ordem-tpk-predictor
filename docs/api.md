@@ -19,6 +19,12 @@ simulações).
   "protection": "light",           // ou null
   "trail": "annihilator",          // opcional: trilha da classe (configs/trails.yaml), só a
                                    // partir do NEX 10; ausente ou null = sem trilha
+  "powers": ["heavy_blow"],        // opcional: poderes de classe de configs/powers.yaml
+                                   // (class_powers), contados pelo NEX e com pré-requisitos;
+                                   // outros nomes ficam só declarados
+  "modifications": ["energetic", "defense"],  // opcional: modificações e maldições de arma e
+                                   // proteção e maldições do acessório (configs/powers.yaml);
+                                   // maldições só a partir do NEX 30
   "overrides": {                   // opcional (RF02); cada ajuste com observação
     "max_hit_points": {"value": 40, "note": "Trilha Tropa de Choque"}
   },

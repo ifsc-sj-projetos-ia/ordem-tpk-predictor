@@ -150,6 +150,14 @@ def test_trail_is_read_and_written_back() -> None:
         parse_sheet(raw_sheet(trail=""))
 
 
+def test_modifications_are_read_and_written_back() -> None:
+    sheet = parse_sheet(raw_sheet(modifications=["accurate", "energetic"]))
+    assert sheet.modifications == ("accurate", "energetic")
+    assert parse_sheet(sheet_document(sheet)) == sheet
+    with pytest.raises(SheetError, match="'modifications'"):
+        parse_sheet(raw_sheet(modifications="accurate"))
+
+
 def test_party_round_trips_through_yaml() -> None:
     party = (parse_sheet(raw_sheet()), parse_sheet(raw_sheet(name="Beto", powers=["Cura"])))
     assert party_from_yaml(party_to_yaml(party)) == party

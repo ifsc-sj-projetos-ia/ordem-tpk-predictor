@@ -56,6 +56,8 @@ def to_sheet(
         grades={skill: names[bonus] for skill, bonus in body.grades.items() if bonus in names},
         overrides=_overrides(body.overrides),
         trail=body.trail,
+        powers=tuple(body.powers or ()),
+        modifications=tuple(body.modifications or ()),
     )
     return sheet, problems
 
@@ -89,6 +91,8 @@ def from_sheet(sheet: AgentSheet, rules: CharacterRules) -> schemas.AgentSheet:
             "weapon": sheet.weapon,
             "protection": sheet.protection,
             "trail": sheet.trail,
+            "powers": list(sheet.powers) or None,
+            "modifications": list(sheet.modifications) or None,
             "overrides": {
                 name: {
                     "value": getattr(overrides, name).value,

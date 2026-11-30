@@ -132,7 +132,7 @@ def test_rank_limits_items_per_category() -> None:
         CATALOG, weapons={**CATALOG.weapons, "sword": replace(CATALOG.weapons["sword"], category=2)}
     )
     assert sheet_problems(catalog, SETTINGS, SHEET) == [
-        "Ana: Arma e proteção somam 1 item(ns) de categoria II, mas no NEX 5% a patente permite "
+        "Ana: Os itens somam 1 item(ns) de categoria II, mas no NEX 5% a patente permite "
         "0 (livro p. 52)."
     ]
 

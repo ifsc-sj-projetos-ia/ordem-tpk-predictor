@@ -22,6 +22,7 @@ SHEET_FIELDS = (
     "overrides",
     "powers",
     "trail",
+    "modifications",
 )
 REQUIRED_FIELDS = ("name", "class", "nex", "attributes", "weapon")
 OVERRIDE_FIELDS = ("max_hit_points", "defense", "attack_bonus", "damage_bonus", "resistances")
@@ -37,6 +38,7 @@ FIELD_LABELS: Mapping[str, str] = {
     "overrides": "Ajustes manuais",
     "powers": "Poderes e rituais",
     "trail": "Trilha",
+    "modifications": "Modificações e maldições",
     "max_hit_points": "PV máximo",
     "defense": "Defesa",
     "attack_bonus": "Bônus de ataque",
@@ -84,10 +86,14 @@ class AgentSheet:
     protection: str | None = None
     grades: Mapping[str, str] = field(default_factory=dict)
     overrides: SheetOverrides = field(default_factory=SheetOverrides)
-    # Powers, rituals and reactions the sheet declares; the simulator models none of them.
+    # Powers, rituals and reactions the sheet declares; the class powers of configs/powers.yaml
+    # among them are simulated and checked, the rest only declared.
     powers: tuple[str, ...] = ()
     # The class trail id (configs/trails.yaml), from NEX 10; None = no trail.
     trail: str | None = None
+    # Weapon and protection modifications and curses and accessory curses, by config id
+    # (configs/powers.yaml); each goes on the item it names in applies_to.
+    modifications: tuple[str, ...] = ()
 
 
 class SheetError(ValueError):
@@ -172,6 +178,7 @@ def parse_sheet(raw: object, where: str = "Ficha") -> AgentSheet:
         overrides=_parse_overrides(raw.get("overrides", {}), reader),
         powers=reader.text_list("powers"),
         trail=reader.text("trail") if raw.get("trail") is not None else None,
+        modifications=reader.text_list("modifications"),
     )
     if reader.problems:
         raise SheetError(where, reader.problems)
@@ -239,6 +246,7 @@ def sheet_document(sheet: AgentSheet) -> dict[str, Any]:
         "overrides": _overrides_document(sheet.overrides),
         "powers": list(sheet.powers),
         "trail": sheet.trail,
+        "modifications": list(sheet.modifications),
     }
     return {key: value for key, value in document.items() if value not in ({}, [], None)}
 

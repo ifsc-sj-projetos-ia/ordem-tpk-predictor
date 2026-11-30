@@ -52,6 +52,11 @@ class AgentSheet(Body):
     overrides: Overrides | None = None
     # The class trail id (configs/trails.yaml), from NEX 10; None = no trail.
     trail: str | None = None
+    # Class powers (simulated when configs/powers.yaml has them, the rest only declared) and
+    # weapon/protection modifications, curses and accessory curses, by config id.
+    # None (left out of responses) when empty, like the other optional fields.
+    powers: list[str] | None = None
+    modifications: list[str] | None = None
     # Display only: the agent's portrait under /art/, sent on iconic presets; never simulated.
     portrait: str | None = None
 

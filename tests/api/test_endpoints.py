@@ -355,6 +355,22 @@ def test_preset_trail_is_sent_and_an_unknown_one_refused() -> None:
     assert [problem["field"] for problem in problems] == ["party[0].trail"]
 
 
+def test_sheet_modifications_and_powers_reach_the_rules() -> None:
+    doc = party_doc("gear", [SHEET_DOC | {"powers": ["Sorte"], "modifications": ["accurate"]}])
+    (party,) = (
+        client(parties=parse_party_presets({"parties": [doc]}))
+        .get("/api/presets")
+        .json()["parties"]
+    )
+    assert (party["party"][0]["powers"], party["party"][0]["modifications"]) == (
+        ["Sorte"],
+        ["accurate"],
+    )
+    body = ENCOUNTER | {"party": [AGENT | {"modifications": ["laser"], "powers": ["Sorte"]}]}
+    problems = client().post("/api/encounter/predict", json=body).json()["problems"]
+    assert [problem["field"] for problem in problems] == ["party[0].modifications"]
+
+
 def test_preset_sheet_with_portrait_is_accepted_back() -> None:
     body = ENCOUNTER | {"party": [AGENT | {"portrait": "/art/agents/ana.webp"}]}
     assert client().post("/api/encounter/predict", json=body).json()["valid"] is True
