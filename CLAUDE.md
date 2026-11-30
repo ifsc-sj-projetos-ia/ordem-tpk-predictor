@@ -62,6 +62,8 @@ verify.
 
 ## Dependencies
 
+- Reuse first: a maintained library, a framework feature or code already in the repo beats new
+  code; write only the gap none of them covers.
 - Inject dependencies through constructor/parameter, not global/import.
 - Wrap third-party libs behind a thin interface owned by this project.
   `ordem_tpk.rules` importing numpy, pandas or sklearn is a test failure, not a review note.
