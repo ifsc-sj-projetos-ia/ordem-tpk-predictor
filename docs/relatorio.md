@@ -166,6 +166,20 @@ geral TPK certo, fáceis de acertar. Estar longe do treino não levou a um erro 
   maior Defesa das ameaças ou `party_tactics`), com Spearman médio de 0,987 entre as ordens
   completas.
 
+**Quatro vezes mais dados não ajudam.** Numa rodada anterior do simulador, com 200.000 combates
+no lugar de 50.000, o MAE na referência foi de 0,084 para 0,079, mas o intervalo da diferença
+inclui zero, e o meio da fronteira não mudou. A curva de aprendizado já está plana depois de uns 40.000 combates. O
+arquivo vai de 11 MB para 38 MB. Ficamos com 50.000.
+
+**Jogar melhor não fecha a distância.** Testamos um planejador que, em cada decisão do grupo,
+joga o resto da luta várias vezes para cada opção e fica com a melhor (Monte Carlo raso, sem
+árvore). A P(TPK) quase não mexeu. Calamidade contra dois Carniçais Pretos da Morte foi de 0,63
+para 0,56, com os intervalos de 95% se sobrepondo ([0,55; 0,70] e [0,48; 0,64]); a escolha
+gulosa dá 0,51. NEX 50 contra Carniçal e Viajante continua em 1,00. O que caiu foi a chance de
+alguém morrer, de 0,94 para 0,77. Cada luta custa de 1.000 a 8.000 vezes uma luta normal. Com as
+ações que o simulador tem hoje, jogar mais esperto não é o que falta. (Medido com 150 lutas por
+caso, antes do estilo do mestre da ADR 0019.)
+
 ## 4. Análise ética
 
 **Viés dos dados.** Todo o dado é sintético e herda as escolhas do simulador e do sorteio. O
