@@ -39,28 +39,27 @@ PARTIES = parse_party_presets(read("configs/presets/parties.yaml"))
 SCENARIOS = parse_scenario_presets(read("configs/presets/scenarios.yaml"))
 
 
-ICONIC = [party for party in PARTIES if party.iconic]
-GENERIC = [party for party in PARTIES if not party.iconic]
+LARGEST_PARTY = max(SETTINGS.party_size_weights)
 
 
-def test_three_compositions_at_four_nex_levels_of_four_agents() -> None:
-    assert len(GENERIC) == 12
-    assert all(len(party.agents) == 4 for party in GENERIC)
-    assert {sheet.nex for party in GENERIC for sheet in party.agents} == {5, 10, 20, 35}
-
-
-def test_iconic_parties_come_first_inside_the_training_nex() -> None:
-    assert PARTIES[: len(ICONIC)] == tuple(ICONIC)
-    assert 2 <= len(ICONIC) <= 3
-    for party in ICONIC:
-        assert 3 <= len(party.agents) <= 4
+def test_every_party_is_iconic_inside_the_training_nex() -> None:
+    assert all(party.iconic for party in PARTIES)
+    for party in PARTIES:
+        assert 3 <= len(party.agents) <= LARGEST_PARTY
         # Campaign NEX may differ (Calamidade: Joui returns at 99 beside 50-55).
         assert all(5 <= sheet.nex <= 99 for sheet in party.agents)
-    assert "Joui Jouki" in {sheet.name for party in ICONIC for sheet in party.agents}
+    assert PARTIES[0].preset_id == "iconic_calamidade"
 
 
-def test_every_iconic_agent_has_a_portrait_path() -> None:
-    for party in ICONIC:
+def test_each_class_has_agents_for_a_draw_of_one_class() -> None:
+    # A random draw names each agent after a distinct canon agent of its class.
+    classes = {(sheet.name, sheet.class_name) for party in PARTIES for sheet in party.agents}
+    for class_name in CATALOG.classes:
+        assert sum(cls == class_name for _, cls in classes) >= LARGEST_PARTY
+
+
+def test_every_agent_has_a_portrait_path() -> None:
+    for party in PARTIES:
         assert len(party.portraits) == len(party.agents)
         assert all(
             portrait and portrait.startswith("/art/agents/") and portrait.endswith(".webp")
@@ -68,8 +67,8 @@ def test_every_iconic_agent_has_a_portrait_path() -> None:
         )
 
 
-def test_every_iconic_agent_plays_a_trail() -> None:
-    assert all(sheet.trail for party in ICONIC for sheet in party.agents)
+def test_every_agent_plays_a_trail() -> None:
+    assert all(sheet.trail for party in PARTIES for sheet in party.agents)
 
 
 @pytest.mark.parametrize("party", PARTIES, ids=lambda party: party.preset_id)

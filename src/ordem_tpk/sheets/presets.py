@@ -1,9 +1,9 @@
 """Ready-made parties and threat scenarios (configs/presets/), in the adventure sheet format.
 
-Generic parties are the project's own builds; iconic parties are the publisher's characters
-with the wiki portrait of each agent (docs/adr/0006). Each
-scenario has a generic version (generic_vd_* ids, publishable) and a real version (real
-threat ids only; the stat blocks stay in the local catalog, docs/adr/0001).
+Parties are the publisher's characters with the wiki portrait of each agent (docs/adr/0006),
+marked iconic; the parser still reads a party without the mark or portraits. Each scenario
+has a generic version (generic_vd_* ids, publishable) and a real version (real threat ids only;
+the stat blocks stay in the local catalog, docs/adr/0001).
 """
 
 from collections.abc import Mapping

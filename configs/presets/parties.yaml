@@ -2,19 +2,15 @@
 # from one and edit it. Every sheet is legal by configs/rules.yaml and the rank item limits in
 # configs/encounters.yaml (tests/sheets/test_preset_files.py checks it).
 #
-# Iconic parties come first (docs/adr/0006): the campaigns' agents, with `iconic: true` and a
+# Every party is an iconic one (docs/adr/0006): the campaigns' agents, with `iconic: true` and a
 # `portrait` per agent (web/public/art/agents/, credits in docs/creditos-artes.md). Class comes
 # from the character's wiki infobox; the wiki states no attribute numbers, so attributes, grades
 # and gear are "estimado" from the article (fighting style, weapon) and fitted to the rules.
 # Trails (configs/trails.yaml) follow the wiki where it names a book trail; otherwise the line
-# says "estimado" and the trail is the one that fits the sheet's weapon and style.
-#
-# The generic parties below them are the project's own builds. Compositions: balanced (a
-# combatant, two specialists and an occultist), combatants only, and fragile (three occultists
-# and a specialist); each at NEX 5, 10, 20 and 35. At NEX 20 the attack attribute takes the +1
-# increase (rulebook p. 26); at NEX 35 the attack skill is veteran (first grade raise, p. 26).
+# says "estimado" and the trail is the one that fits the sheet's weapon and style. An agent who
+# plays several campaigns has one sheet per campaign NEX; random draws and the roster take the
+# agent's name and portrait (src/ordem_tpk/api/random_encounter.py, web roster.ts).
 parties:
-# NEX 20 estimado: the wiki gives no NEX for O Segredo na Floresta.
 - id: iconic_calamidade
   label: Arthur, Dante, Joui e Kaiser (Calamidade)
   iconic: true
@@ -226,199 +222,19 @@ parties:
       ranged: trained
     weapon: pistol
     portrait: /art/agents/dante.webp
-- id: balanced_nex5
-  label: Equilibrada, NEX 5%
+# NEX 50 estimado, the same as the Abutres: the other team of Calamidade, the players' Kian
+# side. Class and affinity from the wiki; no NEX given.
+- id: iconic_equipe_kian
+  label: Artemis, T-Bag, Boris e Damir (Calamidade), NEX 50%
+  iconic: true
   agents:
-  - name: Helena
-    class: combatant
-    nex: 5
-    attributes:
-      agility: 2
-      strength: 3
-      intellect: 1
-      presence: 1
-      vigor: 2
-    grades:
-      melee: trained
-      fortitude: trained
-    weapon: katana
-    protection: light
-  - name: Caio
+  - name: Artemis Deordelin Rodrigues
+    # Specialist (wiki, affinity Sangue); a hired killer with a precision rifle (wiki).
     class: specialist
-    nex: 5
+    nex: 50
+    trail: sniper  # estimado: the precision rifle; Mira de Elite makes it proficient
     attributes:
-      agility: 3
-      strength: 1
-      intellect: 2
-      presence: 1
-      vigor: 2
-    grades:
-      ranged: trained
-      initiative: trained
-    weapon: hunting_rifle
-    protection: light
-  - name: Rui
-    class: specialist
-    nex: 5
-    attributes:
-      agility: 2
-      strength: 3
-      intellect: 2
-      presence: 1
-      vigor: 1
-    grades:
-      melee: trained
-      initiative: trained
-    weapon: machete
-    protection: light
-  - name: Lívia
-    class: occultist
-    nex: 5
-    attributes:
-      agility: 2
-      strength: 1
-      intellect: 3
-      presence: 2
-      vigor: 1
-    grades:
-      ranged: trained
-    weapon: pistol
-- id: balanced_nex10
-  label: Equilibrada, NEX 10%
-  agents:
-  - name: Helena
-    class: combatant
-    nex: 10
-    attributes:
-      agility: 2
-      strength: 3
-      intellect: 1
-      presence: 1
-      vigor: 2
-    grades:
-      melee: trained
-      fortitude: trained
-    weapon: katana
-    protection: light
-  - name: Caio
-    class: specialist
-    nex: 10
-    attributes:
-      agility: 3
-      strength: 1
-      intellect: 2
-      presence: 1
-      vigor: 2
-    grades:
-      ranged: trained
-      initiative: trained
-    weapon: hunting_rifle
-    protection: light
-  - name: Rui
-    class: specialist
-    nex: 10
-    attributes:
-      agility: 2
-      strength: 3
-      intellect: 2
-      presence: 1
-      vigor: 1
-    grades:
-      melee: trained
-      initiative: trained
-    weapon: machete
-    protection: light
-  - name: Lívia
-    class: occultist
-    nex: 10
-    attributes:
-      agility: 2
-      strength: 1
-      intellect: 3
-      presence: 2
-      vigor: 1
-    grades:
-      ranged: trained
-    weapon: pistol
-- id: balanced_nex20
-  label: Equilibrada, NEX 20%
-  agents:
-  - name: Helena
-    class: combatant
-    nex: 20
-    attributes:
-      agility: 2
-      strength: 4
-      intellect: 1
-      presence: 1
-      vigor: 2
-    grades:
-      melee: trained
-      fortitude: trained
-    weapon: chainsaw
-    protection: light
-  - name: Caio
-    class: specialist
-    nex: 20
-    attributes:
-      agility: 4
-      strength: 1
-      intellect: 2
-      presence: 1
-      vigor: 2
-    grades:
-      ranged: trained
-      initiative: trained
-    weapon: hunting_rifle
-    protection: light
-  - name: Rui
-    class: specialist
-    nex: 20
-    attributes:
-      agility: 2
-      strength: 4
-      intellect: 2
-      presence: 1
-      vigor: 1
-    grades:
-      melee: trained
-      initiative: trained
-    weapon: machete
-    protection: light
-  - name: Lívia
-    class: occultist
-    nex: 20
-    attributes:
-      agility: 3
-      strength: 1
-      intellect: 3
-      presence: 2
-      vigor: 1
-    grades:
-      ranged: trained
-    weapon: pistol
-- id: balanced_nex35
-  label: Equilibrada, NEX 35%
-  agents:
-  - name: Helena
-    class: combatant
-    nex: 35
-    attributes:
-      agility: 2
-      strength: 4
-      intellect: 1
-      presence: 1
-      vigor: 2
-    grades:
-      melee: veteran
-      fortitude: trained
-    weapon: chainsaw
-    protection: light
-  - name: Caio
-    class: specialist
-    nex: 35
-    attributes:
-      agility: 4
+      agility: 5
       strength: 1
       intellect: 2
       presence: 1
@@ -426,329 +242,353 @@ parties:
     grades:
       ranged: veteran
       initiative: trained
-    weapon: hunting_rifle
-    protection: light
-  - name: Rui
-    class: specialist
-    nex: 35
-    attributes:
-      agility: 2
-      strength: 4
-      intellect: 2
-      presence: 1
-      vigor: 1
-    grades:
-      melee: veteran
-      initiative: trained
-    weapon: machete
-    protection: light
-  - name: Lívia
-    class: occultist
-    nex: 35
-    attributes:
-      agility: 3
-      strength: 1
-      intellect: 3
-      presence: 2
-      vigor: 1
-    grades:
-      ranged: veteran
-    weapon: pistol
-- id: combatants_nex5
-  label: Só combatentes, NEX 5%
-  agents:
-  - name: Bruno
-    class: combatant
-    nex: 5
-    attributes:
-      agility: 2
-      strength: 3
-      intellect: 1
-      presence: 1
-      vigor: 2
-    grades:
-      melee: trained
-      fortitude: trained
-    weapon: katana
-    protection: light
-  - name: Tati
-    class: combatant
-    nex: 5
-    attributes:
-      agility: 2
-      strength: 3
-      intellect: 1
-      presence: 1
-      vigor: 2
-    grades:
-      melee: trained
-      fortitude: trained
-    weapon: katana
-    protection: light
-  - name: Diego
-    class: combatant
-    nex: 5
-    attributes:
-      agility: 3
-      strength: 1
-      intellect: 1
-      presence: 1
-      vigor: 3
-    grades:
-      ranged: trained
-      fortitude: trained
-    weapon: shotgun
-    protection: light
-  - name: Marta
-    class: combatant
-    nex: 5
-    attributes:
-      agility: 3
-      strength: 1
-      intellect: 1
-      presence: 1
-      vigor: 3
-    grades:
-      ranged: trained
-      fortitude: trained
-    weapon: shotgun
-    protection: light
-- id: combatants_nex10
-  label: Só combatentes, NEX 10%
-  agents:
-  - name: Bruno
-    class: combatant
-    nex: 10
-    attributes:
-      agility: 2
-      strength: 3
-      intellect: 1
-      presence: 1
-      vigor: 2
-    grades:
-      melee: trained
-      fortitude: trained
-    weapon: katana
-    protection: light
-  - name: Tati
-    class: combatant
-    nex: 10
-    attributes:
-      agility: 2
-      strength: 3
-      intellect: 1
-      presence: 1
-      vigor: 2
-    grades:
-      melee: trained
-      fortitude: trained
-    weapon: katana
-    protection: light
-  - name: Diego
-    class: combatant
-    nex: 10
-    attributes:
-      agility: 3
-      strength: 1
-      intellect: 1
-      presence: 1
-      vigor: 3
-    grades:
-      ranged: trained
-      fortitude: trained
-    weapon: shotgun
-    protection: light
-  - name: Marta
-    class: combatant
-    nex: 10
-    attributes:
-      agility: 3
-      strength: 1
-      intellect: 1
-      presence: 1
-      vigor: 3
-    grades:
-      ranged: trained
-      fortitude: trained
-    weapon: shotgun
-    protection: light
-- id: combatants_nex20
-  label: Só combatentes, NEX 20%
-  agents:
-  - name: Bruno
-    class: combatant
-    nex: 20
-    attributes:
-      agility: 2
-      strength: 4
-      intellect: 1
-      presence: 1
-      vigor: 2
-    grades:
-      melee: trained
-      fortitude: trained
-    weapon: chainsaw
-    protection: light
-  - name: Tati
-    class: combatant
-    nex: 20
-    attributes:
-      agility: 2
-      strength: 4
-      intellect: 1
-      presence: 1
-      vigor: 2
-    grades:
-      melee: trained
-      fortitude: trained
-    weapon: chainsaw
-    protection: light
-  - name: Diego
-    class: combatant
-    nex: 20
-    attributes:
-      agility: 4
-      strength: 1
-      intellect: 1
-      presence: 1
-      vigor: 3
-    grades:
-      ranged: trained
-      fortitude: trained
-    weapon: assault_rifle
-    protection: light
-  - name: Marta
-    class: combatant
-    nex: 20
-    attributes:
-      agility: 4
-      strength: 1
-      intellect: 1
-      presence: 1
-      vigor: 3
-    grades:
-      ranged: trained
-      fortitude: trained
-    weapon: assault_rifle
-    protection: light
-- id: combatants_nex35
-  label: Só combatentes, NEX 35%
-  agents:
-  - name: Bruno
-    class: combatant
-    nex: 35
-    attributes:
-      agility: 2
-      strength: 4
-      intellect: 1
-      presence: 1
-      vigor: 2
-    grades:
-      melee: veteran
-      fortitude: trained
-    weapon: chainsaw
-    protection: light
-  - name: Tati
-    class: combatant
-    nex: 35
-    attributes:
-      agility: 2
-      strength: 4
-      intellect: 1
-      presence: 1
-      vigor: 2
-    grades:
-      melee: veteran
-      fortitude: trained
-    weapon: chainsaw
-    protection: light
-  - name: Diego
-    class: combatant
-    nex: 35
-    attributes:
-      agility: 4
-      strength: 1
-      intellect: 1
-      presence: 1
-      vigor: 3
-    grades:
-      ranged: veteran
-      fortitude: trained
     weapon: sniper_rifle
     protection: light
-  - name: Marta
-    class: combatant
-    nex: 35
+    portrait: /art/agents/artemis_rodrigues.webp
+  - name: Theodore "T-Bag" Bagwell
+    # Specialist (wiki, affinity Sangue); his Kukri machete (wiki).
+    class: specialist
+    nex: 50
+    trail: infiltrator  # estimado: a melee ambusher
     attributes:
-      agility: 4
+      agility: 3
+      strength: 4
+      intellect: 2
+      presence: 1
+      vigor: 1
+    grades:
+      melee: veteran
+      reflexes: trained
+    weapon: machete
+    protection: light
+    portrait: /art/agents/theodore_bagwell.webp
+  - name: Boris Lukic
+    # Combatant (wiki, affinity Morte); his gadanha -> scythe (wiki).
+    class: combatant
+    nex: 50
+    trail: annihilator  # estimado: one heavy melee weapon
+    attributes:
+      agility: 2
+      strength: 5
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: veteran
+      fortitude: veteran
+    weapon: scythe
+    protection: light
+    portrait: /art/agents/boris_lukic.webp
+  - name: Damir Lukic
+    # Occultist (wiki, affinity Conhecimento); fights with a cursed cane -> baton (wiki).
+    class: occultist
+    nex: 50
+    trail: graduate  # estimado: a ritual caster
+    attributes:
+      agility: 2
       strength: 1
+      intellect: 4
+      presence: 3
+      vigor: 1
+    grades:
+      melee: trained
+    weapon: baton
+    portrait: /art/agents/damir_lukic.webp
+# NEX 45 estimado, the same as the Força D: the other agents of Desconjuração.
+- id: iconic_desconjuracao
+  label: Liz, Erin e Luciano (Desconjuração), NEX 45%
+  iconic: true
+  agents:
+  - name: Elizabeth Webber
+    # Specialist, track Médica de Campo (wiki); her Glock G17 -> pistol (wiki).
+    class: specialist
+    nex: 45
+    trail: field_medic
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 2
+      presence: 3
+      vigor: 1
+    grades:
+      medicine: trained
+      ranged: veteran
+      initiative: trained
+    weapon: pistol
+    protection: light
+    portrait: /art/agents/elizabeth_webber.webp
+  - name: Erin Parker
+    # Specialist (wiki), a mechanical engineer who fights with grenades; grenades are no sheet
+    # weapon, so a pistol (estimado).
+    class: specialist
+    nex: 45
+    trail: technician  # estimado: the engineer
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 4
+      presence: 1
+      vigor: 1
+    grades:
+      ranged: veteran
+    weapon: pistol
+    protection: light
+    portrait: /art/agents/erin_parker.webp
+  - name: Luciano Carvalho
+    # Occultist (wiki), ex-military; an occultist takes no assault rifle, so his Glock 17 ->
+    # pistol (wiki).
+    class: occultist
+    nex: 45
+    trail: intuitive  # estimado: no track on the wiki
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 2
+      presence: 3
+      vigor: 1
+    grades:
+      ranged: veteran
+    weapon: pistol
+    portrait: /art/agents/luciano_carvalho.webp
+# NEX 25 estimado: the wiki gives no NEX for Sinais do Outro Lado. Class and track of each
+# agent from the wiki.
+- id: iconic_sinais_do_outro_lado
+  label: Sinais do Outro Lado, NEX 25%
+  iconic: true
+  agents:
+  - name: Lírio Tellini
+    # Combatant, track Tropa de Choque (wiki); Leonora, his sledgehammer (wiki).
+    class: combatant
+    nex: 25
+    trail: shock_trooper
+    attributes:
+      agility: 1
+      strength: 4
       intellect: 1
       presence: 1
       vigor: 3
     grades:
+      melee: trained
+      fortitude: trained
+    weapon: sledgehammer
+    protection: light
+    portrait: /art/agents/lirio_tellini.webp
+  - name: Dara Alice Venturini
+    # Specialist, track Médica de Campo (wiki); a specialist takes no submachine gun, so a
+    # pistol (estimado).
+    class: specialist
+    nex: 25
+    trail: field_medic
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      medicine: trained
+      ranged: trained
+    weapon: pistol
+    protection: light
+    portrait: /art/agents/dara_venturini.webp
+  - name: Francisco "Chico" Albuquerque
+    # Specialist, track Técnico (wiki); submachine gun on the wiki -> pistol, as Dara.
+    class: specialist
+    nex: 25
+    trail: technician
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 4
+      presence: 1
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+    protection: light
+    portrait: /art/agents/francisco_albuquerque.webp
+  - name: Alexandre "Xande"
+    # Occultist, track Lâmina Paranormal (wiki); his bat (taco) -> baton.
+    class: occultist
+    nex: 25
+    trail: paranormal_blade
+    attributes:
+      agility: 2
+      strength: 3
+      intellect: 2
+      presence: 2
+      vigor: 1
+    grades:
+      melee: trained
+    weapon: baton
+    portrait: /art/agents/alexandre.webp
+  - name: Guilherme "Guizo" Santos
+    # Occultist, track Graduado (wiki); machete (wiki).
+    class: occultist
+    nex: 25
+    trail: graduate
+    attributes:
+      agility: 2
+      strength: 2
+      intellect: 3
+      presence: 2
+      vigor: 1
+    grades:
+      melee: trained
+    weapon: machete
+    portrait: /art/agents/guilherme_santos.webp
+# NEX 20 estimado: the wiki gives no NEX for O Segredo na Floresta; Cristopher would be about
+# 40% (wiki, from the narrator).
+- id: iconic_segredo_na_floresta
+  label: O Segredo na Floresta, NEX 20%
+  iconic: true
+  agents:
+  - name: Elizabeth Webber
+    class: specialist
+    nex: 20
+    trail: field_medic
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 2
+      presence: 3
+      vigor: 1
+    grades:
+      medicine: trained
+      ranged: trained
+      initiative: trained
+    weapon: pistol
+    protection: light
+    portrait: /art/agents/elizabeth_webber.webp
+  - name: Arthur Cervero
+    class: specialist
+    nex: 20
+    trail: sniper  # wiki track Atirador de Elite
+    attributes:
+      agility: 4
+      strength: 1
+      intellect: 2
+      presence: 1
+      vigor: 2
+    grades:
+      ranged: trained
+      initiative: trained
+    weapon: hunting_rifle
+    protection: light
+    portrait: /art/agents/arthur_cervero.webp
+  - name: Joui Jouki
+    # Before Desconjuração he trains agility (wiki); katana (wiki).
+    class: combatant
+    nex: 20
+    trail: annihilator  # estimado: katana melee build
+    attributes:
+      agility: 3
+      strength: 3
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: trained
+      reflexes: trained
+    weapon: katana
+    protection: light
+    portrait: /art/agents/joui_jouki.webp
+  - name: Cesar "Kaiser" Cohen
+    class: combatant
+    nex: 20
+    trail: special_operations  # estimado: agile ranged build
+    attributes:
+      agility: 4
+      strength: 1
+      intellect: 3
+      presence: 1
+      vigor: 1
+    grades:
+      ranged: trained
+      initiative: trained
+    weapon: submachine_gun
+    protection: light
+    portrait: /art/agents/cesar_cohen.webp
+  - name: Cristopher Cohen
+    # About 40% (wiki); a veteran agent of the Ordem. Class, trail and weapon estimado.
+    class: combatant
+    nex: 40
+    trail: field_commander  # estimado: the veteran who leads
+    attributes:
+      agility: 3
+      strength: 1
+      intellect: 2
+      presence: 3
+      vigor: 1
+    grades:
       ranged: veteran
       fortitude: trained
-    weapon: sniper_rifle
+    weapon: shotgun
     protection: light
-- id: fragile_nex5
-  label: Frágil (três ocultistas), NEX 5%
+    portrait: /art/agents/cristopher_cohen.webp
+# NEX 10 estimado: A Ordem Paranormal ran on an earlier system with no classes, so every class
+# and trail here is estimado from the agent's weapons and role in the wiki article.
+- id: iconic_ordem_paranormal
+  label: A Ordem Paranormal, NEX 10%
+  iconic: true
   agents:
-  - name: Íris
-    class: occultist
-    nex: 5
+  - name: Thiago Fritz
+    # Pistol, his father's sword and a shield (wiki): the sword makes him the fighter.
+    class: combatant
+    nex: 10
+    trail: warrior  # estimado
     attributes:
       agility: 2
-      strength: 1
-      intellect: 3
+      strength: 3
+      intellect: 1
       presence: 2
       vigor: 1
     grades:
-      ranged: trained
-    weapon: pistol
-  - name: Otto
-    class: occultist
-    nex: 5
-    attributes:
-      agility: 2
-      strength: 1
-      intellect: 3
-      presence: 2
-      vigor: 1
-    grades:
-      ranged: trained
-    weapon: pistol
-  - name: Nara
-    class: occultist
-    nex: 5
-    attributes:
-      agility: 2
-      strength: 1
-      intellect: 3
-      presence: 2
-      vigor: 1
-    grades:
-      ranged: trained
-    weapon: pistol
-  - name: Pedro
+      melee: trained
+      fortitude: trained
+    weapon: sword
+    protection: light
+    portrait: /art/agents/thiago_fritz.webp
+  - name: Elizabeth Webber
+    # Track Médica de Campo (wiki); pistol (wiki).
     class: specialist
-    nex: 5
+    nex: 10
+    trail: field_medic
     attributes:
       agility: 3
       strength: 1
       intellect: 2
-      presence: 1
-      vigor: 2
+      presence: 2
+      vigor: 1
     grades:
+      medicine: trained
       ranged: trained
       initiative: trained
-    weapon: hunting_rifle
+    weapon: pistol
     protection: light
-- id: fragile_nex10
-  label: Frágil (três ocultistas), NEX 10%
-  agents:
-  - name: Íris
+    portrait: /art/agents/elizabeth_webber.webp
+  - name: Alexsander Kothe
+    # Restless and impulsive (wiki); weapon estimado.
+    class: specialist
+    nex: 10
+    trail: infiltrator  # estimado
+    attributes:
+      agility: 3
+      strength: 2
+      intellect: 2
+      presence: 1
+      vigor: 1
+    grades:
+      ranged: trained
+      reflexes: trained
+    weapon: pistol
+    protection: light
+    portrait: /art/agents/alexsander_kothe.webp
+  - name: Daniel Hartmann
+    # A writer who reads the occultists' symbols (wiki); revolver (wiki).
     class: occultist
     nex: 10
+    trail: graduate  # estimado
     attributes:
       agility: 2
       strength: 1
@@ -757,148 +597,5 @@ parties:
       vigor: 1
     grades:
       ranged: trained
-    weapon: pistol
-  - name: Otto
-    class: occultist
-    nex: 10
-    attributes:
-      agility: 2
-      strength: 1
-      intellect: 3
-      presence: 2
-      vigor: 1
-    grades:
-      ranged: trained
-    weapon: pistol
-  - name: Nara
-    class: occultist
-    nex: 10
-    attributes:
-      agility: 2
-      strength: 1
-      intellect: 3
-      presence: 2
-      vigor: 1
-    grades:
-      ranged: trained
-    weapon: pistol
-  - name: Pedro
-    class: specialist
-    nex: 10
-    attributes:
-      agility: 3
-      strength: 1
-      intellect: 2
-      presence: 1
-      vigor: 2
-    grades:
-      ranged: trained
-      initiative: trained
-    weapon: hunting_rifle
-    protection: light
-- id: fragile_nex20
-  label: Frágil (três ocultistas), NEX 20%
-  agents:
-  - name: Íris
-    class: occultist
-    nex: 20
-    attributes:
-      agility: 3
-      strength: 1
-      intellect: 3
-      presence: 2
-      vigor: 1
-    grades:
-      ranged: trained
-    weapon: pistol
-  - name: Otto
-    class: occultist
-    nex: 20
-    attributes:
-      agility: 3
-      strength: 1
-      intellect: 3
-      presence: 2
-      vigor: 1
-    grades:
-      ranged: trained
-    weapon: pistol
-  - name: Nara
-    class: occultist
-    nex: 20
-    attributes:
-      agility: 3
-      strength: 1
-      intellect: 3
-      presence: 2
-      vigor: 1
-    grades:
-      ranged: trained
-    weapon: pistol
-  - name: Pedro
-    class: specialist
-    nex: 20
-    attributes:
-      agility: 4
-      strength: 1
-      intellect: 2
-      presence: 1
-      vigor: 2
-    grades:
-      ranged: trained
-      initiative: trained
-    weapon: hunting_rifle
-    protection: light
-- id: fragile_nex35
-  label: Frágil (três ocultistas), NEX 35%
-  agents:
-  - name: Íris
-    class: occultist
-    nex: 35
-    attributes:
-      agility: 3
-      strength: 1
-      intellect: 3
-      presence: 2
-      vigor: 1
-    grades:
-      ranged: veteran
-    weapon: pistol
-  - name: Otto
-    class: occultist
-    nex: 35
-    attributes:
-      agility: 3
-      strength: 1
-      intellect: 3
-      presence: 2
-      vigor: 1
-    grades:
-      ranged: veteran
-    weapon: pistol
-  - name: Nara
-    class: occultist
-    nex: 35
-    attributes:
-      agility: 3
-      strength: 1
-      intellect: 3
-      presence: 2
-      vigor: 1
-    grades:
-      ranged: veteran
-    weapon: pistol
-  - name: Pedro
-    class: specialist
-    nex: 35
-    attributes:
-      agility: 4
-      strength: 1
-      intellect: 2
-      presence: 1
-      vigor: 2
-    grades:
-      ranged: veteran
-      initiative: trained
-    weapon: hunting_rifle
-    protection: light
+    weapon: revolver
+    portrait: /art/agents/daniel_hartmann.webp
