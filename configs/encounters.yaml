@@ -81,6 +81,11 @@ sampling:
   tactics_sampling:
     range: [1, 20]
     optimal_probability: 0.1
+    # The GM's style (docs/adr/0019), drawn after both λ when the table is not optimal: with
+    # random_gm_probability the threats choose at random (λ = 0); otherwise the GM's mercy
+    # is Beta(a, b) over [0, 1], most tables near the middle.
+    random_gm_probability: 0.1
+    gm_mercy_beta: [2, 2]
   stat_perturbation:
     probability: 0.4
     hit_points_factor: [0.6, 1.6]

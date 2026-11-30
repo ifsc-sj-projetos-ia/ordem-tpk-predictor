@@ -77,7 +77,7 @@ def test_stat_perturbation_is_optional() -> None:
 
 def test_repo_config_draws_tactics_levels() -> None:
     settings = parse_sampling_settings(sampling_section(), load_config("rules.yaml"))
-    assert settings.tactics == TacticsSampling((1.0, 20.0), 0.1)
+    assert settings.tactics == TacticsSampling((1.0, 20.0), 0.1, 0.1, (2.0, 2.0))
     without = sampling_section(tactics_sampling=None)
     assert parse_sampling_settings(without, load_config("rules.yaml")).tactics is None
 

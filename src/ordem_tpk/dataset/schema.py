@@ -27,7 +27,8 @@ FEATURE_COLUMNS: tuple[str, ...] = (
     "rounds_for_threats_to_drop_party",  # party HP total / threat damage per round
     "rounds_for_party_to_drop_threats",  # Σ per threat of its HP / party damage on it
     "party_tactics",  # softmax precision λ of the agents' choices (docs/adr/0013), capped
-    "gm_tactics",  # softmax precision λ of the threats' choices, capped
+    "gm_tactics",  # softmax precision λ of the threats' choices, capped; 0 plays at random
+    "gm_mercy",  # 0 to 1: how far the GM spares the party when picking targets (docs/adr/0019)
     # Mechanics the HP and damage columns miss (model/mechanics_features, docs/adr/0014).
     "party_trail_damage_per_round_min",  # expected, of trail purchases, weakest threat
     "party_healing_per_scene",  # expected HP healing rituals and Paramédico put back
@@ -77,6 +78,8 @@ TPK_RISK_DIRECTION: dict[str, int] = {
     # Left to the model until the sensitivity pilot (reports/policy_sensitivity) settles a sign.
     "party_tactics": 0,
     "gm_tactics": 0,
+    # Measured: sparing hurt agents and spreading attacks lowers the TPK (docs/adr/0019).
+    "gm_mercy": -1,
     "party_trail_damage_per_round_min": -1,
     "party_healing_per_scene": -1,
     "party_first_aid_chance": -1,

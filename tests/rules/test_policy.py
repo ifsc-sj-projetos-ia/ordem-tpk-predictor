@@ -147,6 +147,7 @@ def test_optimal_tactics_reproduce_the_greedy_simulator_exactly() -> None:
     # damage, combat for combat. Recorded before rules.policy existed; re-recorded when the
     # Ataque Especial started splitting its +5s between test and damage (rulebook p. 24), and
     # when the occultist's hex rituals, Embaralhar and Sangue de Ferro came in (docs/adr/0017).
+    # The GM's mercy at 0 (docs/adr/0019) seats no style and keeps the same digest.
     catalog = load_catalog(
         CONFIGS / "rules.yaml", CONFIGS / "generic_threats.yaml", CONFIGS / "encounters.yaml"
     )
@@ -156,7 +157,7 @@ def test_optimal_tactics_reproduce_the_greedy_simulator_exactly() -> None:
     outcomes = []
     for seed in range(60):
         spec = sample_encounter(Random(seed), catalog, settings)
-        spec = replace(spec, party_tactics=OPTIMAL, gm_tactics=OPTIMAL)
+        spec = replace(spec, party_tactics=OPTIMAL, gm_tactics=OPTIMAL, gm_mercy=0.0)
         result = fight(Random(1000 + seed), catalog, spec)
         outcomes.append((result.tpk, result.rounds, result.agent_statuses, result.threat_damage))
     digest = hashlib.sha256(repr(outcomes).encode()).hexdigest()

@@ -91,15 +91,20 @@ def build_encounter(
 
 
 def spec_features(catalog: Catalog, spec: EncounterSpec) -> dict[str, float]:
-    """The model features of ``spec``: its fresh beings, both sides' tactics, its surprised
-    side and the catalog's reaction and care rules.
+    """The model features of ``spec``: its fresh beings, both sides' tactics, the GM's mercy,
+    its surprised side and the catalog's reaction and care rules.
 
     ``spec_features(catalog, spec)["party_tactics"]``
     """
     party, threats = build_encounter(catalog, spec)
     table = TableRules(spec.surprise, catalog.reaction_rules, catalog.care_rules)
     return encounter_features(
-        party, threats, party_tactics=spec.party_tactics, gm_tactics=spec.gm_tactics, table=table
+        party,
+        threats,
+        party_tactics=spec.party_tactics,
+        gm_tactics=spec.gm_tactics,
+        gm_mercy=spec.gm_mercy,
+        table=table,
     )
 
 
@@ -118,6 +123,7 @@ def fight(rng: Random, catalog: Catalog, spec: EncounterSpec) -> CombatResult:
         reactions=reactions,
         party_tactics=spec.party_tactics,
         gm_tactics=spec.gm_tactics,
+        gm_mercy=spec.gm_mercy,
     )
 
 

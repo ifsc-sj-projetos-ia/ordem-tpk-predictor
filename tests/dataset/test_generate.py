@@ -1,3 +1,4 @@
+from dataclasses import replace
 from functools import partial
 from random import Random
 
@@ -141,3 +142,5 @@ def test_rows_record_each_side_tactics_with_optimal_at_the_cap() -> None:
     assert all(1.0 <= level <= 20.0 for level in levels - {TACTICS_FEATURE_CAP})
     spec = EncounterSpec(sample_encounter(Random(1), tiny_catalog(), settings).party, ("zombie",))
     assert spec_features(tiny_catalog(), spec)["gm_tactics"] == TACTICS_FEATURE_CAP
+    merciful = spec_features(tiny_catalog(), replace(spec, gm_mercy=0.4))
+    assert merciful["gm_mercy"] == 0.4

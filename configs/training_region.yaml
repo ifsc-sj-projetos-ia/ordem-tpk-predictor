@@ -73,6 +73,9 @@ bounds:
   gm_tactics:
     low: 1.016
     high: 50.0
+  gm_mercy:
+    low: 0.0
+    high: 1.0
   party_trail_damage_per_round_min:
     low: 0.0
     high: 330.2084

@@ -57,11 +57,15 @@ class TacticsSampling:
 
     With ``optimal_probability`` both sides play the argmax (λ = ∞, the simulator before
     the softmax policy); otherwise the party's and the GM's λ are drawn apart, log-uniform
-    over ``tactics_range``.
+    over ``tactics_range``. Then, with ``random_gm_probability``, the GM plays at random
+    (λ = 0); otherwise the GM's mercy (rules.gm_style) is drawn from Beta(``gm_mercy_beta``),
+    and no ``gm_mercy_beta`` keeps it at 0 (docs/adr/0019).
     """
 
     tactics_range: tuple[float, float]
     optimal_probability: float
+    random_gm_probability: float = 0.0
+    gm_mercy_beta: tuple[float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -191,7 +195,13 @@ def _boundary_sampling(raw: Mapping[str, Any]) -> BoundarySampling:
 
 def _tactics_sampling(raw: Mapping[str, Any]) -> TacticsSampling:
     # _ratio_range keeps low > 0, which the log-uniform draw needs.
-    return TacticsSampling(_ratio_range(raw["range"]), _probability(raw["optimal_probability"]))
+    beta = raw.get("gm_mercy_beta")
+    return TacticsSampling(
+        _ratio_range(raw["range"]),
+        _probability(raw["optimal_probability"]),
+        _probability(raw.get("random_gm_probability", 0.0)),
+        None if beta is None else _ratio_range(beta),
+    )
 
 
 def _stat_perturbation(raw: Mapping[str, Any]) -> StatPerturbation:

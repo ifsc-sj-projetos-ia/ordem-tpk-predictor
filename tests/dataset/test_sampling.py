@@ -177,7 +177,7 @@ def test_approximated_encounter_needs_an_approximated_threat() -> None:
 def test_tactics_are_optimal_without_settings_and_drawn_log_uniform_with_them() -> None:
     assert {spec.party_tactics for spec in encounters()} == {OPTIMAL}
     settings = tiny_settings(tactics=TacticsSampling((1.0, 20.0), 0.1))
-    draws = [sample_tactics(Random(seed), settings) for seed in range(2000)]
+    draws = [sample_tactics(Random(seed), settings)[:2] for seed in range(2000)]
     optimal = [pair for pair in draws if pair == (OPTIMAL, OPTIMAL)]
     finite = [value for pair in draws if pair not in optimal for value in pair]
     assert 150 < len(optimal) < 250
@@ -186,3 +186,18 @@ def test_tactics_are_optimal_without_settings_and_drawn_log_uniform_with_them() 
     assert 0.45 < sum(value < 20**0.5 for value in finite) / len(finite) < 0.55
     spec = sample_encounter(Random(3), tiny_catalog(), settings)
     assert spec.party == sample_encounter(Random(3), tiny_catalog(), tiny_settings()).party
+
+
+def test_gm_style_draws_random_gms_and_mostly_moderate_mercy() -> None:
+    assert sample_tactics(Random(1), tiny_settings(tactics=TacticsSampling((1, 20), 0)))[2] == 0
+    settings = tiny_settings(tactics=TacticsSampling((1.0, 20.0), 0.1, 0.1, (2.0, 2.0)))
+    draws = [sample_tactics(Random(seed), settings) for seed in range(2000)]
+    finite = [draw for draw in draws if draw[1] != OPTIMAL]
+    random_gm = [draw for draw in finite if draw[1] == 0.0]
+    assert all(draw[2] == 0.0 for draw in random_gm)
+    assert 140 < len(random_gm) < 220
+    mercy = [draw[2] for draw in finite if draw[1] > 0]
+    assert all(0 < value < 1 for value in mercy)
+    # Beta(2, 2): about 69% of the tables between 0.25 and 0.75.
+    assert 0.63 < sum(0.25 < value < 0.75 for value in mercy) / len(mercy) < 0.75
+    assert all(draw[2] == 0.0 for draw in draws if draw[1] == OPTIMAL)

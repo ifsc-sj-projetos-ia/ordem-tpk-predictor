@@ -27,7 +27,8 @@ class EncounterSpec:
 
     ``threat_ids`` may repeat an id; each repeat is another copy of that threat.
     ``surprise`` is the side that starts surprised, None for neither (rulebook p. 83).
-    ``party_tactics`` and ``gm_tactics`` are each side's softmax precision λ (rules.policy).
+    ``party_tactics`` and ``gm_tactics`` are each side's softmax precision λ (rules.policy);
+    ``gm_mercy`` how mercifully the GM picks targets, 0 for focus fire (rules.gm_style).
     """
 
     party: tuple[AgentBuild, ...]
@@ -35,6 +36,7 @@ class EncounterSpec:
     surprise: Side | None = None
     party_tactics: float = OPTIMAL
     gm_tactics: float = OPTIMAL
+    gm_mercy: float = 0.0
 
 
 def sample_encounter(rng: Random, catalog: Catalog, settings: SamplingSettings) -> EncounterSpec:
@@ -72,18 +74,22 @@ def sample_surprise(rng: Random, settings: SamplingSettings) -> Side | None:
     return None
 
 
-def sample_tactics(rng: Random, settings: SamplingSettings) -> tuple[float, float]:
-    """The party's and the GM's λ for one encounter (docs/adr/0013); both OPTIMAL with no
-    ``tactics_sampling`` or on the optimal draw. Drawn last, so the rest of the encounter
-    is what the same seed gave before.
+def sample_tactics(rng: Random, settings: SamplingSettings) -> tuple[float, float, float]:
+    """The party's λ, the GM's λ and the GM's mercy for one encounter (docs/adr/0013, 0019);
+    OPTIMAL, OPTIMAL and 0 with no ``tactics_sampling`` or on the optimal draw. Drawn last,
+    and the mercy after both λ, so the rest of the encounter is what the same seed gave before.
 
-    ``sample_tactics(Random(1), settings)`` -> ``(3.7, 12.1)``, say.
+    ``sample_tactics(Random(1), settings)`` -> ``(3.7, 12.1, 0.42)``, say.
     """
     tactics = settings.tactics
     if tactics is None or rng.random() < tactics.optimal_probability:
-        return OPTIMAL, OPTIMAL
+        return OPTIMAL, OPTIMAL, 0.0
     low, high = (math.log(bound) for bound in tactics.tactics_range)
-    return math.exp(rng.uniform(low, high)), math.exp(rng.uniform(low, high))
+    party, gm = math.exp(rng.uniform(low, high)), math.exp(rng.uniform(low, high))
+    if rng.random() < tactics.random_gm_probability:
+        return party, 0.0, 0.0
+    beta = tactics.gm_mercy_beta
+    return party, gm, 0.0 if beta is None else rng.betavariate(*beta)
 
 
 def sample_approximated_encounter(

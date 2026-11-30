@@ -23,6 +23,7 @@ commit em que é usado pela primeira vez.
 | Ameaça aproximada | `approximated_threats` | Ameaça sorteada como as outras, mas com habilidades especiais que o simulador só aproxima (ADR 0011) |
 | Ameaça genérica | `generic_threat` | Ameaça sintética de um VD, derivada das fichas reais (ADR 0004) |
 | Nível de jogo da mesa (casual, atenta, otimizada) | `party_tactics`, `gm_tactics` (λ, `DecisionPolicy`) | Precisão do softmax com que os agentes e o mestre escolhem entre as opções; ∞ (`OPTIMAL`) sempre escolhe a melhor (ADR 0013) |
+| Estilo do mestre (aleatório, equilibrado, otimizado) | `gm_tactics` + `gm_mercy` (`GmStyle`) | Como o mestre joga as ameaças: ao acaso (λ 0), poupando os agentes (piedade de 0 a 1: espalha os ataques, evita quem está machucado, revida em quem mais o feriu) ou focando quem tem menos PV (λ ∞, piedade 0) (ADR 0019) |
 
 ## Personagem
 

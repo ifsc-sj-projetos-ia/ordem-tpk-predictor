@@ -35,3 +35,9 @@ def test_tactics_read_as_the_interface_play_levels() -> None:
     assert factor_fact("party_tactics", 2.0) == "Os agentes jogam de forma casual"
     assert factor_fact("gm_tactics", 5.0) == "O mestre joga as ameaças de forma atenta"
     assert factor_fact("gm_tactics", 50.0) == "O mestre joga as ameaças de forma otimizada"
+    assert factor_fact("gm_tactics", 0.0) == "O mestre joga as ameaças de forma aleatória"
+
+
+def test_gm_mercy_reads_as_how_much_the_gm_spares_the_agents() -> None:
+    assert factor_fact("gm_mercy", 0.0) == "O mestre não poupa os agentes"
+    assert factor_fact("gm_mercy", 0.5) == "O mestre poupa um pouco os agentes"

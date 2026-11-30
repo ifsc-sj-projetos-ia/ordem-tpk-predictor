@@ -179,6 +179,7 @@ FEATURE_LABELS: Mapping[str, str] = {
     "rounds_for_party_to_drop_threats": "Rodadas para o grupo derrubar as ameaças",
     "party_tactics": "Nível de jogo dos agentes",
     "gm_tactics": "Nível de jogo do mestre",
+    "gm_mercy": "Quanto o mestre poupa os agentes",
     "party_trail_damage_per_round_min": "Dano extra das trilhas na ameaça mais resistente",
     "party_healing_per_scene": "Cura do grupo na cena",
     "party_first_aid_chance": "Chance de primeiros socorros",

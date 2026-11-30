@@ -60,17 +60,18 @@ def damage_per_round(attackers: Sequence[Being], targets: Sequence[Being]) -> fl
     )
 
 
-def encounter_features(
+def encounter_features(  # noqa: PLR0913 - the beings plus each independent knob of the table
     party: Sequence[PartyMember],
     threats: Sequence[ThreatMember],
     *,
     party_tactics: float = OPTIMAL,
     gm_tactics: float = OPTIMAL,
+    gm_mercy: float = 0.0,
     table: TableRules = TableRules(),
 ) -> dict[str, float]:
     """Every FEATURE_COLUMNS value for one encounter, from fresh (full HP) beings, the
     tactics level (λ, rules.policy) each side plays at, capped at ``TACTICS_FEATURE_CAP``,
-    and the ``table`` rules the mechanics features read.
+    the GM's mercy (rules.gm_style) and the ``table`` rules the mechanics features read.
 
     ``encounter_features([(build, build_agent(build, levels))], [(spec, spawn_threat(spec))])``
     """
@@ -90,6 +91,7 @@ def encounter_features(
     features |= drop_clocks(agents, enemies, table.reactions)
     features["party_tactics"] = min(party_tactics, TACTICS_FEATURE_CAP)
     features["gm_tactics"] = min(gm_tactics, TACTICS_FEATURE_CAP)
+    features["gm_mercy"] = gm_mercy
     features |= _mechanics_features(agents, enemies, table)
     return {column: features[column] for column in FEATURE_COLUMNS}
 

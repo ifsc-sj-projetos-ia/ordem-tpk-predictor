@@ -34,6 +34,24 @@ def _play_level(tactics: float) -> str:
     return next((name for top, name in PLAY_LEVELS if tactics < top), "otimizada")
 
 
+def _gm_play_level(tactics: float) -> str:
+    """A GM at λ 0 picks at random (docs/adr/0019); otherwise the play levels above."""
+    return "aleatória" if tactics == 0 else _play_level(tactics)
+
+
+# Mercy (docs/adr/0019) up to each bound reads as: focus fire, the balanced GM, a gentle one.
+MERCY_LEVELS = ((0.2, "não poupa"), (0.65, "poupa um pouco"))
+
+
+def _mercy_level(mercy: float) -> str:
+    """How the GM spares the agents at a given mercy.
+
+    >>> _mercy_level(0.0), _mercy_level(0.5), _mercy_level(1.0)
+    ('não poupa', 'poupa um pouco', 'poupa muito')
+    """
+    return next((name for top, name in MERCY_LEVELS if mercy < top), "poupa muito")
+
+
 def _percent(share: float) -> str:
     return str(round(100 * share))
 
@@ -74,7 +92,8 @@ FACTOR_SENTENCES: Mapping[str, tuple[str, Callable[[float], str]]] = {
     "n_occultist": ("Ocultistas no grupo: {value}", _whole),
     "nex_mean": ("O NEX médio do grupo é {value}%", _whole),
     "party_tactics": ("Os agentes jogam de forma {value}", _play_level),
-    "gm_tactics": ("O mestre joga as ameaças de forma {value}", _play_level),
+    "gm_tactics": ("O mestre joga as ameaças de forma {value}", _gm_play_level),
+    "gm_mercy": ("O mestre {value} os agentes", _mercy_level),
     "party_trail_damage_per_round_min": (
         "Na ameaça mais resistente, as trilhas somam cerca de {value} de dano por rodada",
         _one_place,
