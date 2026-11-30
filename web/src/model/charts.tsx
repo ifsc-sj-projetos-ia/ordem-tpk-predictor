@@ -476,13 +476,13 @@ export function CalibrationChart({
   ];
   return (
     <ChartCard
-      title="Calibração do modelo"
+      title="Quando diz X%, acontece X%?"
       legend={
         <>
           {series.map((s) => (
             <Key key={s.key} color={s.color} label={s.label} />
           ))}
-          <Key color="var(--muted)" label="perfeito" dashed />
+          <Key color="var(--muted)" label="acerto perfeito" dashed />
         </>
       }
       table={
@@ -511,7 +511,7 @@ export function CalibrationChart({
             tick={tick}
             {...axis}
             label={{
-              value: "previsto",
+              value: "chance prevista",
               position: "insideBottom",
               offset: -10,
               fill: "var(--muted)",
@@ -527,6 +527,14 @@ export function CalibrationChart({
             tick={tick}
             width={48}
             {...axis}
+            label={{
+              value: "aconteceu",
+              angle: -90,
+              position: "insideLeft",
+              offset: 10,
+              fill: "var(--muted)",
+              fontSize: 13,
+            }}
           />
           <ReferenceLine
             segment={[
@@ -538,8 +546,8 @@ export function CalibrationChart({
           />
           <Tooltip
             {...tooltipLook}
-            labelFormatter={(x) => `previsto ${percent(Number(x))}`}
-            formatter={(value, name) => [percent(Number(value)), name]}
+            labelFormatter={(x) => `disse ${percent(Number(x))}`}
+            formatter={(value, name) => [`aconteceu ${percent(Number(value))}`, name]}
           />
           {series.map((s) => (
             <Line
