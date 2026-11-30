@@ -98,3 +98,12 @@ def _read_report(path: Path) -> Any:
     if not path.exists():
         return None
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def training_nex_levels(context: ApiContext) -> list[int]:
+    """The catalog's NEX levels up to the highest the dataset sampled.
+
+    ``training_nex_levels(context)[-1] == context.demo.settings.max_nex``
+    """
+    settings = context.demo.settings
+    return [nex for nex in context.demo.catalog.nex_levels if nex <= settings.max_nex]

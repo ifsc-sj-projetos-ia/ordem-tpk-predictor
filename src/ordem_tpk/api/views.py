@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ordem_tpk.api import schemas
-from ordem_tpk.api.context import ApiContext
+from ordem_tpk.api.context import ApiContext, training_nex_levels
 from ordem_tpk.api.sheets import from_choice, from_sheet
 from ordem_tpk.demo.encounter_form import threat_options
 from ordem_tpk.demo.labels import CLASS_LABELS, PROTECTION_LABELS, WEAPON_LABELS, label
@@ -34,7 +34,7 @@ def catalog_view(context: ApiContext) -> schemas.CatalogView:
     ]
     return schemas.CatalogView(
         source=catalog_kind(context.demo.source.is_real),
-        nex_levels=[nex for nex in catalog.nex_levels if nex <= settings.max_nex],
+        nex_levels=training_nex_levels(context),
         classes=[
             schemas.ClassOption(
                 id=name,

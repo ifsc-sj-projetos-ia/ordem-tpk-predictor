@@ -10,7 +10,7 @@ from dataclasses import replace
 
 from ordem_tpk.api import schemas
 from ordem_tpk.api.answers import training_reasons
-from ordem_tpk.api.context import ApiContext
+from ordem_tpk.api.context import ApiContext, training_nex_levels
 from ordem_tpk.api.problems import ProblemsError
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.demo.encounter_form import assess_encounter, threat_lineup
@@ -64,12 +64,6 @@ def sweep_variants(
         )
         for count in range(1, top + 1)
     ]
-
-
-def training_nex_levels(context: ApiContext) -> list[int]:
-    """The catalog's NEX levels up to the highest the dataset sampled (GET /api/catalog)."""
-    settings = context.demo.settings
-    return [nex for nex in context.demo.catalog.nex_levels if nex <= settings.max_nex]
 
 
 def threat_count_target(context: ApiContext, vary: schemas.Vary) -> tuple[str, int]:
