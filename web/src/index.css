@@ -27,9 +27,10 @@
 }
 
 @theme {
-  --font-display: "Epilogue", system-ui, sans-serif;
-  --font-text: "Epilogue", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* the rulebook's register: a classic serif for names and numbers, a humanist sans for the
+     little text left; both bundled by @fontsource (main.tsx), so the app works offline */
+  --font-display: "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, serif;
+  --font-text: "Source Sans 3 Variable", "Source Sans 3", system-ui, sans-serif;
   /* the kit's type scale (system.css): label 13, small 14, body 16, card 20, h3 28 */
   --text-label: 13px;
   --text-small: 14px;
@@ -83,112 +84,100 @@
   }
 }
 
-/* Fonts are bundled, not fetched from Google, so the interface works offline. */
-@font-face {
-  font-family: "Epilogue";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("./fonts/epilogue-latin-wght-normal.woff2") format("woff2-variations");
-}
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 100 800;
-  font-display: swap;
-  src: url("./fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
-}
-
-/* start.mjs brand --page software --bg #0A0A0A --ink #E9E2D2 --accent #C70048 --surface #121212
-   --type epilogue --radius sharp, kept as printed: the rulebook's near-black grounds, bone ink and
-   a carmine red. Unlayered on purpose: it must override the kit's own defaults, which sit in the
-   kit layer. Dark is the default theme. */
+/* The ritual palette: near-black with a warm cast, bone ink and one dried-blood red, like the
+   rulebook's pages. Unlayered on purpose: it must override the kit's own defaults, which sit in
+   the kit layer. Dark is the default theme. */
 :root {
-  --p-bg: #0a0a0a;
-  --p-surface: #121212;
-  --p-ink: #e9e2d2;
-  --p-muted: #827e76;
-  --p-accent: #c70048;
+  --p-bg: #0c0908;
+  --p-surface: #150f0e;
+  --p-ink: #ebe1d1;
+  --p-muted: #958a7e;
+  --p-accent: #9e1b24;
   --p-accent-ink: #ffffff;
-  --p-action: #c70048;
+  --p-action: #9e1b24;
   --p-action-ink: #ffffff;
-  --p-inv-bg: #e9e2d2;
-  --p-inv-surface: #d7d0c2;
-  --p-inv-ink: #0a0a0a;
-  --p-inv-muted: #54514c;
-  --p-inv-accent: #c70048;
+  --p-inv-bg: #ebe1d1;
+  --p-inv-surface: #ddd1bd;
+  --p-inv-ink: #0c0908;
+  --p-inv-muted: #5a4f47;
+  --p-inv-accent: #8c1520;
   --p-inv-accent-ink: #ffffff;
-  --p-inv-action: #c70048;
+  --p-inv-action: #8c1520;
   --p-inv-action-ink: #ffffff;
-  --font-display: "Epilogue", system-ui, sans-serif;
-  --font-text: "Epilogue", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 400;
-  --display-tracking: -0.035em;
-  --display-tracking-xl: -0.045em;
+  --font-display: "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, serif;
+  --font-text: "Source Sans 3 Variable", "Source Sans 3", system-ui, sans-serif;
+  /* no monospace anywhere: the kit's .mono and every figure fall back to the text face */
+  --font-mono: var(--font-text);
+  --display-weight: 600;
+  --display-tracking: 0;
+  --display-tracking-xl: -0.01em;
   --ly-scale: 0.97;
 }
 
-/* App tokens on top of the printed palette. --danger-text is the accent lifted to 4.5:1 for
-   small red words; the filled accent is only for the primary button and the risk bar.
-   Element marks keep the book's colours (Energia purple included): they label data, they are
-   not the page's accent. */
+/* App tokens on top of the palette. --danger-text is the red lifted to 4.5:1 for small red
+   words; the filled red is only for the primary button and the counts. Element marks keep the
+   book's colours (Energia purple included): they label data, they are not the page's accent. */
 :root {
   color-scheme: dark;
-  --danger-text: #ff3b7f;
-  --hairline: #1e1e1e;
+  /* Cormorant sets old-style figures by default; the numbers here are data, so they line up */
+  font-variant-numeric: lining-nums;
+  --danger-text: #e04a55;
+  --hairline: #241a18;
   --panel: var(--p-surface);
-  --el-blood: #d6213d;
-  --el-death: #8a8c93;
-  --el-knowledge: #d9a520;
-  --el-energy: #a35cff;
-  --el-fear: #e9e2d2;
-  --el-none: #6f6a64;
+  --el-blood: #d0303c;
+  --el-death: #9a938b;
+  --el-knowledge: #d4a72c;
+  --el-energy: #9a62e0;
+  --el-fear: #ebe1d1;
+  --el-none: #7a6f66;
   --el-energy-alt: #22d3ee;
-  /* the dark ground of a portrait and the carmine haze of the stage, both themes */
-  --void: #060606;
-  --haze: color-mix(in oklab, var(--p-accent) 26%, transparent);
+  /* the dark ground of a portrait and the red haze of the stage, both themes */
+  --void: #070505;
+  --haze: color-mix(in oklab, var(--p-accent) 22%, transparent);
+  /* the fibre of dried blood behind the catalog and the numbers */
+  --fibre-alpha: 0.4;
   /* Chart colours, one per entity across every chart (dataviz validator, all pairs, dark
-     surface): the model red, the rulebook blue, the logistic baseline amber; the simulation is
-     the reference, so it wears the ink. Raises/lowers risk reuse red and blue as the diverging
-     pair. */
-  --chart-model: #ff3b7f;
-  --chart-book: #338ced;
-  --chart-logistic: #d28e05;
-  --chart-sim: #e9e2d2;
-  --chart-grid: #262626;
+     surface): the model in blood, the rulebook in cold steel blue, the logistic baseline in
+     brass; the simulation is the reference, so it wears the ink. Raises/lowers risk reuse red
+     and blue as the diverging pair. */
+  --chart-model: #d43a45;
+  --chart-book: #4f8fdc;
+  --chart-logistic: #c2962c;
+  --chart-sim: #ebe1d1;
+  --chart-grid: #241a18;
 }
 
-/* start.mjs brand --page software --bg #F4EFE6 --ink #121212 --accent #C70048: light theme. */
+/* Light theme: the same book on parchment. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --p-bg: #f4efe6;
-  --p-surface: #e7e2da;
-  --p-ink: #121212;
-  --p-muted: #656360;
-  --p-accent: #c70048;
-  --p-accent-ink: #f4efe6;
-  --p-action: #c70048;
-  --p-action-ink: #f4efe6;
-  --p-inv-bg: #121212;
-  --p-inv-surface: #1e1e1e;
-  --p-inv-ink: #f4efe6;
-  --p-inv-muted: #95928d;
-  --danger-text: #c70048;
-  --hairline: #d9d3c8;
-  --el-death: #5d5f66;
-  --el-knowledge: #9a6f00;
-  --el-energy: #7a35d6;
-  --el-fear: #121212;
-  --el-none: #8a8278;
-  --haze: color-mix(in oklab, var(--p-accent) 14%, transparent);
-  /* the same entities stepped for the paper surface; amber and red sit at CVD 7.2, so the
-     logistic line is also dashed and labelled */
-  --chart-model: #c70048;
-  --chart-book: #257de0;
-  --chart-logistic: #a86b00;
-  --chart-sim: #121212;
-  --chart-grid: #d9d3c8;
+  --p-bg: #efe7d8;
+  --p-surface: #e4dac7;
+  --p-ink: #1a1210;
+  --p-muted: #645850;
+  --p-accent: #8c1520;
+  --p-accent-ink: #efe7d8;
+  --p-action: #8c1520;
+  --p-action-ink: #efe7d8;
+  --p-inv-bg: #1a1210;
+  --p-inv-surface: #261b18;
+  --p-inv-ink: #efe7d8;
+  --p-inv-muted: #a89c90;
+  --danger-text: #a3141f;
+  --hairline: #d6cab5;
+  --el-blood: #a3141f;
+  --el-death: #5f5852;
+  --el-knowledge: #8f6a00;
+  --el-energy: #6e33c4;
+  --el-fear: #1a1210;
+  --el-none: #8a7d70;
+  --haze: color-mix(in oklab, var(--p-accent) 12%, transparent);
+  --fibre-alpha: 0.22;
+  /* the same entities stepped for the parchment surface (validator, all pairs) */
+  --chart-model: #a3141f;
+  --chart-book: #2766b8;
+  --chart-logistic: #9a7a1c;
+  --chart-sim: #1a1210;
+  --chart-grid: #d6cab5;
 }
 
 /* The kit's 12-column `.grid` (system.css: 12 tracks, gaps, every child across all of them)
@@ -204,8 +193,17 @@
   }
 }
 
-/* The select-screen atmosphere: a red haze behind the roster and a fixed film of static over the
-   whole stage. The static is an SVG turbulence tile drawn here, not an image file. */
+/* Figures read as the book prints them: the serif, lining, aligned in columns. */
+@layer components {
+  .figure {
+    font-family: var(--font-display);
+    font-variant-numeric: lining-nums tabular-nums;
+    font-weight: 600;
+  }
+}
+
+/* The select-screen atmosphere: a red haze behind the roster and a fixed film of grain over the
+   whole stage. The grain is an SVG turbulence tile drawn here, not an image file. */
 @layer components {
   .stage {
     background:
@@ -234,6 +232,24 @@
   .stage > * {
     position: relative;
     z-index: 1;
+  }
+
+  /* Dried blood: long horizontal fibres from a stretched turbulence, drawn for this project, in
+     the theme's red. The tile is wide so its seam stays out of sight. */
+  .fibre {
+    position: relative;
+    isolation: isolate;
+  }
+  .fibre::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--fibre-alpha);
+    background-color: var(--p-accent);
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='300'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='.006 .045' numOctaves='5' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3 0 0 0 1.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+    mask-size: 900px 300px;
   }
 
   /* Scratches: a few hairline diagonals and a dark foot over a portrait, the worn photograph of

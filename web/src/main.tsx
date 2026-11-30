@@ -1,5 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
+import "@fontsource-variable/cormorant-garamond/wght.css";
+import "@fontsource-variable/source-sans-3/wght.css";
 import { CalculatorPage } from "./calculator/Calculator";
 import "./index.css";
 import { mount } from "./mount";

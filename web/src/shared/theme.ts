@@ -23,7 +23,7 @@ export function rememberTheme(storage: Pick<Storage, "setItem"> | undefined, the
 export function applyTheme(root: HTMLElement, theme: Theme): void {
   root.dataset.theme = theme;
   const meta = root.ownerDocument.querySelector('meta[name="theme-color"]');
-  meta?.setAttribute("content", theme === "light" ? "#f4efe6" : "#0a0a0a");
+  meta?.setAttribute("content", theme === "light" ? "#efe7d8" : "#0c0908");
 }
 
 export function safeLocalStorage(): Storage | undefined {
