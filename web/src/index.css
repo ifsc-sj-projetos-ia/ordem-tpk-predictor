@@ -84,26 +84,26 @@
   src: url("./fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
 }
 
-/* start.mjs brand --page software --bg #0B0909 --ink #E9E2D2 --accent #B3121F --surface #141010
-   --type epilogue --radius sharp, kept as printed: Ordem's near-black, bone and blood red.
-   Unlayered on purpose: it must override the kit's own defaults, which sit in the kit layer.
-   Dark is the default theme. */
+/* start.mjs brand --page software --bg #0A0A0A --ink #E9E2D2 --accent #C70048 --surface #121212
+   --type epilogue --radius sharp, kept as printed: the rulebook's near-black grounds, bone ink and
+   a carmine red. Unlayered on purpose: it must override the kit's own defaults, which sit in the
+   kit layer. Dark is the default theme. */
 :root {
-  --p-bg: #0b0909;
-  --p-surface: #141010;
+  --p-bg: #0a0a0a;
+  --p-surface: #121212;
   --p-ink: #e9e2d2;
   --p-muted: #827e76;
-  --p-accent: #b3121f;
+  --p-accent: #c70048;
   --p-accent-ink: #ffffff;
-  --p-action: #b3121f;
+  --p-action: #c70048;
   --p-action-ink: #ffffff;
   --p-inv-bg: #e9e2d2;
   --p-inv-surface: #d7d0c2;
-  --p-inv-ink: #0b0909;
+  --p-inv-ink: #0a0a0a;
   --p-inv-muted: #54514c;
-  --p-inv-accent: #b3121f;
+  --p-inv-accent: #c70048;
   --p-inv-accent-ink: #ffffff;
-  --p-inv-action: #b3121f;
+  --p-inv-action: #c70048;
   --p-inv-action-ink: #ffffff;
   --font-display: "Epilogue", system-ui, sans-serif;
   --font-text: "Epilogue", system-ui, sans-serif;
@@ -116,44 +116,46 @@
 
 /* App tokens on top of the printed palette. --danger-text is the accent lifted to 4.5:1 for
    small red words; the filled accent is only for the primary button and the risk bar.
-   Element dots: Energia is purple in the book, cyan here (no violet). */
+   Element marks keep the book's colours (Energia purple included): they label data, they are
+   not the page's accent. */
 :root {
   color-scheme: dark;
-  --danger-text: #f0485f;
-  --hairline: #2a2220;
+  --danger-text: #ff3b7f;
+  --hairline: #1e1e1e;
   --panel: var(--p-surface);
   --el-blood: #d6213d;
   --el-death: #8a8c93;
   --el-knowledge: #d9a520;
-  --el-energy: #22d3ee;
+  --el-energy: #a35cff;
   --el-fear: #e9e2d2;
-  --el-none: #6f6860;
-  /* the dark ground of a portrait and the red haze of the stage, both themes */
-  --void: #070505;
-  --haze: color-mix(in oklab, var(--p-accent) 28%, transparent);
+  --el-none: #6f6a64;
+  --el-energy-alt: #22d3ee;
+  /* the dark ground of a portrait and the carmine haze of the stage, both themes */
+  --void: #060606;
+  --haze: color-mix(in oklab, var(--p-accent) 26%, transparent);
 }
 
-/* start.mjs brand --page software --bg #F6F4EF --ink #121214 --accent #B00020: light theme. */
+/* start.mjs brand --page software --bg #F4EFE6 --ink #121212 --accent #C70048: light theme. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --p-bg: #f6f4ef;
-  --p-surface: #eceae4;
-  --p-ink: #121214;
-  --p-muted: #666565;
-  --p-accent: #b00020;
-  --p-accent-ink: #f6f4ef;
-  --p-action: #b00020;
-  --p-action-ink: #f6f4ef;
-  --p-inv-bg: #121214;
-  --p-inv-surface: #1f1f20;
-  --p-inv-ink: #f6f4ef;
-  --p-inv-muted: #969593;
-  --danger-text: #b00020;
-  --hairline: #d9d6cf;
+  --p-bg: #f4efe6;
+  --p-surface: #e7e2da;
+  --p-ink: #121212;
+  --p-muted: #656360;
+  --p-accent: #c70048;
+  --p-accent-ink: #f4efe6;
+  --p-action: #c70048;
+  --p-action-ink: #f4efe6;
+  --p-inv-bg: #121212;
+  --p-inv-surface: #1e1e1e;
+  --p-inv-ink: #f4efe6;
+  --p-inv-muted: #95928d;
+  --danger-text: #c70048;
+  --hairline: #d9d3c8;
   --el-death: #5d5f66;
   --el-knowledge: #9a6f00;
-  --el-energy: #0e8fa6;
-  --el-fear: #121214;
+  --el-energy: #7a35d6;
+  --el-fear: #121212;
   --el-none: #8a8278;
   --haze: color-mix(in oklab, var(--p-accent) 14%, transparent);
 }

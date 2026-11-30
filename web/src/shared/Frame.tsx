@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn";
+import { elementGround } from "./Portrait";
 
 // The ornate frame of the select screen: a double rule in blood red, a corner ornament of
 // diamond and bars drawn for this project, and a title plate cut into the top edge.
@@ -36,9 +37,11 @@ export function Frame({
   return (
     <div
       className={cn(
-        "relative w-full border border-accent/70 bg-black/40 p-3 lg:w-auto [[data-theme=light]_&]:bg-void shadow-[inset_0_0_0_4px_var(--bg),inset_0_0_0_5px_color-mix(in_oklab,var(--p-accent)_35%,transparent),0_0_60px_var(--haze)] sm:p-5",
+        "relative w-full border border-accent/70 p-3 lg:w-auto shadow-[inset_0_0_0_4px_var(--bg),inset_0_0_0_5px_color-mix(in_oklab,var(--p-accent)_35%,transparent),0_0_60px_var(--haze)] sm:p-5",
         className,
       )}
+      // the fibrous blood ground of the select screen, under the tiles
+      style={{ background: elementGround("blood") }}
     >
       <Corner className="-top-px -left-px" />
       <Corner className="-top-px -right-px rotate-90" />

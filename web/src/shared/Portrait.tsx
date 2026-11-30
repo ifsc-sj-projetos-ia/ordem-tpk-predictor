@@ -17,6 +17,37 @@ export const ELEMENT_COLOR: Record<string, string> = {
 export const elementColor = (element?: string | null) =>
   ELEMENT_COLOR[element ?? ""] ?? "var(--el-none)";
 
+const tint = (color: string, percent: number) =>
+  `color-mix(in oklab, ${color} ${percent}%, transparent)`;
+
+// One texture per element, drawn with gradients for this project: blood is fibrous, death is
+// ash speckle, knowledge is gold rings, energy is crossed purple and cyan static, fear is a
+// pale mist, and a threat with no element gets plain grain.
+const TEXTURES: Record<string, (c: string) => string> = {
+  blood: (c) =>
+    `repeating-linear-gradient(112deg, ${tint(c, 16)} 0 2px, transparent 2px 7px, ${tint(c, 9)} 7px 8px, transparent 8px 15px), repeating-linear-gradient(68deg, ${tint(c, 10)} 0 1px, transparent 1px 11px)`,
+  death: (c) =>
+    `radial-gradient(${tint(c, 22)} 1px, transparent 1.5px) 0 0 / 7px 7px, radial-gradient(${tint(c, 14)} 1px, transparent 1.5px) 3px 4px / 11px 11px`,
+  knowledge: (c) =>
+    `repeating-radial-gradient(circle at 50% 45%, ${tint(c, 16)} 0 1px, transparent 1px 14px)`,
+  energy: (c) =>
+    `repeating-linear-gradient(135deg, ${tint(c, 14)} 0 1px, transparent 1px 9px), repeating-linear-gradient(45deg, ${tint("var(--el-energy-alt)", 10)} 0 1px, transparent 1px 13px)`,
+  fear: (c) =>
+    `radial-gradient(40% 90% at 70% 40%, ${tint(c, 14)}, transparent 70%), radial-gradient(30% 70% at 92% 80%, ${tint(c, 10)}, transparent 70%)`,
+};
+
+const grain = `repeating-linear-gradient(90deg, rgb(255 255 255 / 0.02) 0 1px, transparent 1px 4px)`;
+
+/**
+ * The dark ground of a threat portrait, tinted and textured by its element.
+ * `elementGround("blood")` starts with the fibrous lines in blood red.
+ */
+export function elementGround(element?: string | null): string {
+  const color = elementColor(element);
+  const texture = TEXTURES[element ?? ""]?.(color) ?? grain;
+  return `${texture}, radial-gradient(75% 75% at 50% 45%, ${tint(color, 26)}, transparent 75%), linear-gradient(180deg, #121212, #060606)`;
+}
+
 /** A small stable number from a text, so one threat always draws the same mark. */
 export function textSeed(text: string): number {
   let seed = 7;
@@ -143,7 +174,7 @@ export function ThreatPortrait({
     <span
       className={cn(frame, "block", className)}
       style={{
-        backgroundImage: `radial-gradient(70% 70% at 50% 45%, color-mix(in oklab, ${color} 22%, transparent), transparent 75%)`,
+        background: elementGround(element),
       }}
     >
       {!portrait && <Sigil id={id} color={color} />}
