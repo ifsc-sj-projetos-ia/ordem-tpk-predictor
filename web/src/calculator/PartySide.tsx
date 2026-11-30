@@ -59,7 +59,7 @@ export function PartySide(props: PartySideProps) {
         >
           <button
             type="button"
-            className="relative block aspect-[4/5] w-full cursor-pointer overflow-hidden border border-hairline p-0 text-left transition-[border-color] duration-150 hover:border-danger lg:max-h-[calc(100dvh-440px)]"
+            className="relative block aspect-[4/5] w-full cursor-pointer overflow-hidden border border-hairline p-0 text-left transition-[border-color] duration-150 hover:border-danger lg:max-h-[calc(100dvh-500px)]"
             onClick={() => props.onEdit(current)}
             aria-label={`Editar ficha de ${agent.name}: ${className(agent)}, NEX ${agent.nex}`}
           >
