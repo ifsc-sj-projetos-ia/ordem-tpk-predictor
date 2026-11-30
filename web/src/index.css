@@ -104,6 +104,18 @@
      keeps tumbling while the simulation rolls its combats */
   --animate-tree-think: tree-think 960ms ease-in-out infinite;
   --animate-dice-roll: dice-shake 640ms ease-in-out infinite;
+  /* each pip a combat being rolled: it flashes blood now and then until its outcome lands */
+  --animate-pip-roll: pip-roll 700ms ease-in-out infinite;
+
+  @keyframes pip-roll {
+    20% {
+      opacity: 1;
+      background-color: var(--danger-text);
+    }
+    45% {
+      opacity: 0.25;
+    }
+  }
 
   @keyframes tree-think {
     15% {

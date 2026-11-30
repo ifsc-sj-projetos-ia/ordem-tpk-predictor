@@ -10,7 +10,7 @@ import {
   WandSparkles,
   type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { Catalog, Encounter, Prediction, Surprise, TpkApi } from "../api/types";
 import { EncounterStats } from "../model/EncounterStats";
 import { ModelReportView } from "../model/ModelReport";
@@ -19,6 +19,7 @@ import { formatCount, formatInterval, formatPercent } from "../shared/format";
 import { ChalkRing } from "../shared/Mark";
 import { verdictFor } from "../shared/risk";
 import { Hint, IconText, verdictTextClass } from "../shared/ui";
+import { CombatField, drawField, PIPS, useSettle } from "./CombatField";
 import { GmSummary } from "./GmSummary";
 import { TreeRing, useTrajectoryReplay } from "./ModelThinking";
 import { SurprisePick } from "./SurprisePick";
@@ -209,8 +210,16 @@ export function SimulationFigure({
   state: SimulationState;
   onRetry: () => void;
 }) {
+  const simulation = state.status === "done" ? state.simulation : undefined;
+  // Proportions straight from the response: the pips only replay what the run found.
+  const field = useMemo(
+    () => simulation && drawField(simulation.p_tpk.value, simulation.p_any_death.value),
+    [simulation],
+  );
+  const progress = useSettle(simulation);
   if (state.status === "done") {
     const { p_tpk: p, n } = state.simulation;
+    const counted = p.value * (1 - (1 - progress) ** 3);
     // An interval that rounds to one value ("0%") would only repeat the number beside it.
     const range =
       p.low !== undefined && p.high !== undefined ? formatInterval(p.low, p.high) : undefined;
@@ -221,7 +230,12 @@ export function SimulationFigure({
         label="Simulação"
         row={
           <>
-            <Percent value={p.value} busy={state.busy} />
+            <CombatField
+              field={field}
+              settled={Math.round(progress * PIPS)}
+              rolling={state.busy === true}
+            />
+            <Percent value={counted} busy={state.busy} />
             {state.busy && <RollingDie className="absolute -right-1 -bottom-1 size-7" />}
           </>
         }
@@ -239,7 +253,12 @@ export function SimulationFigure({
       <Figure
         icon={Dices}
         label="Simulação"
-        row={<RollingDie className="size-1/3" />}
+        row={
+          <>
+            <CombatField settled={0} rolling />
+            <RollingDie className="size-1/3" />
+          </>
+        }
         note={`simulando ${formatCount(SIMULATION_COUNT)}…`}
       />
     );

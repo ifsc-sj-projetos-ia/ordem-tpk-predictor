@@ -17,7 +17,7 @@ export function replayAt(points: TrajectoryPoint[], progress: number): Trajector
 }
 
 // No matchMedia (jsdom) counts as reduced: the number lands directly, as it did before.
-function motionAllowed(): boolean {
+export function motionAllowed(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches === true;
 }
 
