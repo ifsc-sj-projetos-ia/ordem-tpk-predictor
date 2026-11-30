@@ -63,7 +63,13 @@ def test_combat_without_hits_ends_in_stalemate() -> None:
     threats = [make_being("ghoul", Side.THREATS, FEEBLE_BLOW)]
     result = run_combat(Random(1), party, threats, max_rounds=5)
     assert result == CombatResult(
-        tpk=False, agent_deaths=0, rounds=5, stalemate=True, agents_down=0
+        tpk=False,
+        agent_deaths=0,
+        rounds=5,
+        stalemate=True,
+        agents_down=0,
+        agent_statuses=(Status.ACTIVE,),
+        threat_damage=(0,),
     )
 
 
@@ -77,6 +83,24 @@ def test_dropped_agent_dies_while_the_fight_goes_on() -> None:
     assert result.agents_down == 1
     assert fragile.status is Status.DEAD
     assert result.any_agent_death
+    assert result.agent_statuses == (Status.ACTIVE, Status.DEAD)
+    assert result.threat_damage == (1,)
+
+
+def test_each_copy_of_a_threat_keeps_its_own_damage() -> None:
+    party = [make_being(f"agent{i}", Side.PARTY, FEEBLE_BLOW, max_hit_points=1) for i in range(2)]
+    threats = [make_being("ghoul", Side.THREATS, HEAVY_BLOW, max_hit_points=500) for _ in range(2)]
+    result = run_combat(Random(5), party, threats)
+    assert result.tpk
+    assert result.agent_statuses == (Status.DYING, Status.DYING)
+    assert result.threat_damage == (1, 1)
+
+
+def test_threat_damage_adds_up_to_the_hit_points_the_party_lost() -> None:
+    party = [make_being(f"agent{i}", Side.PARTY, FEEBLE_BLOW) for i in range(3)]
+    threats = [make_being("titan", Side.THREATS, HEAVY_BLOW, max_hit_points=1000)]
+    result = run_combat(Random(2), party, threats)
+    assert result.threat_damage == (90,)
 
 
 def test_run_combat_needs_both_sides() -> None:

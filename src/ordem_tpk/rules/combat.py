@@ -29,6 +29,11 @@ class CombatResult:
     stalemate: bool
     # Agents down (dying or dead) when the combat ended; equals the party size on a TPK.
     agents_down: int
+    # Each agent's status when the combat ended, in party order: active, dying (went down) or
+    # dead. Nothing heals in the simulator, so a downed agent is still down at the end.
+    agent_statuses: tuple[Status, ...] = ()
+    # HP the party lost on each threat's turns, in threat order: the damage it dealt.
+    threat_damage: tuple[int, ...] = ()
 
     @property
     def any_agent_death(self) -> bool:
@@ -85,21 +90,35 @@ def run_combat(
             f"combat needs both sides; got {len(party)} agents and {len(threats)} threats"
         )
     order = initiative_order(rng, party, threats)
+    # Keyed by identity: two copies of one threat are equal dataclasses but deal their own damage.
+    dealt = {id(threat): 0 for threat in threats}
     for round_number in range(1, max_rounds + 1):
-        if _play_round(rng, order, choose_target):
-            return _result(party, round_number, stalemate=False)
-    return _result(party, max_rounds, stalemate=True)
+        if _play_round(rng, order, choose_target, dealt):
+            return _result(party, threats, dealt, round_number, stalemate=False)
+    return _result(party, threats, dealt, max_rounds, stalemate=True)
 
 
-def _play_round(rng: Random, order: Sequence[Being], choose_target: TargetPolicy) -> bool:
-    """Play every turn of one round; True as soon as one side has nobody standing."""
+def _play_round(
+    rng: Random, order: Sequence[Being], choose_target: TargetPolicy, dealt: dict[int, int]
+) -> bool:
+    """Play every turn of one round; True as soon as one side has nobody standing.
+
+    The party's HP lost during a threat's turn is added to ``dealt`` under that threat.
+    """
     for being in order:
+        before = _party_hit_points(order)
         tick_sustained(rng, being)
         if begin_turn(being):
             _take_attack_action(rng, being, order, choose_target)
+        if being.side is Side.THREATS:
+            dealt[id(being)] += before - _party_hit_points(order)
         if _side_down(order, Side.PARTY) or _side_down(order, Side.THREATS):
             return True
     return False
+
+
+def _party_hit_points(beings: Sequence[Being]) -> int:
+    return sum(being.hit_points for being in beings if being.side is Side.PARTY)
 
 
 def _take_attack_action(
@@ -125,11 +144,20 @@ def _side_down(beings: Sequence[Being], side: Side) -> bool:
     return not any(being.is_active for being in beings if being.side is side)
 
 
-def _result(party: Sequence[Being], rounds: int, *, stalemate: bool) -> CombatResult:
+def _result(
+    party: Sequence[Being],
+    threats: Sequence[Being],
+    dealt: dict[int, int],
+    rounds: int,
+    *,
+    stalemate: bool,
+) -> CombatResult:
     return CombatResult(
         tpk=_side_down(party, Side.PARTY),
         agent_deaths=sum(agent.status is Status.DEAD for agent in party),
         rounds=rounds,
         stalemate=stalemate,
         agents_down=sum(not agent.is_active for agent in party),
+        agent_statuses=tuple(agent.status for agent in party),
+        threat_damage=tuple(dealt[id(threat)] for threat in threats),
     )
