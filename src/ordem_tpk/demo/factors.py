@@ -4,14 +4,13 @@ Each sentence states the encounter's own value (e.g. "As ameaças derrubam o gru
 de 2,4 rodadas") and, when the trained model weighed it, whether it raises or lowers the risk.
 """
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 
 from ordem_tpk.demo.formatting import format_decimal
 from ordem_tpk.demo.labels import FEATURE_LABELS, label
 
 # A contribution this large (log-odds) moves the risk a lot; smaller ones move it a little.
 STRONG_CONTRIBUTION = 1.0
-RACE_FEATURES = ("rounds_for_threats_to_drop_party", "rounds_for_party_to_drop_threats")
 
 
 def _whole(value: float) -> str:
@@ -76,22 +75,3 @@ def factor_effect(contribution: float) -> str:
     direction = "aumenta" if contribution > 0 else "reduz"
     size = "muito" if abs(contribution) >= STRONG_CONTRIBUTION else "um pouco"
     return f"{direction} {size} o perigo"
-
-
-def why_lines(factors: Sequence[tuple[str, float]], features: Mapping[str, float]) -> list[str]:
-    """Who drops whom first, then the model's other top factors, each with its effect.
-
-    The race between the two sides needs only the features, so it shows even without a model
-    (``factors`` empty); a race line the model also weighed gets that factor's effect.
-    ``why_lines(prediction.top_factors, assessment.features)[0]``
-    """
-    weights = dict(factors)
-    others = [feature for feature, _ in factors if feature not in RACE_FEATURES]
-    return [
-        _line(feature, features[feature], weights.get(feature)) for feature in RACE_FEATURES
-    ] + [_line(feature, features[feature], weights[feature]) for feature in others]
-
-
-def _line(feature: str, value: float, contribution: float | None) -> str:
-    fact = factor_fact(feature, value)
-    return fact if contribution is None else f"{fact}: {factor_effect(contribution)}"
