@@ -8,6 +8,7 @@ from collections import Counter
 from collections.abc import Mapping
 
 from ordem_tpk.catalog.model import Catalog
+from ordem_tpk.dataset.characters import TRAIL_FROM_NEX
 from ordem_tpk.dataset.settings import CharacterRules, SamplingSettings, item_limits_at
 from ordem_tpk.demo.labels import (
     ATTRIBUTE_LABELS,
@@ -23,7 +24,15 @@ from ordem_tpk.demo.party_form import (
     attack_grade_bonus,
     attribute_problems,
 )
-from ordem_tpk.rules.agents import AgentBuild, StatOverrides, has_proficiency
+from ordem_tpk.rules.agents import (
+    AgentBuild,
+    ClassRules,
+    StatOverrides,
+    WeaponSpec,
+    has_proficiency,
+)
+from ordem_tpk.rules.trail_build import agent_conditions, trail_grants_proficiency
+from ordem_tpk.rules.trails import Trail, category_reduction
 from ordem_tpk.sheets.sheet import AgentSheet, SheetOverrides
 
 # The combat skills a sheet grades (rulebook p. 11, 15, 82, 88).
@@ -73,6 +82,7 @@ def sheet_field_problems(
             _weapon_problems(catalog, sheet) + _item_limit_problems(catalog, settings, sheet),
         ),
         ("protection", _protection_problems(catalog, sheet)),
+        ("trail", _trail_problems(catalog, sheet)),
         ("overrides", override_problems(sheet.overrides)),
     )
     return [(field, problem) for field, problems in groups for problem in problems]
@@ -172,9 +182,31 @@ def _weapon_problems(catalog: Catalog, sheet: AgentSheet) -> list[str]:
     if weapon is None:
         return [f"Arma '{sheet.weapon}' não existe; use uma de {sorted(catalog.weapons)}."]
     class_rules = catalog.classes.get(sheet.class_name)
-    if class_rules and weapon.proficiency not in class_rules.proficiencies:
+    if class_rules and not _proficient(
+        class_rules, weapon, _sheet_trail(catalog, sheet), sheet.nex
+    ):
         class_label = pt_label(CLASS_LABELS, sheet.class_name)
         return [f"{class_label} não sabe usar {pt_label(WEAPON_LABELS, weapon.name)}."]
+    return []
+
+
+def _proficient(class_rules: ClassRules, weapon: WeaponSpec, trail: Trail | None, nex: int) -> bool:
+    # Mira de Elite makes a sniper proficient with long-bullet rifles (rulebook p. 30).
+    conditions = agent_conditions(weapon.kind, weapon.damage_type, weapon.ammo, aims=False)
+    return weapon.proficiency in class_rules.proficiencies or trail_grants_proficiency(
+        trail, nex, conditions
+    )
+
+
+def _trail_problems(catalog: Catalog, sheet: AgentSheet) -> list[str]:
+    if sheet.trail is None:
+        return []
+    trails = catalog.trails.get(sheet.class_name, {})
+    class_label = pt_label(CLASS_LABELS, sheet.class_name)
+    if sheet.trail not in trails:
+        return [f"Trilha '{sheet.trail}' não é de {class_label}; use uma de {sorted(trails)}."]
+    if sheet.nex < TRAIL_FROM_NEX:
+        return [f"A trilha vem no NEX {TRAIL_FROM_NEX}%; a ficha tem NEX {sheet.nex}%."]
     return []
 
 
@@ -208,7 +240,14 @@ def _item_limit_problems(
 def _item_categories(catalog: Catalog, sheet: AgentSheet) -> list[int]:
     weapon = catalog.weapons.get(sheet.weapon)
     protection = catalog.protections.get(sheet.protection or "")
-    return [item.category for item in (weapon, protection) if item is not None]
+    # The favorite weapon counts categories lower (Aniquilador, rulebook p. 26).
+    reduction = category_reduction(_sheet_trail(catalog, sheet), sheet.nex)
+    categories = [max(weapon.category - reduction, 0)] if weapon else []
+    return categories + ([protection.category] if protection else [])
+
+
+def _sheet_trail(catalog: Catalog, sheet: AgentSheet) -> Trail | None:
+    return catalog.trails.get(sheet.class_name, {}).get(sheet.trail or "")
 
 
 def override_problems(overrides: SheetOverrides) -> list[str]:
@@ -248,6 +287,7 @@ def build_from_sheet(catalog: Catalog, settings: SamplingSettings, sheet: AgentS
         protection=catalog.protections[sheet.protection] if sheet.protection else None,
         grades={skill: attack_grade_bonus(rules, grade) for skill, grade in sheet.grades.items()},
         overrides=stat_overrides(sheet.overrides),
+        trail=_sheet_trail(catalog, sheet),
     )
 
 

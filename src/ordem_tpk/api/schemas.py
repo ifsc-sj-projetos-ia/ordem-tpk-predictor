@@ -50,6 +50,8 @@ class AgentSheet(Body):
     weapon: str
     protection: str | None = None
     overrides: Overrides | None = None
+    # The class trail id (configs/trails.yaml), from NEX 10; None = no trail.
+    trail: str | None = None
     # Display only: the agent's portrait under /art/, sent on iconic presets; never simulated.
     portrait: str | None = None
 

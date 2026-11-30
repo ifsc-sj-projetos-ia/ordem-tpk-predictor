@@ -55,6 +55,7 @@ def to_sheet(
         # Untrained is the default, so a 0 bonus adds nothing to the sheet.
         grades={skill: names[bonus] for skill, bonus in body.grades.items() if bonus in names},
         overrides=_overrides(body.overrides),
+        trail=body.trail,
     )
     return sheet, problems
 
@@ -87,6 +88,7 @@ def from_sheet(sheet: AgentSheet, rules: CharacterRules) -> schemas.AgentSheet:
             "grades": {skill: bonuses[grade] for skill, grade in sheet.grades.items()},
             "weapon": sheet.weapon,
             "protection": sheet.protection,
+            "trail": sheet.trail,
             "overrides": {
                 name: {
                     "value": getattr(overrides, name).value,

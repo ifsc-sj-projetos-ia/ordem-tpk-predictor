@@ -21,6 +21,7 @@ SHEET_FIELDS = (
     "protection",
     "overrides",
     "powers",
+    "trail",
 )
 REQUIRED_FIELDS = ("name", "class", "nex", "attributes", "weapon")
 OVERRIDE_FIELDS = ("max_hit_points", "defense", "attack_bonus", "damage_bonus", "resistances")
@@ -35,6 +36,7 @@ FIELD_LABELS: Mapping[str, str] = {
     "protection": "Proteção",
     "overrides": "Ajustes manuais",
     "powers": "Poderes e rituais",
+    "trail": "Trilha",
     "max_hit_points": "PV máximo",
     "defense": "Defesa",
     "attack_bonus": "Bônus de ataque",
@@ -84,6 +86,8 @@ class AgentSheet:
     overrides: SheetOverrides = field(default_factory=SheetOverrides)
     # Powers, rituals and reactions the sheet declares; the simulator models none of them.
     powers: tuple[str, ...] = ()
+    # The class trail id (configs/trails.yaml), from NEX 10; None = no trail.
+    trail: str | None = None
 
 
 class SheetError(ValueError):
@@ -167,6 +171,7 @@ def parse_sheet(raw: object, where: str = "Ficha") -> AgentSheet:
         grades=reader.mapping("grades", lambda item: isinstance(item, str), "perícia: grau"),
         overrides=_parse_overrides(raw.get("overrides", {}), reader),
         powers=reader.text_list("powers"),
+        trail=reader.text("trail") if raw.get("trail") is not None else None,
     )
     if reader.problems:
         raise SheetError(where, reader.problems)
@@ -233,6 +238,7 @@ def sheet_document(sheet: AgentSheet) -> dict[str, Any]:
         "protection": sheet.protection,
         "overrides": _overrides_document(sheet.overrides),
         "powers": list(sheet.powers),
+        "trail": sheet.trail,
     }
     return {key: value for key, value in document.items() if value not in ({}, [], None)}
 

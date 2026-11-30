@@ -14,6 +14,7 @@ from ordem_tpk.sheets.legality import (
     stat_overrides,
 )
 from ordem_tpk.sheets.sheet import Adjustment, AgentSheet, SheetOverrides
+from tests.project_trails import TRAILS
 from tests.tiny_catalog import CHARACTER_RULES, tiny_catalog, tiny_settings
 
 # Light protection with its real item category (rulebook p. 62), so rank limits apply.
@@ -211,3 +212,39 @@ def test_combatant_is_always_trained_in_an_attack_skill(
     # Regression: only the demo form knew this rule (rulebook p. 25); sheets passed without it.
     sheet = replace(SHEET, class_name=class_name, grades=grades)
     assert len(attack_training_problems(sheet)) == problems
+
+
+TRAIL_CATALOG = replace(CATALOG, trails=TRAILS)
+VETERAN = replace(SHEET, nex=10)
+
+
+def test_a_trail_of_the_class_reaches_the_build() -> None:
+    sheet = replace(VETERAN, trail="annihilator")
+    assert sheet_problems(TRAIL_CATALOG, SETTINGS, sheet) == []
+    build = build_from_sheet(TRAIL_CATALOG, SETTINGS, sheet)
+    assert build.trail == TRAILS["combatant"]["annihilator"]
+    assert build_from_sheet(TRAIL_CATALOG, SETTINGS, VETERAN).trail is None
+
+
+def test_a_trail_must_belong_to_the_class_and_wait_for_nex_10() -> None:
+    wrong = sheet_field_problems(TRAIL_CATALOG, SETTINGS, replace(VETERAN, trail="sniper"))
+    assert wrong[0][0] == "trail"
+    assert "Trilha 'sniper' não é de Combatente" in wrong[0][1]
+    early = sheet_problems(TRAIL_CATALOG, SETTINGS, replace(SHEET, trail="annihilator"))
+    assert early == ["Ana: A trilha vem no NEX 10%; a ficha tem NEX 5%."]
+
+
+def test_the_favorite_weapon_counts_categories_lower() -> None:
+    heavy_sword = replace(CATALOG.weapons["sword"], category=2)
+    catalog = replace(TRAIL_CATALOG, weapons={**CATALOG.weapons, "sword": heavy_sword})
+    assert sheet_problems(catalog, SETTINGS, VETERAN) != []
+    assert sheet_problems(catalog, SETTINGS, replace(VETERAN, trail="annihilator")) == []
+
+
+def test_elite_aim_lets_a_specialist_use_a_long_bullet_rifle() -> None:
+    rifle = replace(CATALOG.weapons["shotgun"], name="rifle", ammo="long_bullets", ammo_category=0)
+    catalog = replace(TRAIL_CATALOG, weapons={**CATALOG.weapons, "rifle": rifle})
+    sheet = replace(VETERAN, class_name="specialist", weapon="rifle", grades={})
+    assert any("não sabe usar" in p for p in sheet_problems(catalog, SETTINGS, sheet))
+    sniper = replace(sheet, trail="sniper")
+    assert not any("não sabe usar" in p for p in sheet_problems(catalog, SETTINGS, sniper))

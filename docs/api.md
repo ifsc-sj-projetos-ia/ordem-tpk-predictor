@@ -17,6 +17,8 @@ simulações).
   "grades": {"melee": 5, "ranged": 0, "fortitude": 0, "initiative": 0},  // 0, 5, 10, 15
   "weapon": "sword",
   "protection": "light",           // ou null
+  "trail": "annihilator",          // opcional: trilha da classe (configs/trails.yaml), só a
+                                   // partir do NEX 10; ausente ou null = sem trilha
   "overrides": {                   // opcional (RF02); cada ajuste com observação
     "max_hit_points": {"value": 40, "note": "Trilha Tropa de Choque"}
   },

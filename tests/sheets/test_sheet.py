@@ -141,6 +141,15 @@ def test_document_round_trips_and_drops_empty_fields() -> None:
     assert parse_sheet(document) == sheet
 
 
+def test_trail_is_read_and_written_back() -> None:
+    sheet = parse_sheet(raw_sheet(nex=10, trail="annihilator"))
+    assert sheet.trail == "annihilator"
+    assert parse_sheet(sheet_document(sheet)) == sheet
+    assert parse_sheet(raw_sheet()).trail is None
+    with pytest.raises(SheetError, match="'trail'"):
+        parse_sheet(raw_sheet(trail=""))
+
+
 def test_party_round_trips_through_yaml() -> None:
     party = (parse_sheet(raw_sheet()), parse_sheet(raw_sheet(name="Beto", powers=["Cura"])))
     assert party_from_yaml(party_to_yaml(party)) == party

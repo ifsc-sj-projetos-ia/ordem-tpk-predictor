@@ -55,7 +55,6 @@ commit em que é usado pela primeira vez.
 | Opção de gasto | `Option` (`best_option`) | Algo que o turno pode comprar com PE, pontuado em dano esperado; compra-se a de maior nota |
 | Ação padrão extra | `extra_action` (`granted_actions`) | Mais uma ação padrão no turno (Surto de Adrenalina, Sempre Alerta) ou no próximo turno de cada aliado (Oficial Comandante) |
 | Ataque extra | `extra_attack` | Mais um ataque depois da ação (Ataque Extra, Amplo, Brecha na Guarda, Conjuração Marcial) |
-| Machucado | `hurt` | Com metade dos PV ou menos; liga os bônus de Inquebrável |
 | Arma favorita | `favorite_weapon` | Arma escolhida pelo Aniquilador; conta categorias abaixo para a patente |
 | Ataque furtivo | `sneak_attack` | Dados extras contra alvo desprevenido, uma vez por rodada |
 | Ritual de Medo | `fear_ritual` | Ritual do elemento Medo; criaturas são imunes e conjurar sempre custa SAN |

@@ -339,6 +339,16 @@ def test_iconic_preset_sends_flag_and_portraits() -> None:
     assert "portrait" not in generic["party"][0]
 
 
+def test_preset_trail_is_sent_and_an_unknown_one_refused() -> None:
+    doc = party_doc("trail", [SHEET_DOC | {"nex": 10, "trail": "annihilator"}])
+    parties = parse_party_presets({"parties": [doc]})
+    (party,) = client(parties=parties).get("/api/presets").json()["parties"]
+    assert party["party"][0]["trail"] == "annihilator"
+    body = ENCOUNTER | {"party": [AGENT | {"trail": "annihilator"}]}
+    problems = client().post("/api/encounter/predict", json=body).json()["problems"]
+    assert [problem["field"] for problem in problems] == ["party[0].trail"]
+
+
 def test_preset_sheet_with_portrait_is_accepted_back() -> None:
     body = ENCOUNTER | {"party": [AGENT | {"portrait": "/art/agents/ana.webp"}]}
     assert client().post("/api/encounter/predict", json=body).json()["valid"] is True
