@@ -114,8 +114,9 @@ generalization:
 		--set reference=$(REFERENCE_DATA) $(HIGH_VD_SETS) --model models/tpk_predictor.joblib \
 		--out reports/experiments/generalization
 
-# Decision policy pilot (docs/adr/0013): P(TPK) of 20 fixed encounters over a grid of party λ x
-# GM λ, 300 simulations per cell, generic threats; writes reports/policy_sensitivity.{json,png}.
+# Decision policy pilot (docs/adr/0013, 0019): P(TPK) of 20 fixed encounters over a grid of party
+# λ x GM λ x GM mercy, 300 simulations per cell, generic threats; writes
+# reports/policy_sensitivity.{json,png}.
 policy-sensitivity:
 	uv run python scripts/policy_sensitivity.py --out reports/policy_sensitivity
 
