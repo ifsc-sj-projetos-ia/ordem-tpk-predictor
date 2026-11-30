@@ -93,11 +93,23 @@ def resolve_attack(rng: Random, attack: Attack, target: Being) -> None:
     for _ in range(attack.count):
         if not target.is_active:
             return
-        roll = roll_test(rng, attack.check.dice, attack.check.bonus)
-        if roll.total < target.defense:
-            continue
-        multiplier = attack.multiplier if roll.kept_face >= attack.threat_range else 1
-        rolled = [
-            (part.damage_type, roll_component(rng, part, multiplier)) for part in attack.damage
-        ]
-        apply_damage(rng, target, int(total_damage_taken(rolled, target.defenses)))
+        strike(rng, attack, target)
+
+
+def strike(
+    rng: Random, attack: Attack, target: Being, defense_bonus: int = 0, resistance: int = 0
+) -> bool:
+    """Roll one attack of ``attack`` at ``target`` and apply its damage; True on a hit.
+
+    ``defense_bonus`` adds to the target's Defense (dodge) and ``resistance`` comes off the
+    damage after the target's own defenses (block), both for this attack only (p. 88):
+    ``strike(rng, zombie_claws, agent, defense_bonus=5)``.
+    """
+    roll = roll_test(rng, attack.check.dice, attack.check.bonus)
+    if roll.total < target.defense + defense_bonus:
+        return False
+    multiplier = attack.multiplier if roll.kept_face >= attack.threat_range else 1
+    rolled = [(part.damage_type, roll_component(rng, part, multiplier)) for part in attack.damage]
+    taken = int(total_damage_taken(rolled, target.defenses))
+    apply_damage(rng, target, max(taken - resistance, 0))
+    return True

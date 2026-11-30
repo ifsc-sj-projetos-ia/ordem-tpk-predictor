@@ -10,6 +10,7 @@ import yaml
 from ordem_tpk.catalog.parsing import build_catalog
 from ordem_tpk.catalog.reactions import parse_reaction_rules
 from ordem_tpk.rules.reactions import ConditionPenalty, DefensiveReaction
+from tests.tiny_catalog import REACTION_RULES
 
 CONFIGS = Path(__file__).parents[2] / "configs"
 RULES = yaml.safe_load((CONFIGS / "rules.yaml").read_text(encoding="utf-8"))
@@ -31,6 +32,10 @@ def test_project_rules_parse() -> None:
     assert parsed.conditions.flat_footed == ConditionPenalty(-5, -1)
     assert parsed.conditions.helpless == ConditionPenalty(-10, reflexes_auto_fail=True)
     assert parsed.conditions.hurt_hit_points_fraction == 0.5
+
+
+def test_tiny_catalog_mirrors_the_project_rules() -> None:
+    assert parse_reaction_rules(rules()) == REACTION_RULES
 
 
 def test_catalog_carries_the_reaction_rules() -> None:
@@ -74,7 +79,7 @@ def broken(path: tuple[str, ...], value: object) -> dict[str, Any]:
         (("defensive_reactions", "per_round"), -1, "int >= 0, got -1"),
         (("defensive_reactions", "dodge", "trigger"), "x", "dodge .*'x'.*targeted_by_attack"),
         (("defensive_reactions", "block", "requires_trained"), "luck", "skill 'luck'"),
-        (("defensive_reactions", "dodge", "effect", "skill"), "luck", "effect names skill"),
+        (("defensive_reactions", "dodge", "effect", "skill"), "melee", "effect names skill"),
     ],
 )
 def test_bad_values_are_named(path: tuple[str, ...], value: object, message: str) -> None:

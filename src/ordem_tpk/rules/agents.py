@@ -274,6 +274,7 @@ def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: i
         reflexes=CheckBonus(attributes["agility"], build.grades.get("reflexes", 0)),
         will=CheckBonus(attributes["presence"], build.grades.get("will", 0)),
         defenses=DamageDefenses(resistances=resistances),
+        trained=frozenset(skill for skill, grade in build.grades.items() if grade > 0),
         powers=agent_powers(
             build.class_rules.powers,
             build.nex,

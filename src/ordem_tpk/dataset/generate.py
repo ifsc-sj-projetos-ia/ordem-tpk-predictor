@@ -24,6 +24,7 @@ from ordem_tpk.dataset.settings import SamplingSettings
 from ordem_tpk.model.features import PartyMember, ThreatMember, encounter_features
 from ordem_tpk.rules.agents import build_agent
 from ordem_tpk.rules.combat import CombatResult, run_combat
+from ordem_tpk.rules.reactions import CombatReactions
 from ordem_tpk.rules.threats import spawn_threat
 
 DatasetRow = dict[str, float]
@@ -76,7 +77,9 @@ def fight(rng: Random, catalog: Catalog, spec: EncounterSpec) -> CombatResult:
     ``fight(Random(1), catalog, spec).tpk``
     """
     party, threats = build_encounter(catalog, spec)
-    return run_combat(rng, [being for _, being in party], [being for _, being in threats])
+    reactions = CombatReactions(catalog.reaction_rules)
+    agents, enemies = [being for _, being in party], [being for _, being in threats]
+    return run_combat(rng, agents, enemies, reactions=reactions)
 
 
 def encounter_row(job: GenerationJob, index: int) -> DatasetRow:

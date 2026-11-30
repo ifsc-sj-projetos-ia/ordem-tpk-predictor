@@ -4,9 +4,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from random import Random
 
-from ordem_tpk.rules.attack import resolve_attack
 from ordem_tpk.rules.being import Being, Side, Status
 from ordem_tpk.rules.dice import roll_test
+from ordem_tpk.rules.reactions import CombatReactions
 from ordem_tpk.rules.rituals import cast_ritual, tick_sustained
 from ordem_tpk.rules.tactics import plan_turn
 from ordem_tpk.rules.wounds import begin_turn
@@ -74,43 +74,53 @@ def _initiative_total(rng: Random, being: Being) -> int:
     return roll_test(rng, being.initiative.dice, being.initiative.bonus).total
 
 
-def run_combat(
+def run_combat(  # noqa: PLR0913 - each is an independent knob of one combat
     rng: Random,
     party: Sequence[Being],
     threats: Sequence[Being],
     choose_target: TargetPolicy = target_lowest_hit_points,
     max_rounds: int = DEFAULT_MAX_ROUNDS,
+    *,
+    reactions: CombatReactions | None = None,
 ) -> CombatResult:
     """Simulate one combat to the end and report whether it was a TPK.
 
-    ``run_combat(Random(42), party, threats).tpk``
+    ``reactions`` (fresh per combat) plays defensive reactions and surprise; without it
+    nobody reacts. ``run_combat(Random(42), party, threats).tpk``
     """
     if not party or not threats:
         raise ValueError(
             f"combat needs both sides; got {len(party)} agents and {len(threats)} threats"
         )
     order = initiative_order(rng, party, threats)
+    reactions = reactions or CombatReactions()
+    reactions.start(order)
     # Keyed by identity: two copies of one threat are equal dataclasses but deal their own damage.
     dealt = {id(threat): 0 for threat in threats}
     for round_number in range(1, max_rounds + 1):
-        if _play_round(rng, order, choose_target, dealt):
+        reactions.start_round(round_number)
+        if _play_round(rng, order, choose_target, dealt, reactions):
             return _result(party, threats, dealt, round_number, stalemate=False)
     return _result(party, threats, dealt, max_rounds, stalemate=True)
 
 
 def _play_round(
-    rng: Random, order: Sequence[Being], choose_target: TargetPolicy, dealt: dict[int, int]
+    rng: Random,
+    order: Sequence[Being],
+    choose_target: TargetPolicy,
+    dealt: dict[int, int],
+    reactions: CombatReactions,
 ) -> bool:
     """Play every turn of one round; True as soon as one side has nobody standing.
 
     The party's HP lost during a threat's turn is added to ``dealt`` under that threat.
     """
-    for being in order:
+    for being in (being for being in order if reactions.takes_turn(being)):
         # Only threat turns are measured: an agent's turn never costs the party HP.
         before = _party_hit_points(order) if being.side is Side.THREATS else 0
         tick_sustained(rng, being)
         if begin_turn(being):
-            _take_attack_action(rng, being, order, choose_target)
+            _take_attack_action(rng, being, order, choose_target, reactions)
         if being.side is Side.THREATS:
             dealt[id(being)] += before - _party_hit_points(order)
         if _side_down(order, Side.PARTY) or _side_down(order, Side.THREATS):
@@ -123,7 +133,11 @@ def _party_hit_points(beings: Sequence[Being]) -> int:
 
 
 def _take_attack_action(
-    rng: Random, attacker: Being, order: Sequence[Being], choose_target: TargetPolicy
+    rng: Random,
+    attacker: Being,
+    order: Sequence[Being],
+    choose_target: TargetPolicy,
+    reactions: CombatReactions,
 ) -> None:
     enemies = [being for being in order if being.side is not attacker.side and being.is_active]
     target = choose_target(attacker, enemies, rng)
@@ -136,7 +150,7 @@ def _take_attack_action(
     )
     attacker.effort_points -= plan.effort_cost
     if plan.ritual is None:
-        resolve_attack(rng, plan.attack, target)
+        reactions.resolve(rng, plan.attack, attacker, target)
         return
     cast_ritual(rng, attacker, plan.ritual, enemies if plan.ritual.area else [target])
 

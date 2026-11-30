@@ -11,6 +11,7 @@ from ordem_tpk.catalog.fields import (
     require_number,
     require_str,
 )
+from ordem_tpk.catalog.rituals import SAVES
 from ordem_tpk.rules.reactions import (
     REACTION_TIMING,
     ConditionPenalty,
@@ -139,7 +140,7 @@ def _parse_reaction(
     bonus_skill = effect.get("skill")
     return DefensiveReaction(
         requires_trained=_skill(require_key(entry, "requires_trained", where), where, skills),
-        bonus_skill=None if bonus_skill is None else _skill(bonus_skill, f"{where}.effect", skills),
+        bonus_skill=None if bonus_skill is None else _skill(bonus_skill, f"{where}.effect", SAVES),
     )
 
 

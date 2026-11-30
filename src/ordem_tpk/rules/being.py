@@ -76,6 +76,8 @@ class Being:
     reflexes: CheckBonus = field(kw_only=True)
     will: CheckBonus = field(kw_only=True)
     powers: Powers = field(default_factory=Powers, kw_only=True)
+    # Skills with a grade above untrained; the defensive reactions need them (p. 88).
+    trained: frozenset[str] = field(default=frozenset(), kw_only=True)
     hit_points: int = field(init=False)
     # PE left in this combat: every combat starts with a fresh being at its maximum.
     effort_points: int = field(init=False)

@@ -7,6 +7,14 @@ from ordem_tpk.dataset.settings import CharacterRules, SamplingSettings
 from ordem_tpk.rules.agents import ClassRules, ProtectionSpec, WeaponSpec
 from ordem_tpk.rules.being import Attack, CheckBonus
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
+from ordem_tpk.rules.reactions import (
+    ConditionPenalty,
+    Conditions,
+    DefensiveReaction,
+    DefensiveReactions,
+    ReactionRules,
+    SurpriseRules,
+)
 from ordem_tpk.rules.threats import ThreatSpec
 
 NEX_LEVELS = (5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 99)
@@ -26,6 +34,26 @@ BOW = WeaponSpec("bow", 1, 6, 20, 3, "firing", "piercing", "simple_weapons", 0, 
 SWORD = WeaponSpec("sword", 1, 8, 19, 2, "melee", "slashing", "tactical_weapons", 1)
 SHOTGUN = WeaponSpec("shotgun", 4, 6, 20, 3, "firing", "ballistic", "tactical_weapons", 1, 1)
 UNARMED = WeaponSpec("unarmed", 1, 3, 20, 2, "melee", "impact", "simple_weapons", 0)
+
+# Mirrors configs/rules.yaml surprise, conditions and defensive_reactions.
+REACTION_RULES = ReactionRules(
+    reactions=DefensiveReactions(
+        per_round=1,
+        block=DefensiveReaction("fortitude", "fortitude"),
+        counterattack=DefensiveReaction("melee"),
+        dodge=DefensiveReaction("reflexes", "reflexes"),
+    ),
+    surprise=SurpriseRules(
+        first_round_with_turn=2, flat_footed=True, can_act=False, defensive_reactions=False
+    ),
+    conditions=Conditions(
+        flat_footed=ConditionPenalty(-5, -1),
+        helpless=ConditionPenalty(-10, reflexes_auto_fail=True),
+        unconscious_can_act=False,
+        unconscious_reactions=False,
+        hurt_hit_points_fraction=0.5,
+    ),
+)
 
 LIGHT = ProtectionSpec("light", 5, "light_protection", category=1)
 
@@ -85,6 +113,7 @@ def tiny_catalog() -> Catalog:
         threats={spec.threat_id: spec for spec in (ZOMBIE, CAIMAN, GHOST)},
         excluded_threats=frozenset({"ghost"}),
         encounter_balance={"easy": 0.5, "balanced": 1.0, "hard": 1.5},
+        reaction_rules=REACTION_RULES,
     )
 
 
