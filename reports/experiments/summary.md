@@ -6,43 +6,45 @@ Rótulo: TPK. Teste por encontro, o mesmo split do relatório de métricas.
 
 | variante | modelo | linhas de treino | ROC-AUC | PR-AUC | Brier | log loss | MAE vs MC |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1000 rows | boosting_calibrated | 1000 | 0.913 | 0.799 | 0.106 | 0.330 | 0.131 |
-| 1000 rows | logistic | 1000 | 0.907 | 0.790 | 0.108 | 0.340 | 0.132 |
-| 5000 rows | boosting_calibrated | 5000 | 0.925 | 0.830 | 0.098 | 0.307 | 0.110 |
-| 5000 rows | logistic | 5000 | 0.914 | 0.807 | 0.104 | 0.325 | 0.132 |
-| 10000 rows | boosting_calibrated | 10000 | 0.930 | 0.841 | 0.094 | 0.296 | 0.106 |
-| 10000 rows | logistic | 10000 | 0.916 | 0.811 | 0.103 | 0.322 | 0.129 |
-| 25000 rows | boosting_calibrated | 25000 | 0.931 | 0.845 | 0.093 | 0.292 | 0.103 |
-| 25000 rows | logistic | 25000 | 0.916 | 0.811 | 0.103 | 0.322 | 0.127 |
-| 40000 rows | boosting_calibrated | 40000 | 0.933 | 0.848 | 0.092 | 0.290 | 0.100 |
-| 40000 rows | logistic | 40000 | 0.916 | 0.811 | 0.103 | 0.321 | 0.126 |
+| 1000 rows | boosting_calibrated | 1000 | 0.918 | 0.804 | 0.104 | 0.324 | 0.122 |
+| 1000 rows | logistic | 1000 | 0.919 | 0.822 | 0.101 | 0.319 | 0.128 |
+| 5000 rows | boosting_calibrated | 5000 | 0.938 | 0.859 | 0.089 | 0.280 | 0.093 |
+| 5000 rows | logistic | 5000 | 0.927 | 0.837 | 0.095 | 0.302 | 0.121 |
+| 10000 rows | boosting_calibrated | 10000 | 0.939 | 0.861 | 0.088 | 0.277 | 0.092 |
+| 10000 rows | logistic | 10000 | 0.927 | 0.838 | 0.095 | 0.301 | 0.119 |
+| 25000 rows | boosting_calibrated | 25000 | 0.942 | 0.868 | 0.086 | 0.271 | 0.089 |
+| 25000 rows | logistic | 25000 | 0.928 | 0.839 | 0.095 | 0.299 | 0.118 |
+| 40000 rows | boosting_calibrated | 40000 | 0.943 | 0.871 | 0.085 | 0.267 | 0.083 |
+| 40000 rows | logistic | 40000 | 0.929 | 0.840 | 0.094 | 0.298 | 0.118 |
 
 ## Ablação de features
 
 | variante | modelo | linhas de treino | ROC-AUC | PR-AUC | Brier | log loss | MAE vs MC |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| only_rulebook_ratio | boosting_calibrated | 40000 | 0.792 | 0.540 | 0.158 | 0.473 | 0.246 |
-| only_rulebook_ratio | logistic | 40000 | 0.792 | 0.548 | 0.159 | 0.474 | 0.247 |
-| ratio_hit_points_defense | boosting_calibrated | 40000 | 0.868 | 0.720 | 0.128 | 0.393 | 0.176 |
-| ratio_hit_points_defense | logistic | 40000 | 0.861 | 0.701 | 0.132 | 0.405 | 0.192 |
-| ratio_hit_points_defense_damage | boosting_calibrated | 40000 | 0.910 | 0.798 | 0.107 | 0.331 | 0.148 |
-| ratio_hit_points_defense_damage | logistic | 40000 | 0.893 | 0.765 | 0.115 | 0.363 | 0.163 |
-| only_raw_party_threat_stats | boosting_calibrated | 40000 | 0.906 | 0.802 | 0.108 | 0.337 | 0.132 |
-| only_raw_party_threat_stats | logistic | 40000 | 0.876 | 0.736 | 0.124 | 0.387 | 0.168 |
-| without_rounds_to_drop | boosting_calibrated | 40000 | 0.929 | 0.840 | 0.095 | 0.298 | 0.111 |
-| without_rounds_to_drop | logistic | 40000 | 0.907 | 0.793 | 0.107 | 0.341 | 0.139 |
-| all_features | boosting_calibrated | 40000 | 0.933 | 0.848 | 0.092 | 0.290 | 0.100 |
-| all_features | logistic | 40000 | 0.916 | 0.811 | 0.103 | 0.321 | 0.126 |
+| only_rulebook_ratio | boosting_calibrated | 40000 | 0.795 | 0.544 | 0.157 | 0.472 | 0.247 |
+| only_rulebook_ratio | logistic | 40000 | 0.795 | 0.548 | 0.157 | 0.473 | 0.247 |
+| ratio_hit_points_defense | boosting_calibrated | 40000 | 0.873 | 0.726 | 0.125 | 0.387 | 0.176 |
+| ratio_hit_points_defense | logistic | 40000 | 0.867 | 0.713 | 0.129 | 0.398 | 0.192 |
+| ratio_hit_points_defense_damage | boosting_calibrated | 40000 | 0.912 | 0.801 | 0.106 | 0.328 | 0.147 |
+| ratio_hit_points_defense_damage | logistic | 40000 | 0.895 | 0.775 | 0.113 | 0.359 | 0.163 |
+| only_raw_party_threat_stats | boosting_calibrated | 40000 | 0.915 | 0.819 | 0.102 | 0.322 | 0.120 |
+| only_raw_party_threat_stats | logistic | 40000 | 0.890 | 0.763 | 0.117 | 0.367 | 0.162 |
+| without_rounds_to_drop | boosting_calibrated | 40000 | 0.939 | 0.861 | 0.089 | 0.277 | 0.093 |
+| without_rounds_to_drop | logistic | 40000 | 0.920 | 0.827 | 0.098 | 0.315 | 0.131 |
+| without_mechanics | boosting_calibrated | 40000 | 0.933 | 0.852 | 0.092 | 0.288 | 0.100 |
+| without_mechanics | logistic | 40000 | 0.920 | 0.823 | 0.100 | 0.314 | 0.127 |
+| all_features | boosting_calibrated | 40000 | 0.943 | 0.871 | 0.085 | 0.267 | 0.083 |
+| all_features | logistic | 40000 | 0.929 | 0.840 | 0.094 | 0.298 | 0.118 |
 
 ## Estabilidade entre sementes
 
 | modelo | ROC-AUC | PR-AUC | Brier | log loss | MAE vs MC |
 | --- | --- | --- | --- | --- | --- |
-| boosting_calibrated | 0.933 ± 0.001 | 0.849 ± 0.001 | 0.092 ± 0.001 | 0.288 ± 0.001 | 0.099 ± 0.001 |
-| logistic | 0.918 ± 0.001 | 0.814 ± 0.003 | 0.102 ± 0.001 | 0.319 ± 0.002 | 0.127 ± 0.000 |
+| boosting_calibrated | 0.944 ± 0.001 | 0.872 ± 0.002 | 0.084 ± 0.001 | 0.266 ± 0.002 | 0.084 ± 0.001 |
+| logistic | 0.928 ± 0.002 | 0.837 ± 0.003 | 0.095 ± 0.001 | 0.300 ± 0.002 | 0.117 ± 0.000 |
 
-- semente 0: rounds_for_threats_to_drop_party, challenge_value_max, rounds_for_party_to_drop_threats, nex_mean, challenge_to_nex_ratio
-- semente 1: rounds_for_threats_to_drop_party, challenge_value_max, rounds_for_party_to_drop_threats, nex_mean, challenge_to_nex_ratio
-- semente 2: rounds_for_threats_to_drop_party, challenge_value_max, rounds_for_party_to_drop_threats, nex_mean, challenge_to_nex_ratio
+- semente 0: rounds_for_threats_to_drop_party, challenge_value_max, rounds_for_party_to_drop_threats, party_trail_damage_per_round, challenge_to_nex_ratio
+- semente 1: rounds_for_threats_to_drop_party, challenge_value_max, rounds_for_party_to_drop_threats, party_trail_damage_per_round, challenge_to_nex_ratio
+- semente 2: rounds_for_threats_to_drop_party, challenge_value_max, rounds_for_party_to_drop_threats, party_trail_damage_per_round, challenge_to_nex_ratio
 
-Correlação de Spearman média entre as ordens SHAP: 0.983
+Correlação de Spearman média entre as ordens SHAP: 0.990

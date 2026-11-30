@@ -4,34 +4,34 @@
 
 | variante | modelo | n_test | roc_auc | brier | log_loss | mae_reference | mae_high_vd | mae_high_vd_boundary |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| all_features | logistic | 10000 | 0.916 | 0.103 | 0.322 | 0.127 | 0.052 | 0.106 |
-| all_features | random_forest | 10000 | 0.930 | 0.095 | 0.300 | 0.120 | 0.078 | 0.131 |
-| all_features | boosting | 10000 | 0.933 | 0.092 | 0.290 | 0.101 | 0.040 | 0.091 |
-| without_vd | logistic | 10000 | 0.909 | 0.107 | 0.334 | 0.141 | 0.052 | 0.109 |
-| without_vd | random_forest | 10000 | 0.923 | 0.099 | 0.313 | 0.133 | 0.101 | 0.154 |
-| without_vd | boosting | 10000 | 0.925 | 0.097 | 0.305 | 0.118 | 0.045 | 0.103 |
+| all_features | logistic | 10000 | 0.929 | 0.094 | 0.299 | 0.118 | 0.046 | 0.101 |
+| all_features | random_forest | 10000 | 0.937 | 0.090 | 0.288 | 0.111 | 0.077 | 0.130 |
+| all_features | boosting | 10000 | 0.943 | 0.085 | 0.268 | 0.084 | 0.029 | 0.081 |
+| without_vd | logistic | 10000 | 0.921 | 0.099 | 0.314 | 0.129 | 0.048 | 0.104 |
+| without_vd | random_forest | 10000 | 0.932 | 0.094 | 0.299 | 0.123 | 0.098 | 0.150 |
+| without_vd | boosting | 10000 | 0.937 | 0.090 | 0.282 | 0.100 | 0.033 | 0.090 |
 
 ## E1a: ameaças fora do treino (só encontros com elas)
 
 | variante | modelo | n_test | roc_auc | brier | log_loss | mae_reference | mae_high_vd | mae_high_vd_boundary |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| trained_with_them | logistic | 3647 | 0.907 | 0.106 | 0.332 | 0.141 | 0.062 | 0.128 |
-| trained_with_them | random_forest | 3647 | 0.921 | 0.099 | 0.313 | 0.131 | 0.121 | 0.150 |
-| trained_with_them | boosting | 3647 | 0.925 | 0.096 | 0.300 | 0.107 | 0.070 | 0.103 |
-| held_out | logistic | 3647 | 0.906 | 0.107 | 0.334 | 0.143 | 0.060 | 0.130 |
-| held_out | random_forest | 3647 | 0.918 | 0.102 | 0.321 | 0.134 | 0.137 | 0.163 |
-| held_out | boosting | 3647 | 0.924 | 0.097 | 0.303 | 0.110 | 0.068 | 0.108 |
+| trained_with_them | logistic | 3649 | 0.922 | 0.098 | 0.308 | 0.134 | 0.049 | 0.117 |
+| trained_with_them | random_forest | 3649 | 0.931 | 0.094 | 0.299 | 0.124 | 0.121 | 0.146 |
+| trained_with_them | boosting | 3649 | 0.936 | 0.090 | 0.282 | 0.095 | 0.054 | 0.095 |
+| held_out | logistic | 3649 | 0.921 | 0.098 | 0.310 | 0.137 | 0.048 | 0.118 |
+| held_out | random_forest | 3649 | 0.928 | 0.097 | 0.306 | 0.132 | 0.138 | 0.159 |
+| held_out | boosting | 3649 | 0.935 | 0.091 | 0.285 | 0.097 | 0.057 | 0.098 |
 
 ## E1b: treino com VD máximo <= 80, teste em VD 100-140 e VD alto
 
 | variante | modelo | n_test | roc_auc | brier | log_loss | mae_reference | mae_high_vd | mae_high_vd_boundary |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| trained_all_vd | logistic | 2294 | 0.895 | 0.109 | 0.341 |  | 0.052 | 0.106 |
-| trained_all_vd | random_forest | 2294 | 0.913 | 0.099 | 0.317 |  | 0.078 | 0.131 |
-| trained_all_vd | boosting | 2294 | 0.918 | 0.096 | 0.304 |  | 0.040 | 0.091 |
-| trained_vd_le_80 | logistic | 2294 | 0.902 | 0.112 | 0.356 |  | 0.066 | 0.117 |
-| trained_vd_le_80 | random_forest | 2294 | 0.901 | 0.105 | 0.331 |  | 0.339 | 0.409 |
-| trained_vd_le_80 | boosting | 2294 | 0.910 | 0.102 | 0.319 |  | 0.183 | 0.332 |
+| trained_all_vd | logistic | 2368 | 0.915 | 0.099 | 0.314 |  | 0.046 | 0.101 |
+| trained_all_vd | random_forest | 2368 | 0.924 | 0.095 | 0.304 |  | 0.077 | 0.130 |
+| trained_all_vd | boosting | 2368 | 0.934 | 0.087 | 0.278 |  | 0.029 | 0.081 |
+| trained_vd_le_80 | logistic | 2368 | 0.920 | 0.100 | 0.321 |  | 0.067 | 0.118 |
+| trained_vd_le_80 | random_forest | 2368 | 0.912 | 0.101 | 0.322 |  | 0.321 | 0.399 |
+| trained_vd_le_80 | boosting | 2368 | 0.927 | 0.090 | 0.290 |  | 0.120 | 0.264 |
 
 ## E2: orçamento de simulação equivalente
 
@@ -40,8 +40,8 @@
 - mae_mc_10: 0.039
 - mae_mc_30: 0.023
 - mae_mc_100: 0.014
-- ms_per_simulation: 2.083
-- mae_model: 0.101
-- ms_per_prediction_with_shap: 4.854
+- ms_per_simulation: 2.265
+- mae_model: 0.084
+- ms_per_prediction_with_shap: 5.985
 
 Ameaças fora do treino em E1a: blood_lady, blood_titan, feral_hog, jaguar, kerberos, police_chief.
