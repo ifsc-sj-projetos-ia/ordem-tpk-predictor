@@ -58,6 +58,34 @@ class DamageRitual:
 
 
 @dataclass(frozen=True)
+class BuffRitual:
+    """A scene buff ritual in one form (rulebook p. 125, 136): what it adds to the party
+    member it lands on. ``to`` is "self" (the caster only) or "any" party member; a melee
+    buff changes only melee attacks; ``attribute_bonus`` is that much more Strength or
+    Agility: as many d20 more on attacks, and that much more melee damage.
+    """
+
+    ritual_id: str
+    form: str
+    circle: int
+    from_nex: int
+    cost: int
+    to: str = "any"
+    melee_only: bool = False
+    attack_bonus: int = 0
+    damage_bonus: int = 0
+    threat_range_bonus: int = 0
+    attribute_bonus: int = 0
+    defense_bonus: int = 0
+    # Added to ballistic, slashing, impact and piercing RD.
+    physical_resistance: int = 0
+    # One more melee attack after each Agredir (Ódio Incontrolável discente).
+    extra_melee_attack: bool = False
+    # The target cannot cast rituals while it lasts, so casters never take it.
+    bars_casting: bool = False
+
+
+@dataclass(frozen=True)
 class ClassPowers:
     """A class's power progression, before any NEX is chosen; the default has no powers."""
 
@@ -67,6 +95,7 @@ class ClassPowers:
     # (from_nex, PE limit per turn) in ascending NEX (rulebook p. 23).
     effort_limits: tuple[tuple[int, int], ...] = ()
     rituals: tuple[DamageRitual, ...] = ()
+    buff_rituals: tuple[BuffRitual, ...] = ()
     ritual_dc_base: int = 0
     # Each term is "effort_limit" or an attribute name (rulebook p. 78, 121).
     ritual_dc_terms: tuple[str, ...] = ()
@@ -82,6 +111,7 @@ class Powers:
     effort_limit: int = 0
     special_attack: tuple[AttackBoost, ...] = ()
     rituals: tuple[DamageRitual, ...] = ()
+    buff_rituals: tuple[BuffRitual, ...] = ()
     ritual_dc: int = 0
     # Trail effects spent or checked during combat (docs/adr/0009); the passive ones are
     # already in the being's numbers (rules.trail_build).
@@ -124,6 +154,7 @@ def agent_powers(
         effort_limit=limit,
         special_attack=tuple(step for step in powers.special_attack if nex >= step.from_nex),
         rituals=tuple(ritual for ritual in powers.rituals if nex >= ritual.from_nex),
+        buff_rituals=tuple(buff for buff in powers.buff_rituals if nex >= buff.from_nex),
         ritual_dc=powers.ritual_dc_base + sum(dc_terms),
     )
 

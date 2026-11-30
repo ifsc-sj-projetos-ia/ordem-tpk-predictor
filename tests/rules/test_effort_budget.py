@@ -197,7 +197,7 @@ def test_retaliate_waits_for_a_block() -> None:
 
 def test_paranormal_gladiator_gains_two_pe_per_melee_hit_up_to_the_limit() -> None:
     gladiator = trail_agent("occultist", "paranormal_blade", 40, "machete", grades=EXPERT_MELEE)
-    gladiator.powers = replace(gladiator.powers, rituals=(), effort_limit=3)
+    gladiator.powers = replace(gladiator.powers, rituals=(), buff_rituals=(), effort_limit=3)
     target = dummy()
     before = gladiator.effort_points
     for _ in range(3):

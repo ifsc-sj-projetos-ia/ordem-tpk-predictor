@@ -257,6 +257,28 @@ rituals:
       - {form: discente, extra_cost: 5, damage: {dice: 15, sides: 12, bonus: 15, times: 1}, pass_damage: {dice: 3, sides: 12, bonus: 0}}
     # inexistir, p. 134
 
+# Occultist buff rituals that change combat numbers, one row per form; each lasts the scene
+# on one party member and costs the caster's standard action (docs/adr/0012).
+# to: self (the caster) or any party member. melee_only: only melee attacks change.
+# attribute_bonus: + Strength or Agility = that many d20 more on attacks and that much more
+# melee damage. physical_resistance: RD to ballistic, slashing, impact and piercing.
+# cost = circle cost + the form's extra PE; from_nex = the NEX of the circle the form needs;
+# the whole cost of a form must fit the PE limit.  # p. 121
+# Forms that need affinity are left out (docs/adr/0008). Distorção Temporal is left out:
+# its 3 rounds cannot touch anyone, so it only sets up other rituals.  # p. 130
+buff_rituals:
+  # Sustained; the simulator keeps it for the scene without the 1 PE upkeep.
+  - {id: atrocious_weapon, element: blood, form: basic, circle: 1, from_nex: 5, cost: 1, action: standard, to: any, melee_only: true, attack_bonus: 2, threat_range_bonus: 1}  # arma atroz, p. 125
+  - {id: atrocious_weapon, element: blood, form: discente, circle: 1, from_nex: 25, cost: 3, action: standard, to: any, melee_only: true, attack_bonus: 5, threat_range_bonus: 1}  # p. 125
+  - {id: enhance_physique, element: blood, form: basic, circle: 2, from_nex: 25, cost: 3, action: standard, to: any, attribute_bonus: 1}  # aprimorar fisico, p. 125
+  - {id: enhance_physique, element: blood, form: discente, circle: 2, from_nex: 55, cost: 6, action: standard, to: any, attribute_bonus: 2}  # p. 125
+  # Does not stack with protection Defense; occultists wear none here.
+  - {id: blood_armor, element: blood, form: basic, circle: 1, from_nex: 5, cost: 1, action: standard, to: self, defense_bonus: 5}  # armadura de sangue, p. 125
+  - {id: blood_armor, element: blood, form: discente, circle: 1, from_nex: 55, cost: 6, action: standard, to: self, defense_bonus: 10, physical_resistance: 5}  # p. 125
+  # The target cannot cast rituals and must attack each round.
+  - {id: uncontrollable_hatred, element: blood, form: basic, circle: 1, from_nex: 5, cost: 1, action: standard, to: any, melee_only: true, attack_bonus: 2, damage_bonus: 2, physical_resistance: 5, bars_casting: true}  # odio incontrolavel, p. 136
+  - {id: uncontrollable_hatred, element: blood, form: discente, circle: 1, from_nex: 5, cost: 3, action: standard, to: any, melee_only: true, attack_bonus: 2, damage_bonus: 2, physical_resistance: 5, bars_casting: true, extra_melee_attack: true}  # p. 136
+
 # Element against creature: a ritual of the element that oppresses the creature's makes
 # its save lose 2 dice; a ritual of the creature's own element gives it 2 more. Fear is
 # neutral: it oppresses nothing and nothing oppresses it.  # p. 118

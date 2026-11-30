@@ -12,7 +12,7 @@ from ordem_tpk.catalog.fields import (
     require_str,
 )
 from ordem_tpk.rules.damage import DamageComponent
-from ordem_tpk.rules.powers import DamageRitual
+from ordem_tpk.rules.powers import BuffRitual, DamageRitual
 
 SAVES = ("fortitude", "reflexes", "will", "none")
 # partial = a passed save takes the row's pass_damage instead (Inexistir, p. 134).
@@ -27,6 +27,18 @@ FORM_KEYS = FORM_OVERRIDES | {"form", "extra_cost", "requires_circle"}
 # Both fit the simulator's single action per turn; a full action only rules out moving.
 ACTIONS = ("standard", "full")
 AREA_TARGETS = "all_in_area"
+BUFF_TARGETS = ("self", "any")
+BUFF_NUMBERS = (
+    "attack_bonus",
+    "damage_bonus",
+    "threat_range_bonus",
+    "attribute_bonus",
+    "defense_bonus",
+    "physical_resistance",
+)
+BUFF_FLAGS = ("melee_only", "extra_melee_attack", "bars_casting")
+# Row keys besides the effects; element and action document the row.
+BUFF_KEYS = frozenset({"id", "form", "circle", "from_nex", "cost", "to", "element", "action"})
 
 
 @dataclass(frozen=True)
@@ -34,6 +46,7 @@ class RitualRules:
     """Occultist rituals and the DC to resist them (rulebook p. 78, 119-132)."""
 
     rituals: tuple[DamageRitual, ...] = ()
+    buff_rituals: tuple[BuffRitual, ...] = ()
     dc_base: int = 0
     dc_terms: tuple[str, ...] = ()
 
@@ -59,6 +72,9 @@ def parse_ritual_rules(powers: Mapping[str, Any]) -> RitualRules:
     terms = require_list(require_key(dc, "add", "ritual_dc"), "ritual_dc.add")
     return RitualRules(
         rituals=rituals,
+        buff_rituals=tuple(
+            parse_buff_ritual(entry) for entry in _mappings(powers, "buff_rituals", optional=True)
+        ),
         dc_base=_int(dc, "base", "ritual_dc"),
         dc_terms=tuple(require_str(term, "ritual_dc.add[]") for term in terms),
     )
@@ -92,6 +108,33 @@ def parse_ritual(fields: Mapping[str, Any]) -> DamageRitual:
         pass_damage=_damage(fields, "pass_damage", where) if save_effect == "partial" else None,
         element=_require_choice(fields, "element", ELEMENTS, where),
     )
+
+
+def parse_buff_ritual(fields: Mapping[str, Any]) -> BuffRitual:
+    """One buff ritual row (rulebook p. 125, 136); absent numbers are 0, absent flags false.
+
+    ``parse_buff_ritual({"id": "blood_armor", "to": "self", ..., "defense_bonus": 5}).to``
+    """
+    where = f"buff ritual {require_str(require_key(fields, 'id', 'buff ritual'), 'id')!r}"
+    defaults = {key: False for key in BUFF_FLAGS} | {key: 0 for key in BUFF_NUMBERS}
+    unknown = sorted(set(fields) - set(defaults) - BUFF_KEYS)
+    if unknown:
+        raise ValueError(f"{where} has keys {unknown}; expected some of {sorted(defaults)}")
+    effects = defaults | {key: fields[key] for key in defaults if key in fields}
+    for key in BUFF_FLAGS:
+        if not isinstance(effects[key], bool):
+            raise ValueError(f"{where}.{key} must be true or false, got {effects[key]!r}")
+    for key in BUFF_NUMBERS:
+        require_int(effects[key], f"{where}.{key}")
+    buff = BuffRitual(
+        ritual_id=fields["id"],
+        form=_require_choice(fields, "form", ("basic", *FORMS), where),
+        circle=_int(fields, "circle", where),
+        from_nex=_int(fields, "from_nex", where),
+        cost=_int(fields, "cost", where),
+        to=_require_choice(fields, "to", BUFF_TARGETS, where),
+    )
+    return replace(buff, **effects)
 
 
 def _damage(fields: Mapping[str, Any], key: str, where: str) -> DamageComponent:
@@ -158,8 +201,11 @@ def _checked(
     return ritual
 
 
-def _mappings(powers: Mapping[str, Any], key: str) -> list[Mapping[str, Any]]:
-    entries = require_list(require_key(powers, key, "powers"), key)
+def _mappings(
+    powers: Mapping[str, Any], key: str, *, optional: bool = False
+) -> list[Mapping[str, Any]]:
+    raw = powers.get(key, []) if optional else require_key(powers, key, "powers")
+    entries = require_list(raw, key)
     return [require_mapping(entry, f"{key}[]") for entry in entries]
 
 

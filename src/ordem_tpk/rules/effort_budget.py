@@ -9,8 +9,10 @@ against the enemy, and buys the best (``best_option``; on a tie the cheaper, the
 listed). The candidates follow what a sensible player of each trail does, in this order:
 - at the turn start: Surto de Adrenalina (one more standard action), Oficial Comandante
   (each ally acts once more, for this agent's action), Discurso Motivador (the party's
-  tests get dice for the scene, for this agent's action), Amaldiçoar Arma (scene, as a move
-  action). A scene buff counts ``SCENE_ROUNDS`` rounds of gain;
+  tests get dice for the scene, for this agent's action), the occultist's buff rituals (a
+  party member's numbers for the scene, for this agent's action, ``rules.ritual_buffs``),
+  Amaldiçoar Arma (scene, as a move action). A scene buff counts ``SCENE_ROUNDS`` rounds of
+  gain;
 - on each weapon attack: the Aniquilador's techniques (Letal, Destruidor, Perfurante) and
   the Atirador de Elite's aimed shot, at most one of each kind;
 - after the action: Ataque Extra, Amplo (the attack also hits a second enemy), Brecha na
@@ -32,8 +34,9 @@ from random import Random
 from ordem_tpk.rules.attack import best_attack, expected_damage
 from ordem_tpk.rules.being import Attack, Being, CheckBonus
 from ordem_tpk.rules.damage import DamageComponent
-from ordem_tpk.rules.powers import DamageRitual
+from ordem_tpk.rules.powers import BuffRitual, DamageRitual
 from ordem_tpk.rules.reactions import CombatReactions
+from ordem_tpk.rules.ritual_buffs import apply_buff, buff_candidates
 from ordem_tpk.rules.rituals import cast_ritual, expected_ritual_damage
 from ordem_tpk.rules.tactics import TurnPlan, choose_ritual, expected_turn_damage, plan_turn
 from ordem_tpk.rules.trail_runtime import can_spend, effects_of, pay_effort
@@ -119,18 +122,17 @@ def start_turn(being: Being, order: Sequence[Being]) -> int:
     state.turns += 1
     actions, state.granted_actions = 1 + state.granted_actions, 0
     enemies = enemies_of(being, order)
-    if not being.powers.trail_effects or not enemies:
+    if not (being.powers.trail_effects or being.powers.buff_rituals) or not enemies:
         return actions
     if state.turns == 1:
         starts = effects_of(being, "extra_action")
         actions += sum(effect.frequency == "combat_start" for effect in starts)
-    target = min(enemies, key=lambda enemy: enemy.hit_points)
-    return _buy_turn_start(being, allies_of(being, order), target, actions)
+    return _buy_turn_start(being, allies_of(being, order), enemies, actions)
 
 
-def _buy_turn_start(being: Being, allies: list[Being], target: Being, actions: int) -> int:
+def _buy_turn_start(being: Being, allies: list[Being], enemies: list[Being], actions: int) -> int:
     while True:
-        options = _turn_start_options(being, allies, target, actions)
+        options = _turn_start_options(being, allies, enemies, actions)
         option = best_option(o for o in options if can_spend(being, o.cost))
         if option is None:
             return actions
@@ -139,17 +141,41 @@ def _buy_turn_start(being: Being, allies: list[Being], target: Being, actions: i
 
 
 def _turn_start_options(
-    being: Being, allies: list[Being], target: Being, actions: int
+    being: Being, allies: list[Being], enemies: list[Being], actions: int
 ) -> list[Option[Callable[[], int]]]:
+    target = min(enemies, key=lambda enemy: enemy.hit_points)
     # The agent's own turn is what an action-costing option gives up; skip it when unused.
     own_kinds = {"extra_action", "dice_bonus"}
-    uses_own = any(effect.kind in own_kinds for effect in being.powers.trail_effects)
+    uses_own = bool(being.powers.buff_rituals) or any(
+        effect.kind in own_kinds for effect in being.powers.trail_effects
+    )
     own = expected_turn_damage(being, target) if uses_own else 0.0
     options = _self_action_options(being, own)
     if actions >= 1:
         options += _command_options(being, allies, target, own)
         options += _speech_options(being, allies, target, own)
+        options += _buff_options(being, [being, *allies], enemies, own)
     return options + _curse_options(being, target)
+
+
+def _buff_options(
+    being: Being, party: list[Being], enemies: list[Being], own: float
+) -> list[Option[Callable[[], int]]]:
+    target = min(enemies, key=lambda enemy: enemy.hit_points)
+    return [
+        Option(
+            f"buff:{buff.ritual_id}", buff.cost, SCENE_ROUNDS * gain - own, _buffer(buff, member)
+        )
+        for buff, member, gain in buff_candidates(being, party, enemies, target)
+    ]
+
+
+def _buffer(buff: BuffRitual, member: Being) -> Callable[[], int]:
+    def cast_buff() -> int:
+        apply_buff(buff, member)
+        return -1
+
+    return cast_buff
 
 
 def _self_action_options(being: Being, own: float) -> list[Option[Callable[[], int]]]:

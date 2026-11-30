@@ -233,3 +233,42 @@ def test_effort_limits_must_ascend() -> None:
 def test_malformed_modification_names_the_value(entry: dict[str, Any], message: str) -> None:
     with pytest.raises(ValueError, match=message):
         parse_powers(powers_doc(weapon_modifications=[entry]))
+
+
+def buff(**overrides: Any) -> dict[str, Any]:
+    entry = {"id": "armor", "form": "basic", "circle": 1, "from_nex": 5, "cost": 1, "to": "self"}
+    return entry | {"element": "blood", "defense_bonus": 5} | overrides
+
+
+def test_project_buff_rituals_reach_the_occultist() -> None:
+    buffs = parse_powers(read("powers.yaml")).rituals.buff_rituals
+    # Armadura de Sangue discente, p. 125: +10 Defense and RD 5, needs the 3rd circle.
+    armor = next(b for b in buffs if b.ritual_id == "blood_armor" and b.form == "discente")
+    assert (armor.cost, armor.from_nex, armor.defense_bonus, armor.physical_resistance) == (
+        6,
+        55,
+        10,
+        5,
+    )
+    catalog = build_catalog(
+        read("rules.yaml"),
+        read("generic_threats.yaml"),
+        read("encounters.yaml"),
+        powers_doc(buff_rituals=[buff()]),
+    )
+    assert [b.ritual_id for b in catalog.classes["occultist"].powers.buff_rituals] == ["armor"]
+    assert catalog.classes["combatant"].powers.buff_rituals == ()
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        (buff(luck=1), r"has keys \['luck'\]"),
+        (buff(melee_only="yes"), "melee_only must be true or false, got 'yes'"),
+        (buff(defense_bonus="lots"), "defense_bonus"),
+        (buff(to="enemy"), "to is 'enemy'"),
+    ],
+)
+def test_malformed_buff_ritual_names_the_value(entry: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        parse_powers(powers_doc(buff_rituals=[entry]))

@@ -62,6 +62,7 @@ commit em que é usado pela primeira vez.
 | Forma discente, verdadeira | `discente`, `verdadeiro` (`form`) | Versão avançada de um ritual: custa PE a mais e pede círculo mínimo |
 | Elemento (de ritual ou criatura) | `element` | Sangue, Morte, Conhecimento, Energia ou Medo; pessoas e ameaças genéricas não têm |
 | Elemento opressor | `oppresses` (`element_save_dice`) | Ritual do elemento que oprime o da criatura tira 2 dados do teste de resistência dela; do mesmo elemento, dá 2 |
+| Ritual de buff | `buff_ritual` | Ritual que melhora os números de um membro da party pela cena (Arma Atroz, Aprimorar Físico, Armadura de Sangue, Ódio Incontrolável); custa a ação padrão do ocultista |
 | Resistência parcial | `partial` (`pass_damage`) | Quem passa no teste sofre um dano menor fixo do ritual, em vez da metade (Inexistir) |
 
 ## Combate
