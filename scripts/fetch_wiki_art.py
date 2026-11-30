@@ -63,7 +63,7 @@ THREAT_ART: Mapping[str, tuple[str, str]] = {
     "energy_disturbed": ("Perturbados de Energia", "Lineart Perturbado de Energia.jpg"),
     "guard_dog": ("Cães de Guarda", "Miniatura Cão de Guarda em Vendeta Oculta.png"),
     "caiman": ("Jacarés", "Miniatura Jacaré em Vendeta Oculta.png"),
-    # Calculator-only threats above VD 160 (docs/adr/0007).
+    # Threats above VD 160 (docs/adr/0007).
     "annihilation": ("Aniquilação", "Aniquilação no Livro de Regras.png"),
     "needy_one": ("O Carente", "Arte do Carente em Calamidade.jpg"),
     "enpap_x": ("Enpap-X", "Arte do Enpap em Desconjuração.jpg"),

@@ -360,15 +360,19 @@ def parse_excluded_threats(doc: object) -> frozenset[str]:
     return frozenset(require_str(threat_id, "excluded_threats key") for threat_id in excluded)
 
 
-def parse_calculator_only_threats(doc: object) -> frozenset[str]:
-    """Ids under the optional ``calculator_only_threats`` of configs/encounters.yaml (ADR 0007).
+def parse_approximated_threats(doc: object) -> dict[str, str]:
+    """Id -> reason under the optional ``approximated_threats`` of configs/encounters.yaml
+    (docs/adr/0009).
 
-    ``"the_devil" in parse_calculator_only_threats(yaml.safe_load(encounters_text))``
+    ``"kerberos" in parse_approximated_threats(yaml.safe_load(encounters_text))``
     """
     encounters = require_mapping(doc, "encounters")
-    key = "calculator_only_threats"
+    key = "approximated_threats"
     listed = require_mapping(encounters.get(key, {}), key)
-    return frozenset(require_str(threat_id, "calculator_only_threats key") for threat_id in listed)
+    return {
+        require_str(threat_id, f"{key} key"): require_str(reason, f"{key}.{threat_id}")
+        for threat_id, reason in listed.items()
+    }
 
 
 def _require_known_ids(threats: Mapping[str, ThreatSpec], key: str, ids: frozenset[str]) -> None:
@@ -405,8 +409,8 @@ def build_catalog(
     threats = parse_threats(threats_doc)
     excluded = parse_excluded_threats(encounters_doc)
     _require_known_ids(threats, "excluded_threats", excluded)
-    calculator_only = parse_calculator_only_threats(encounters_doc)
-    _require_known_ids(threats, "calculator_only_threats", calculator_only)
+    approximated = parse_approximated_threats(encounters_doc)
+    _require_known_ids(threats, "approximated_threats", frozenset(approximated))
     unarmed = sorted(
         tid for tid, spec in threats.items() if not spec.attacks and tid not in excluded
     )
@@ -423,7 +427,7 @@ def build_catalog(
         excluded_threats=excluded,
         encounter_balance=rules.encounter_balance,
         defense_base=rules.defense_base,
-        calculator_only_threats=calculator_only,
+        approximated_threats=approximated,
         weapon_modifications=powers.weapon_modifications,
         protection_modifications=powers.protection_modifications,
         reaction_rules=parse_reaction_rules(require_mapping(rules_doc, "rules")),

@@ -51,13 +51,6 @@ def test_lineup_rejects_excluded_threat() -> None:
         threat_lineup(CATALOG, {"ghost": 1})
 
 
-def test_calculator_only_threat_is_offered_but_never_sampled() -> None:
-    catalog = replace(CATALOG, calculator_only_threats=frozenset({"caiman"}))
-    assert [option.threat_id for option in threat_options(catalog, {})] == ["zombie", "caiman"]
-    assert threat_lineup(catalog, {"caiman": 1}) == ("caiman",)
-    assert list(catalog.sampleable_threats) == ["zombie"]
-
-
 def test_lineup_rejects_negative_count() -> None:
     with pytest.raises(ValueError, match=r"\{'zombie': -1\} are negative"):
         threat_lineup(CATALOG, {"zombie": -1})

@@ -96,10 +96,10 @@ def creature(threat_id: str = "made_up", **overrides: Any) -> dict[str, Any]:
     return entry
 
 
-def encounters_doc(*excluded: str, calculator_only: tuple[str, ...] = ()) -> dict[str, Any]:
+def encounters_doc(*excluded: str, approximated: tuple[str, ...] = ()) -> dict[str, Any]:
     doc: dict[str, Any] = {"excluded_threats": {threat_id: "reason" for threat_id in excluded}}
-    if calculator_only:
-        doc["calculator_only_threats"] = {threat_id: "reason" for threat_id in calculator_only}
+    if approximated:
+        doc["approximated_threats"] = {threat_id: "reason" for threat_id in approximated}
     return doc
 
 
@@ -352,17 +352,17 @@ def test_catalog_rejects_unknown_excluded_threat() -> None:
         build_catalog(rules_doc(), {"creatures": [creature("armed")]}, encounters_doc("swarn"))
 
 
-def test_calculator_only_threats_are_selectable_not_sampleable() -> None:
+def test_approximated_threats_keep_their_reason_and_are_sampled() -> None:
     threats = {"creatures": [creature("armed"), creature("boss")]}
-    catalog = build_catalog(rules_doc(), threats, encounters_doc(calculator_only=("boss",)))
-    assert list(catalog.sampleable_threats) == ["armed"]
-    assert list(catalog.selectable_threats) == ["armed", "boss"]
+    catalog = build_catalog(rules_doc(), threats, encounters_doc(approximated=("boss",)))
+    assert catalog.approximated_threats == {"boss": "reason"}
+    assert list(catalog.sampleable_threats) == ["armed", "boss"]
 
 
-def test_catalog_rejects_unknown_calculator_only_threat() -> None:
-    with pytest.raises(ValueError, match=r"calculator_only_threats \['bos'\] match no threat"):
+def test_catalog_rejects_unknown_approximated_threat() -> None:
+    with pytest.raises(ValueError, match=r"approximated_threats \['bos'\] match no threat"):
         threats = {"creatures": [creature("armed")]}
-        build_catalog(rules_doc(), threats, encounters_doc(calculator_only=("bos",)))
+        build_catalog(rules_doc(), threats, encounters_doc(approximated=("bos",)))
 
 
 def test_generic_catalog_accepts_real_excluded_ids() -> None:

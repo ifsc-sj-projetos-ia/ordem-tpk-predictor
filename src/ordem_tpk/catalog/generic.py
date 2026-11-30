@@ -13,8 +13,8 @@ from ordem_tpk.rules.threats import ThreatSpec
 
 # Every generic threat id starts with this, and no real threat id does.
 GENERIC_ID_PREFIX = "generic_vd_"
-# Stops at VD 140, the highest sampleable real threat: a tier above it would be pure
-# extrapolation of the trends (docs/adr/0004).
+# Stops at VD 140, the highest threat the sampler drew before docs/adr/0009: a tier above it
+# would be pure extrapolation of the trends (docs/adr/0004).
 GENERIC_TIERS = (10, 20, 40, 60, 80, 100, 120, 140)
 
 # A level-1 agent with Agility 2 in light protection: 10 + 2 + 5 (rulebook p. 36, p. 62).

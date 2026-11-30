@@ -16,7 +16,11 @@ from pathlib import Path
 import yaml
 
 from ordem_tpk.catalog.files import load_catalog
-from ordem_tpk.catalog.generic import derive_generic_threats, generic_threats_document
+from ordem_tpk.catalog.generic import (
+    GENERIC_TIERS,
+    derive_generic_threats,
+    generic_threats_document,
+)
 
 HEADER = """\
 # Generic threats, one per VD tier, fitted from the real catalog (docs/adr/0004).
@@ -37,15 +41,18 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> None:
     arguments = parse_arguments(argv)
     catalog = load_catalog(arguments.rules, arguments.threats, arguments.encounters)
-    generics = derive_generic_threats(catalog.sampleable_threats.values())
+    # The trends stay fitted on the tiers they cover, not the approximated threats above them.
+    fitted = [
+        spec
+        for spec in catalog.sampleable_threats.values()
+        if spec.challenge_value <= max(GENERIC_TIERS)
+    ]
+    generics = derive_generic_threats(fitted)
     body = yaml.safe_dump(
         generic_threats_document(generics), sort_keys=False, allow_unicode=True, width=100
     )
     arguments.out.write_text(HEADER + body, encoding="utf-8")
-    print(
-        f"{len(generics)} generic threats from {len(catalog.sampleable_threats)} written to "
-        f"{arguments.out}"
-    )
+    print(f"{len(generics)} generic threats from {len(fitted)} written to {arguments.out}")
 
 
 if __name__ == "__main__":

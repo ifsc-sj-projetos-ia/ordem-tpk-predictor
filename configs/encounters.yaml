@@ -23,10 +23,9 @@ excluded_threats:
   idle_one: no attacks; hurts only by reaction and mental damage (rulebook p. 244)
   silhouette: no attacks; hurts only by its touch aura (rulebook p. 250)
 
-# Threats the calculator offers but the dataset never samples (docs/adr/0007): the model saw
-# VD <= 140, so any encounter with them falls outside training and the calculator leans on
-# Monte Carlo. Each also has abilities the simulator does not model.
-calculator_only_threats:
+# Threats sampled like any other whose special abilities the simulator only approximates
+# (docs/adr/0007, docs/adr/0009): the calculator flags the number as a simplified simulation.
+approximated_threats:
   enpap_x: VD 180; starts as an Existido, only this second form is simulated (rulebook p. 193)
   shadow_crawler: VD 180; mental damage on every touch is not simulated (rulebook p. 248)
   black_death_ghoul: VD 200; immune to ballistic damage (rulebook p. 211)
