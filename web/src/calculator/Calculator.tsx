@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState } from "react";
-import type { AgentSheet, Catalog, ScenarioPreset, ThreatPick, TpkApi } from "../api/types";
+import type { AgentSheet, Catalog, Encounter, Presets, ThreatPick, TpkApi } from "../api/types";
 import { CLASS_ORDER } from "../shared/labels";
 import { TopBar } from "../shared/TopBar";
 import { useBackend } from "../shared/useBackend";
@@ -142,27 +142,29 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
   );
 }
 
-/** The scenario whose VD sum is nearest the party's NEX sum: a fair fight to open with. */
-function closestScenario(scenarios: ScenarioPreset[], party: AgentSheet[], catalog: Catalog) {
-  const nex = party.reduce((sum, agent) => sum + agent.nex, 0);
+/** Preset party × scenario pairs, the fairest first: summed VD closest to summed NEX. */
+function fairestPairs(presets: Presets, catalog: Catalog): Encounter[] {
   const vd = (threats: ThreatPick[]) =>
     threats.reduce(
       (sum, pick) =>
         sum + (catalog.threats.find((t) => t.id === pick.id)?.challenge_value ?? 0) * pick.count,
       0,
     );
-  return [...scenarios].sort(
-    (a, b) => Math.abs(vd(a.threats) - nex) - Math.abs(vd(b.threats) - nex),
-  )[0];
+  const gap = ({ party, threats }: Encounter) =>
+    Math.abs(vd(threats) - party.reduce((sum, agent) => sum + agent.nex, 0));
+  return presets.parties
+    .flatMap((p) => presets.scenarios.map((s) => ({ party: p.party, threats: s.threats })))
+    .sort((a, b) => gap(a) - gap(b));
 }
 
-/** A preset party and scenario when the server has them, else three suggested agents and no threats. */
-async function startingEncounter(api: TpkApi, catalog: Catalog) {
+/** The fairest preset pair the model can answer for, else three suggested agents and no threats. */
+export async function startingEncounter(api: TpkApi, catalog: Catalog): Promise<Encounter> {
   try {
-    const presets = await api.presets();
-    const party = presets.parties[0]?.party;
-    const threats = closestScenario(presets.scenarios, party ?? [], catalog)?.threats;
-    if (party?.length && threats) return { party, threats };
+    // shortcut: tries the 8 fairest pairs only; scan more if presets grow and all 8 fall outside.
+    for (const pair of fairestPairs(await api.presets(), catalog).slice(0, 8)) {
+      const answer = await api.predict(pair);
+      if (answer.valid && answer.in_training_range) return pair;
+    }
   } catch {
     // presets are optional (RF03); fall through to suggestions
   }
