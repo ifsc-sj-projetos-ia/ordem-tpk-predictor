@@ -242,6 +242,7 @@ describe("ResultsPanel", () => {
         prediction={prediction}
         simulation={{ status: "idle" }}
         onSimulate={() => {}}
+        onStep={() => {}}
       />,
     );
 
@@ -350,9 +351,24 @@ describe("Calculator", () => {
     expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
   });
 
-  it("simulates on its own", async () => {
+  it("simulates on its own and sums up who falls, how long and what hurts", async () => {
     renderCalculator();
     expect(await screen.findByText("1.000 combates", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByText(/^Agente 1: cai em/)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Duração" })).toHaveTextContent(/rodadas/);
+    expect(screen.getByRole("region", { name: "Mais perigosa" })).toHaveTextContent("%");
+  });
+
+  it("applies one more threat from the quick tuning", async () => {
+    renderCalculator();
+    const more = await screen.findByRole("button", { name: /^Mais um: .*TPK/ }, { timeout: 3000 });
+    const before = screen.getByRole("heading", { name: "Ameaças" }).parentElement?.textContent;
+    fireEvent.click(more);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Ameaças" }).parentElement?.textContent).not.toBe(
+        before,
+      ),
+    );
   });
 
   it("edits a sheet in the drawer and shows the problem next to the field", async () => {

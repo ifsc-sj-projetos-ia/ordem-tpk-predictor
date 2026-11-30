@@ -19,6 +19,7 @@ import { formatCount, formatInterval, formatPercent } from "../shared/format";
 import { ChalkRing } from "../shared/Mark";
 import { verdictFor } from "../shared/risk";
 import { Hint, IconText, verdictTextClass } from "../shared/ui";
+import { GmSummary } from "./GmSummary";
 import { SIMULATION_COUNT, type PredictionState, type SimulationState } from "./usePrediction";
 
 interface ResultsPanelProps {
@@ -28,11 +29,13 @@ interface ResultsPanelProps {
   prediction: PredictionState;
   simulation: SimulationState;
   onSimulate: () => void;
+  onStep: (id: string, delta: 1 | -1) => void;
 }
 
 /** The right column: the two numbers on top, then why (this fight) and the model (overall). */
 export function ResultsPanel(props: ResultsPanelProps) {
   const { prediction, simulation } = props;
+  const valid = prediction.prediction?.valid === true;
   return (
     <section
       aria-labelledby="result-h"
@@ -46,6 +49,15 @@ export function ResultsPanel(props: ResultsPanelProps) {
         <ModelFigure prediction={prediction} />
         <SimulationFigure state={simulation} onRetry={props.onSimulate} />
       </div>
+      {valid && (
+        <GmSummary
+          api={props.api}
+          catalog={props.catalog}
+          encounter={props.encounter}
+          simulation={simulation}
+          onStep={props.onStep}
+        />
+      )}
       <ResultMeta prediction={prediction.prediction} />
       <ResultTabs {...props} />
     </section>

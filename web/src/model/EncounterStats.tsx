@@ -24,7 +24,7 @@ import {
 } from "./charts";
 import { Waterfall } from "./Waterfall";
 
-const SWEEP_MAX = 8;
+export const SWEEP_MAX = 8;
 // The sweep chart's plot plus its title and legend rows, so the placeholder holds its place.
 const SWEEP_HEIGHT = 276;
 

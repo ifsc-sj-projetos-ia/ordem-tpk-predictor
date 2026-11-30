@@ -168,6 +168,7 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
           prediction={prediction}
           simulation={simulation.state}
           onSimulate={simulation.run}
+          onStep={step}
         />
       </div>
       {choosing && (
