@@ -26,9 +26,11 @@ Não existe base de mesas reais com encontros e desfechos. Por isso o projeto te
    crítico, dano, resistência, morrendo, dano massivo), com cada número em `configs/` citando a
    página, com um recorte dos poderes de classe, trilhas, maldições e rituais, reações,
    surpresa, Sanidade e cura (ADRs 0008, 0009 e 0012). Cada lado escolhe por softmax, com um
-   nível de jogo λ próprio sorteado por encontro (ADR 0013). Um sorteador gera parties
+   nível de jogo λ próprio sorteado por encontro (ADR 0013), e o mestre tem um estilo: ao acaso,
+   equilibrado (espalha os ataques, poupa quem está machucado, revida) ou focando sempre o agente
+   de menos PV (ADR 0019). Um sorteador gera parties
    legais e encontros perto da fronteira de decisão, julgada pela física do combate, com as
-   fichas das ameaças variadas em 40% deles (ADR 0011). Cada combate vira uma linha com 28 features calculadas antes da luta (seis delas resumem trilhas, cura, reações e surpresa, ADR 0014; as que olham as ameaças são tomadas uma a uma, para que mais uma ameaça nunca alivie o encontro, ADR 0015) e os rótulos
+   fichas das ameaças variadas em 40% deles (ADR 0011). Cada combate vira uma linha com 29 features calculadas antes da luta (seis delas resumem trilhas, cura, reações e surpresa, ADR 0014; as que olham as ameaças são tomadas uma a uma, para que mais uma ameaça nunca alivie o encontro, ADR 0015; as rodadas para derrubar jogam o turno inteiro de cada agente, ADR 0018; `gm_mercy` diz quanto o mestre poupa os agentes, ADR 0019) e os rótulos
    `tpk` e `any_agent_death`. O dataset tem 50.000 combates (detalhes no
    [data card](data_card.md)).
 2. **Surrogate** (`src/ordem_tpk/model`): um modelo que aprende a probabilidade que o simulador
@@ -46,16 +48,17 @@ sorteio os tira e 1.000 mantidos perto da fronteira.
 ## 3. Resultados
 
 Teste com 10.000 encontros, rótulo TPK (`reports/metrics.json`), simulador completo (ADRs 0008
-a 0013), as features de mecânica (ADR 0014) e as features de ameaça monótonas (ADR 0015):
+a 0013, 0016, 0017 e 0019), as features de mecânica (ADR 0014), as features de ameaça monótonas
+(ADR 0015) e as rodadas com o turno prévio (ADR 0018):
 
 | Modelo | ROC-AUC | PR-AUC | Brier | MAE vs MC |
 |---|---|---|---|---|
-| Regra do livro (logística só na razão VD/NEX) | 0,787 | 0,501 | 0,154 | 0,240 |
-| Regressão logística, todas as features | 0,920 | 0,803 | 0,097 | 0,115 |
-| Random forest | 0,931 | 0,831 | 0,092 | 0,100 |
-| Boosting (final) | 0,936 | 0,846 | 0,087 | 0,078 |
+| Regra do livro (logística só na razão VD/NEX) | 0,764 | 0,358 | 0,125 | 0,189 |
+| Regressão logística, todas as features | 0,909 | 0,709 | 0,083 | 0,087 |
+| Random forest | 0,931 | 0,766 | 0,076 | 0,077 |
+| Boosting (final) | 0,935 | 0,778 | 0,072 | 0,060 |
 
-Para P(morte): regra do livro com MAE 0,245, modelo final com 0,101.
+Para P(morte): regra do livro com MAE 0,234, modelo final com 0,092.
 
 **Por que os números pioraram em relação ao simulador antigo.** Com o simulador da ADR 0008 (sem
 cura, reações, trilhas nem a política por softmax) o boosting tinha MAE 0,068 e ROC-AUC 0,959. A
@@ -67,31 +70,34 @@ de volta parte disso (0,084 e 0,943). Tomar as features de ameaça uma a uma (AD
 MAE a 0,078 e o ROC-AUC a 0,939: o dataset foi regerado, porque o sorteio pela fronteira usa as
 rodadas para derrubar, e a taxa de TPK do treino foi de 0,28 para 0,26. As correções do
 simulador da ADR 0016 (contra-ataque sem treino, Ataque Especial dividido entre teste e dano,
-Corpo Fechado) pediram dataset e modelos novos: MAE 0,078 de novo, ROC-AUC 0,936. O erro por regime
-(`reports/experiments/evaluation.md`):
+Corpo Fechado) pediram dataset e modelos novos: MAE 0,078 de novo, ROC-AUC 0,936. Os rituais de
+debuff e Sangue de Ferro (ADR 0017), as rodadas com o turno prévio (ADR 0018) e o estilo do
+mestre (ADR 0019) mudaram o simulador, as features e o sorteio de uma vez. A taxa de TPK do treino
+foi de 0,26 para 0,17, e a referência ficou mais fácil: 22% dos encontros entre 0,1 e 0,9 (eram
+29%). Por isso o MAE de 0,060 e o ROC-AUC de 0,935 não se comparam direto com os de antes. O erro
+por regime (`reports/experiments/evaluation.md`):
 
 | Conjunto Monte Carlo | n | MAE | Saturados (p ≤ 0,02 ou ≥ 0,98) | Meio (0,02 < p < 0,98) | Faixa 0,1–0,9, IC 95% por bootstrap |
 |---|---|---|---|---|---|
-| Referência | 300 | 0,078 | 0,035 (172) | 0,137 (128) | 0,151 [0,128; 0,176] (88) |
-| VD 180–400, como sorteados | 200 | 0,037 | 0,020 (173) | 0,140 (27) | 0,168 [0,108; 0,235] (20) |
-| VD 180–400 perto da fronteira | 1.000 | 0,086 | 0,044 (716) | 0,190 (284) | 0,208 [0,185; 0,234] (192) |
+| Referência | 300 | 0,060 | 0,025 (189) | 0,120 (111) | 0,132 [0,109; 0,158] (67) |
+| VD 180–400, como sorteados | 200 | 0,057 | 0,030 (173) | 0,235 (27) | 0,238 [0,155; 0,338] (15) |
+| VD 180–400 perto da fronteira | 1.000 | 0,081 | 0,043 (758) | 0,200 (242) | 0,220 [0,193; 0,249] (154) |
 
-- **O meio é o problema.** Nos 88 encontros da faixa 0,1–0,9 o modelo erra 15 pontos (eram 17
-  com as 22 features de antes). O erro-padrão do gabarito, com 500 simulações, é no máximo 2,2
+- **O meio é o problema.** Nos 67 encontros da faixa 0,1–0,9 o modelo erra 13 pontos. O erro-padrão do gabarito, com 500 simulações, é no máximo 2,2
   pontos: quase todo esse erro é do modelo, não do gabarito. As features resumem o encontro em
   médias (dano esperado, rodadas para derrubar, dano extra das trilhas, cura possível), e o meio
   depende de coisas que elas não veem: quem cai primeiro, quem cura quem, um crítico na hora
   certa.
 - **VD alto deixou de ser TPK certo.** Com o simulador antigo, 195 de 200 encontros sorteados com
-  ameaça de VD 180+ eram saturados; agora são 173, e no conjunto perto da fronteira 284 de 1.000
-  estão no meio. O erro ali (21 pontos na faixa 0,1–0,9) é o maior dos três conjuntos, e foi o
+  ameaça de VD 180+ eram saturados; agora são 173, e no conjunto perto da fronteira 242 de 1.000
+  estão no meio. O erro ali (22 pontos na faixa 0,1–0,9) é o maior dos três conjuntos, e foi o
   único que as features de mecânica não baixaram: ali pesa o que o simulador só aproxima das
   ameaças.
 
-**Ruído do gabarito e Brier.** O piso de ruído, a média de p(1−p) na referência, é 0,061: nenhum
+**Ruído do gabarito e Brier.** O piso de ruído, a média de p(1−p) na referência, é 0,048: nenhum
 modelo tem Brier abaixo disso num combate isolado. O Brier excedente (média de (previsto − p)²
-na referência, o que o modelo ainda pode tirar) é 0,017 (0,021 antes da ADR 0015); no VD alto
-perto da fronteira, 0,026 contra um piso de 0,042. No teste, Brier 0,087 e log loss 0,275.
+na referência, o que o modelo ainda pode tirar) é 0,013 (0,017 na rodada anterior); no VD alto
+perto da fronteira, 0,025 contra um piso de 0,034. No teste, Brier 0,072 e log loss 0,233.
 
 **Calibração isotônica fora.** Saiu numa rodada anterior: o boosting cru e o calibrado tinham o
 mesmo Brier e o mesmo MAE, e sem ela o SHAP decompõe exatamente a probabilidade mostrada. As
@@ -99,15 +105,19 @@ probabilidades expostas ficam limitadas a [0,005; 0,995]: com 500 simulações p
 referência não distingue nada mais raro.
 
 **As features de VD ficam.** Sem soma de VD, VD máximo e razão VD/NEX (mascaradas no treino), o
-boosting vai de 0,078 para 0,082 de MAE na referência, com Brier de 0,087 para 0,088; no VD
-alto perto da fronteira, de 0,086 para 0,092. Pesam menos que antes da ADR 0015 (0,084 para 0,100),
+boosting vai de 0,060 para 0,063 de MAE na referência, com Brier de 0,072 para 0,074; no VD
+alto perto da fronteira, de 0,081 para 0,094. Pesam menos que antes da ADR 0015 (0,084 para 0,100),
 porque a maior Defesa e as rodadas por ameaça já carregam parte do que o VD dizia.
 
-**O nível de jogo pesa.** Na média do |SHAP| para TPK, `party_tactics` é a 5ª feature de 28
-(0,35) e `gm_tactics` a 8ª (0,19), à frente do dano do grupo por rodada e dos PV. A ADR 0013
-previa tirar a coluna do mestre se ela não pesasse; pesa, e fica. O piloto de sensibilidade
-com o catálogo real (`reports/policy_sensitivity_real.json`) mostra o mesmo: o λ dos agentes
-muda a P(TPK) em 21 a 24 pontos, o do mestre em 3 a 6.
+**O nível de jogo pesa.** Na média do |SHAP| para TPK, `party_tactics` é a 7ª feature de 29
+(0,29), `gm_mercy` a 11ª (0,19) e `gm_tactics` a 14ª (0,17). A ADR 0013 previa tirar a coluna
+do mestre se ela não pesasse; pesa, e fica. O piloto de sensibilidade
+refeito com o catálogo real (`reports/policy_sensitivity_real.json`, ADR 0019, erro-padrão 0,003
+por célula) mostra o mesmo: com o mestre sem piedade, o λ dos agentes muda a P(TPK) em 12 a 20
+pontos e o do mestre em 3 a 11 (mais contra agentes descuidados). A piedade, com os agentes em
+λ 5, tira até 5 pontos, mais quanto mais preciso o mestre; no mestre aleatório não muda nada.
+Com as ameaças genéricas o mestre pesa mais: sem piedade, de 0,05 (aleatório) a 0,16 (∞) contra
+agentes ótimos, e a piedade leva o mestre ∞ de 0,19 a 0,02.
 
 **Mais uma ameaça nunca alivia** (ADR 0015). As restrições monotônicas valem por feature, e
 cinco features de ameaça andavam para o lado seguro quando uma ameaça entrava (a Defesa média,
@@ -124,13 +134,13 @@ erros-padrão).
 **Generalização** (`reports/experiments/generalization.md`, E1):
 
 - **Ameaças nunca vistas** (feral_hog, jaguar, blood_lady, police_chief, blood_titan e kerberos,
-  VD 20 a 340, tiradas de todo o treino): nos encontros com elas o boosting perde na referência (MAE
-  0,079 → 0,090, Brier 0,089 → 0,093 no teste) e mais no VD alto perto da fronteira (0,106 →
-  0,141; antes da ADR 0015, 0,095 → 0,098). A logística fica em 0,116 nos dois casos, e a random
-  forest é a que mais perde.
-- **Treino só com VD ≤ 80**: nos encontros de VD 100–140 do teste o Brier sobe de 0,093 para
-  0,098 no boosting e de 0,102 para 0,108 na logística. No VD 180–400 perto da fronteira a
-  logística não sente (0,119 → 0,110), o boosting vai a 0,310 e a random forest a 0,377.
+  VD 20 a 340, tiradas de todo o treino): nos encontros com elas o boosting perde pouco na
+  referência (MAE 0,059 → 0,061, Brier 0,068 → 0,069 no teste) e mais no VD alto perto da
+  fronteira (0,102 → 0,118). A logística fica em 0,074–0,075, e a random forest é a que mais
+  perde.
+- **Treino só com VD ≤ 80**: nos encontros de VD 100–140 do teste o Brier sobe de 0,073 para
+  0,077 no boosting e de 0,078 para 0,086 na logística. No VD 180–400 perto da fronteira a
+  logística quase não sente (0,097 → 0,099), o boosting vai a 0,263 e a random forest a 0,362.
   Árvores não extrapolam: fora do que viram, repetem a última folha.
 
 O boosting é o melhor onde há dados e a logística é a mais segura onde não há. Mantivemos o
@@ -138,33 +148,46 @@ boosting como final pelo menor erro na região de treino (que cobre o VD alto), 
 monotônicas e pelo SHAP exato.
 
 **Quantas simulações vale o modelo (E2).** Na referência, o Monte Carlo com N simulações novas
-erra, contra o gabarito de 500: N = 1, 0,113; N = 5, 0,057; N = 10, 0,037; N = 30, 0,025;
-N = 100, 0,015. O modelo erra 0,078, o equivalente a umas duas simulações, em 6 a 14 ms com
-SHAP. Uma simulação custa de 2 a 4 ms nesta máquina, conforme a carga, então o valor do modelo não é a velocidade: é a
+erra, contra o gabarito de 500: N = 1, 0,100; N = 5, 0,052; N = 10, 0,037; N = 30, 0,022;
+N = 100, 0,012. O modelo erra 0,060, o equivalente a umas quatro simulações, em uns 6 ms com
+SHAP. Uma simulação custa de 2 a 6 ms nesta máquina, conforme a carga, então o valor do modelo não é a velocidade: é a
 resposta suave, as explicações e as varreduras de muitos encontros de uma vez. O botão de 1.000
 simulações segue sendo a confirmação.
 
 **Detector de fora do treino** (ADR 0010, `scripts/evaluate_ood.py`,
-`reports/figures/ood_vs_error.png`). Na referência ele marca 2,0% dos encontros, e o escore não
-acompanha o erro (Spearman −0,01; AUROC 0,51 para separar erros acima de 10 pontos). Nos 66
-encontros com as ameaças aproximadas contra parties de NEX alto, marca os 66, com MAE 0,021, e o
-escore anda ao contrário do erro (Spearman −0,48): longe do treino, esses encontros são em
+`reports/figures/ood_vs_error.png`). Na referência ele marca 1,3% dos encontros, e o escore não
+acompanha o erro (Spearman −0,08; AUROC 0,56 para separar erros acima de 10 pontos). Nos 66
+encontros com as ameaças aproximadas contra parties de NEX alto, marca os 66, com MAE 0,069, e o
+escore anda ao contrário do erro (Spearman −0,33): longe do treino, esses encontros são em
 geral TPK certo, fáceis de acertar. Estar longe do treino não levou a um erro maior.
 
 **Registro de experimentos** (RF17, `reports/experiments/summary.md`):
 
-- **Curva de aprendizado**: com 1.000 combates a logística e o boosting ficam perto (MAE 0,135
-  e 0,116); com 5.000 o boosting passa à frente (0,099 contra 0,119) e chega a 0,078 com 40.000;
-  a logística para em 0,114–0,116.
-- **Ablação** (MAE do boosting / da logística): só a razão do livro, 0,240 / 0,240; + PV e
-  Defesa, 0,156 / 0,172; + dano esperado por rodada, 0,123 / 0,148; só os atributos crus, 0,111
-  / 0,157; sem as duas features de rodadas, 0,083 / 0,123; sem as seis de mecânica, 0,094 /
-  0,125; todas, 0,078 / 0,115.
-- **Estabilidade** (3 sementes): o boosting varia ±0,003 no ROC-AUC e ±0,002 no Brier, com MAE
-  0,078 nas três; quatro das cinco features mais importantes no SHAP são as mesmas nas três
-  (rodadas para cada lado derrubar o outro, VD máximo e dano extra das trilhas; a quinta é a
-  maior Defesa das ameaças ou `party_tactics`), com Spearman médio de 0,987 entre as ordens
-  completas.
+- **Curva de aprendizado**: com 1.000 combates o boosting já fica à frente da logística (MAE
+  0,082 e 0,093); com 5.000, 0,069 contra 0,088, e o boosting chega a 0,059 com 40.000; a
+  logística para em 0,087–0,092.
+- **Ablação** (MAE do boosting / da logística): só a razão do livro, 0,190 / 0,189; + PV e
+  Defesa, 0,136 / 0,150; + dano esperado por rodada, 0,097 / 0,120; só os atributos crus, 0,092
+  / 0,127; sem as duas features de rodadas, 0,067 / 0,090; sem as seis de mecânica, 0,070 /
+  0,099; todas, 0,059 / 0,087.
+- **Estabilidade** (3 sementes): o boosting varia ±0,002 no ROC-AUC e ±0,001 no Brier, com MAE
+  0,059 nas três; as cinco features mais importantes no SHAP são as mesmas nas três (rodadas
+  para cada lado derrubar o outro, VD máximo, dano do grupo na ameaça que ele menos fere e maior
+  Defesa das ameaças), com Spearman médio de 0,968 entre as ordens completas.
+
+**Quatro vezes mais dados não ajudam.** Numa rodada anterior do simulador, com 200.000 combates
+no lugar de 50.000, o MAE na referência foi de 0,084 para 0,079, mas o intervalo da diferença
+inclui zero, e o meio da fronteira não mudou. A curva de aprendizado já está plana depois de uns 40.000 combates. O
+arquivo vai de 11 MB para 38 MB. Ficamos com 50.000.
+
+**Jogar melhor não fecha a distância.** Testamos um planejador que, em cada decisão do grupo,
+joga o resto da luta várias vezes para cada opção e fica com a melhor (Monte Carlo raso, sem
+árvore). A P(TPK) quase não mexeu. Calamidade contra dois Carniçais Pretos da Morte foi de 0,63
+para 0,56, com os intervalos de 95% se sobrepondo ([0,55; 0,70] e [0,48; 0,64]); a escolha
+gulosa dá 0,51. NEX 50 contra Carniçal e Viajante continua em 1,00. O que caiu foi a chance de
+alguém morrer, de 0,94 para 0,77. Cada luta custa de 1.000 a 8.000 vezes uma luta normal. Com as
+ações que o simulador tem hoje, jogar mais esperto não é o que falta. (Medido com 150 lutas por
+caso, antes do estilo do mestre da ADR 0019.)
 
 **Quatro vezes mais dados não ajudam.** Numa rodada anterior do simulador, com 200.000 combates
 no lugar de 50.000, o MAE na referência foi de 0,084 para 0,079, mas o intervalo da diferença
@@ -189,8 +212,9 @@ parte das habilidades especiais das criaturas. Contra ameaças cuja força está
 não modelada, o risco para a party tende a sair **subestimado**. As 22 ameaças de VD 180 a 400
 estão no treino com essas habilidades só aproximadas (`approximated_threats`), e 40% das fichas
 do treino são variações que o livro não imprimiu, de propósito (ADR 0011). A política de decisão
-usa as mesmas heurísticas para todos, com mais ou menos cuidado conforme o λ (ADR 0013): mede
-quão bem a mesa joga, não o estilo dela. A versão pública usa ameaças genéricas por VD, sem
+usa as mesmas heurísticas para todos, com mais ou menos cuidado conforme o λ (ADR 0013); do
+lado do mestre há três estilos (ADR 0019), mas o de mesa equilibrada é uma utilidade inventada
+aqui, não medida em mesas. A versão pública usa ameaças genéricas por VD, sem
 imunidades nem habilidades; dois encontros com a mesma soma de VD podem ter riscos muito
 diferentes.
 
@@ -218,8 +242,8 @@ e 3% contra 6% podem ser a mesma coisa. Dezessete ameaças ficam fora do sorteio
 
 - Modelar as habilidades das ameaças de VD alto (regeneração, ações extras), que hoje o
   simulador só aproxima.
-- Features que capturem melhor o meio da fronteira, onde o erro ainda é de 15 a 22 pontos: as
-  médias não veem quem cai primeiro, e o resumo das trilhas não roda o turno inteiro.
+- Features que capturem melhor o meio da fronteira, onde o erro ainda é de 13 a 22 pontos: as
+  médias não veem quem cai primeiro.
 - Validar contra mesas reais: registrar encontros jogados (party, ameaças, desfecho) e medir a
   calibração fora do simulador.
 - Aumentar o gabarito de referência para 5.000 simulações por encontro (RF14).

@@ -28,15 +28,16 @@ Os dados são **simulados**, não coletados. Resumo (detalhes, vieses e usos pro
   derivadas delas (`configs/generic_threats.yaml`, ADR 0004).
 - **Sorteio**: party de 1 a 5 agentes, NEX 5% a 99%, fichas legais pelas regras de criação,
   1 a 12 ameaças de VD 10 a 400. O encontro fica quando está perto da fronteira de decisão pela
-  física do combate (rodadas para cada lado derrubar o outro), com 14% de caudas; em 40% dos
+  física do combate (rodadas para cada lado derrubar o outro), com 30% de caudas; em 40% dos
   encontros as fichas das ameaças variam em torno das impressas, para o modelo aprender pela
   ficha e não pelo VD (ADR 0011). As 17 ameaças que um combate só de ataques não representa
   ficam de fora (ADRs 0003 e 0007).
-- **Variáveis**: 28 features conhecidas antes do combate (party, ameaças, features cruzadas
+- **Variáveis**: 29 features conhecidas antes do combate (party, ameaças, features cruzadas
   como dano esperado por rodada e rodadas para cada lado derrubar o outro, o nível de jogo de
-  cada lado, ADR 0013, e resumos de trilhas, cura, reações e surpresa, ADR 0014). Rótulos: `tpk` e
+  cada lado, ADR 0013, quanto o mestre poupa os agentes, ADR 0019, e resumos de trilhas, cura,
+  reações e surpresa, ADR 0014). Rótulos: `tpk` e
   `any_agent_death`, eventos 0/1 de um combate.
-- **Tratamento**: 50.000 combates, taxa de TPK de 0,28 (0,15 em NEX 5–10%, 0,25 a 0,32 de NEX
+- **Tratamento**: 50.000 combates, taxa de TPK de 0,17 (0,12 em NEX 5–10%, 0,15 a 0,22 de NEX
   15% em diante), balanceada no sorteio, sem pesos. Split treino/teste 80/20 **por encontro** (linhas com o mesmo vetor de
   features ficam do mesmo lado), estratificado pelo rótulo. Um conjunto de referência separado
   (300 encontros × 500 simulações) dá a probabilidade "verdadeira" do simulador.
@@ -44,7 +45,7 @@ Os dados são **simulados**, não coletados. Resumo (detalhes, vieses e usos pro
 ## Modelo e resultados
 
 Quatro modelos, o mesmo split e o mesmo teste (10.000 encontros nunca vistos), com o simulador
-completo (ADRs 0008 a 0013 e 0016) e as features das ADRs 0014 e 0015. O modelo final é um gradient boosting com restrições monotônicas
+completo (ADRs 0008 a 0013, 0016, 0017 e 0019) e as features das ADRs 0014, 0015 e 0018. O modelo final é um gradient boosting com restrições monotônicas
 (mais dano das ameaças nunca diminui o risco, e mais uma ameaça nunca alivia o encontro, ADR 0015), hiperparâmetros escolhidos por validação cruzada
 agrupada e as probabilidades do próprio boosting, limitadas a [0,005; 0,995].
 
@@ -52,19 +53,19 @@ agrupada e as probabilidades do próprio boosting, limitadas a [0,005; 0,995].
 
 | Modelo | ROC-AUC | PR-AUC | Brier | MAE vs Monte Carlo |
 |---|---|---|---|---|
-| Regra do livro (só a razão VD/NEX, p. 177) | 0,787 | 0,501 | 0,154 | 0,240 |
-| Regressão logística | 0,920 | 0,803 | 0,097 | 0,115 |
-| Random forest | 0,931 | 0,831 | 0,092 | 0,100 |
-| **Boosting (final)** | **0,936** | **0,846** | **0,087** | **0,078** |
+| Regra do livro (só a razão VD/NEX, p. 177) | 0,764 | 0,358 | 0,125 | 0,189 |
+| Regressão logística | 0,909 | 0,709 | 0,083 | 0,087 |
+| Random forest | 0,931 | 0,766 | 0,076 | 0,077 |
+| **Boosting (final)** | **0,935** | **0,778** | **0,072** | **0,060** |
 
 **Pelo menos uma morte**
 
 | Modelo | ROC-AUC | PR-AUC | Brier | MAE vs Monte Carlo |
 |---|---|---|---|---|
-| Regra do livro | 0,781 | 0,647 | 0,184 | 0,245 |
-| Regressão logística | 0,892 | 0,838 | 0,130 | 0,137 |
-| Random forest | 0,900 | 0,855 | 0,125 | 0,125 |
-| **Boosting (final)** | **0,908** | **0,866** | **0,120** | **0,101** |
+| Regra do livro | 0,758 | 0,481 | 0,167 | 0,234 |
+| Regressão logística | 0,880 | 0,750 | 0,120 | 0,130 |
+| Random forest | 0,903 | 0,791 | 0,111 | 0,119 |
+| **Boosting (final)** | **0,908** | **0,803** | **0,106** | **0,092** |
 
 MAE vs Monte Carlo é o erro médio absoluto entre a probabilidade prevista e a estimada com 500
 simulações em cada um de 300 encontros de referência. Por regime
@@ -72,14 +73,14 @@ simulações em cada um de 300 encontros de referência. Por regime
 
 | Conjunto Monte Carlo | n | MAE | Saturados (p ≤ 0,02 ou ≥ 0,98) | Meio, 0,1 ≤ p ≤ 0,9 [IC 95%] |
 |---|---|---|---|---|
-| Referência | 300 | 0,078 | 0,035 (172) | 0,151 [0,128; 0,176] (88) |
-| VD 180–400, como sorteados | 200 | 0,037 | 0,020 (173) | 0,168 [0,108; 0,235] (20) |
-| VD 180–400 perto da fronteira | 1.000 | 0,086 | 0,044 (716) | 0,208 [0,185; 0,234] (192) |
+| Referência | 300 | 0,060 | 0,025 (189) | 0,132 [0,109; 0,158] (67) |
+| VD 180–400, como sorteados | 200 | 0,057 | 0,030 (173) | 0,238 [0,155; 0,338] (15) |
+| VD 180–400 perto da fronteira | 1.000 | 0,081 | 0,043 (758) | 0,220 [0,193; 0,249] (154) |
 
 Leitura honesta:
 
 - O aprendizado de máquina vence a regra do livro com folga: o erro médio contra o simulador
-  cai de 24 para 8 pontos percentuais.
+  cai de 19 para 6 pontos percentuais.
 - O erro subiu em relação ao simulador sem cura e reações (MAE 0,068 antes). Cada combate agora
   tem mais acaso (reações, cura, escolhas por softmax) e há mais encontros no meio. As seis
   features da ADR 0014 (dano extra das trilhas, cura, primeiros socorros, dano evitado por
@@ -87,33 +88,38 @@ Leitura honesta:
   para 15 pontos. Tomar as features de ameaça uma a uma (ADR 0015) levou o MAE a 0,078, com o
   meio dentro do mesmo intervalo. As correções do simulador da ADR 0016 (contra-ataque sem
   treino, Ataque Especial dividido, Corpo Fechado) mantiveram o MAE em 0,078, com ROC-AUC de
-  0,939 para 0,936 e o meio de 0,148 para 0,151, dentro do intervalo. Isso ainda fica muito acima do ruído do gabarito (erro-padrão
-  de até 2,2 pontos por encontro), e o meio do VD alto perto da fronteira segue em 21 pontos.
+  0,939 para 0,936 e o meio de 0,148 para 0,151, dentro do intervalo. Com os rituais de debuff e
+  Sangue de Ferro (ADR 0017), as rodadas com o turno prévio (ADR 0018) e o estilo do mestre (ADR
+  0019), o dataset e a referência mudaram: a taxa de TPK do treino caiu para 0,17 e só 22% da
+  referência fica no meio (eram 29%). O MAE foi a 0,060 e o meio a 0,132, mas parte disso é a
+  referência mais fácil, não o modelo melhor. O meio ainda fica muito acima do ruído do gabarito
+  (erro-padrão de até 2,2 pontos por encontro), e o meio do VD alto perto da fronteira está em
+  22 pontos.
 - Mais uma ameaça nunca baixa a P(TPK) do modelo: em 1.000 pares sorteados de um preset com e
   sem uma ameaça a mais, nenhuma queda (antes da ADR 0015, 6 em 600).
-- A regressão logística fica atrás do boosting (0,115 contra 0,078), mas é a que melhor
-  extrapola: treinada só com VD ≤ 80, erra 0,110 nas ameaças de VD 180–400 perto da fronteira,
-  contra 0,310 do boosting e 0,377 da random forest (E1b). O boosting fica como final pelo menor
+- A regressão logística fica atrás do boosting (0,087 contra 0,060), mas é a que melhor
+  extrapola: treinada só com VD ≤ 80, erra 0,099 nas ameaças de VD 180–400 perto da fronteira,
+  contra 0,263 do boosting e 0,362 da random forest (E1b). O boosting fica como final pelo menor
   erro dentro da região de treino, pelas restrições monotônicas e pelo SHAP exato.
-- O nível de jogo pesa: no SHAP do boosting, `party_tactics` é a 5ª feature de 28 e
-  `gm_tactics` a 8ª. As duas ficam (ADR 0013). O dano extra das trilhas é a 4ª e a maior
-  Defesa das ameaças a 6ª.
+- O nível de jogo pesa: no SHAP do boosting, `party_tactics` é a 7ª feature de 29,
+  `gm_mercy` a 11ª e `gm_tactics` a 14ª (ADRs 0013 e 0019). As duas rodadas para derrubar são
+  a 1ª e a 2ª, o VD máximo a 3ª.
 - O modelo imita o simulador. Nada aqui mostra quanto um encontro mata numa mesa real.
 
 Experimentos ([reports/experiments/summary.md](reports/experiments/summary.md) e
 [generalization.md](reports/experiments/generalization.md), `make experiments generalization`):
 
 - **Sem as features de VD** (soma, máximo e razão VD/NEX), o boosting piora pouco na referência
-  (0,078 para 0,082) e mais no VD alto perto da fronteira (0,086 para 0,092): elas ficam. Sem as
-  seis features de mecânica, de 0,078 para 0,094.
+  (0,060 para 0,063) e mais no VD alto perto da fronteira (0,081 para 0,094): elas ficam. Sem as
+  seis features de mecânica, de 0,059 para 0,070.
 - **Calibração isotônica** saiu numa rodada anterior: não mudava o Brier nem o MAE, e sem ela o
   SHAP decompõe exatamente a probabilidade mostrada.
 - **Ameaças nunca vistas** (E1a, seis ameaças de VD 20 a 340 tiradas do treino): nos encontros
-  com elas o boosting perde na referência (0,079 → 0,090) e mais no VD alto perto da
-  fronteira (0,106 → 0,141).
-- **Orçamento de simulação** (E2): o modelo (MAE 0,078) fica entre 1 simulação (0,113) e 5
-  (0,057), o equivalente a umas duas simulações novas, em ~6 a 14 ms com SHAP. Uma simulação
-  custa de 2 a 4 ms, conforme a carga da máquina, então o Monte Carlo de 1.000 simulações segue sendo a confirmação.
+  com elas o boosting perde pouco na referência (0,059 → 0,061) e mais no VD alto perto da
+  fronteira (0,102 → 0,118).
+- **Orçamento de simulação** (E2): o modelo (MAE 0,060) fica entre 1 simulação (0,100) e 5
+  (0,052), o equivalente a umas quatro simulações novas, em ~6 ms com SHAP. Uma simulação
+  custa de 2 a 6 ms, conforme a carga da máquina, então o Monte Carlo de 1.000 simulações segue sendo a confirmação.
 
 O relatório completo está em [docs/relatorio.md](docs/relatorio.md).
 
@@ -159,23 +165,23 @@ Gera 5.000 combates e 100 encontros de referência × 200 simulações com
 `configs/generic_threats.yaml`, imprime o SHA-256 dos dois arquivos, treina os quatro modelos e
 imprime a tabela de métricas. Saídas em `data/raw/small.parquet`,
 `data/reference/small.parquet`, `models/small/` e `reports/small/`, separadas do run completo.
-Levou 21 s numa CPU de 12 núcleos; conte com poucos minutos numa máquina de laboratório. Rodado duas vezes, deu os mesmos hashes e
+Levou uns 2 minutos numa CPU de 12 núcleos; conte com alguns minutos a mais numa máquina de laboratório. Rodado duas vezes, deu os mesmos hashes e
 as mesmas métricas. Resultado esperado (catálogo genérico, escala pequena, então os números
 não são os da tabela acima):
 
 ```text
-be402314d9fe396b9cd3eef14f3640be39686442366ec49444eeece44bf0d112 data/raw/small.parquet
-296f96d551106974c6c7d092a397b2742b0ed792cf7d02abf2b1376e73282333 data/reference/small.parquet
+469acb92daccd3086da79585c0c6b6e4219442e81da92f28f685810a6789c581 data/raw/small.parquet
+670ba7d2508a95740d22e017925b7377f23af02e678a2518ed3b0970707ecec1 data/reference/small.parquet
 
 label           model                ROC-AUC  PR-AUC   Brier log loss MAE vs MC
-tpk             rulebook               0.765   0.449   0.161    0.481     0.236
-tpk             logistic               0.936   0.849   0.087    0.276     0.103
-tpk             random_forest          0.932   0.814   0.094    0.297     0.112
-tpk             boosting_calibrated    0.936   0.837   0.088    0.279     0.100
-any_agent_death rulebook               0.768   0.654   0.193    0.564     0.267
-any_agent_death logistic               0.886   0.862   0.136    0.418     0.134
-any_agent_death random_forest          0.879   0.845   0.140    0.428     0.140
-any_agent_death boosting_calibrated    0.891   0.866   0.133    0.412     0.129
+tpk             rulebook               0.765   0.345   0.128    0.399     0.206
+tpk             logistic               0.914   0.697   0.086    0.273     0.101
+tpk             random_forest          0.924   0.720   0.083    0.269     0.097
+tpk             boosting_calibrated    0.926   0.732   0.081    0.254     0.067
+any_agent_death rulebook               0.744   0.523   0.181    0.532     0.251
+any_agent_death logistic               0.864   0.746   0.135    0.418     0.129
+any_agent_death random_forest          0.888   0.770   0.126    0.390     0.133
+any_agent_death boosting_calibrated    0.897   0.786   0.119    0.370     0.098
 ```
 
 Para os números da tabela acima: `make data reference train` com o catálogo real (local),
@@ -221,6 +227,8 @@ encontro (ameaças e quantidades) e vê:
 
 - P(TPK) e P(pelo menos uma morte) previstas pelo modelo, com os fatores SHAP que mais pesam;
 - a classificação do livro (p. 177): soma de VD / soma de NEX como fácil, equilibrado ou difícil;
+- o nível de jogo dos agentes (casuais, atentos, otimizados) e o estilo do mestre (aleatório,
+  equilibrado, otimizado, ADR 0019), que mudam a previsão na hora;
 - um botão que confirma com 1000 simulações Monte Carlo ao vivo, lado a lado com o modelo e
   com o tempo gasto.
 
@@ -246,14 +254,14 @@ Métricas do modelo genérico (50.000 combates, 300 encontros de referência × 
 
 ```text
 label           model                ROC-AUC  PR-AUC   Brier log loss MAE vs MC
-tpk             rulebook               0.783   0.497   0.157    0.470     0.230
-tpk             logistic               0.920   0.809   0.099    0.307     0.120
-tpk             random_forest          0.928   0.819   0.094    0.296     0.110
-tpk             boosting_calibrated    0.929   0.826   0.093    0.292     0.099
-any_agent_death rulebook               0.773   0.660   0.190    0.556     0.261
-any_agent_death logistic               0.894   0.856   0.131    0.401     0.137
-any_agent_death random_forest          0.903   0.864   0.125    0.392     0.131
-any_agent_death boosting_calibrated    0.906   0.870   0.123    0.381     0.114
+tpk             rulebook               0.745   0.327   0.132    0.410     0.189
+tpk             logistic               0.913   0.700   0.086    0.274     0.084
+tpk             random_forest          0.932   0.764   0.078    0.251     0.069
+tpk             boosting_calibrated    0.936   0.773   0.075    0.238     0.051
+any_agent_death rulebook               0.737   0.489   0.183    0.536     0.244
+any_agent_death logistic               0.879   0.763   0.128    0.395     0.123
+any_agent_death random_forest          0.902   0.801   0.118    0.366     0.106
+any_agent_death boosting_calibrated    0.909   0.819   0.111    0.346     0.077
 ```
 
 ### API e interface React
