@@ -1,5 +1,5 @@
 .PHONY: verify format hooks rulebook-text data reference demo train-check experiments reproduce-small \
-	high-vd evaluation generalization \
+	high-vd evaluation generalization mlflow-ui \
 	data-generic reference-generic train-generic serve \
 	web-install web-dev web-build web-verify
 
@@ -131,6 +131,11 @@ reproduce-small:
 		$(SMALL_DATA) $(SMALL_REFERENCE)
 	uv run python scripts/train_model.py --data $(SMALL_DATA) --reference $(SMALL_REFERENCE) \
 		--catalog-source $(SMALL_THREATS) --out models/small --reports reports/small
+
+# Every dataset, training and experiment run the scripts above recorded (mlflow.db, mlruns/),
+# on http://127.0.0.1:5000. MLFLOW_TRACKING_URI, when set, points the scripts elsewhere.
+mlflow-ui:
+	uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000
 
 # React interface (web/). Needs Node; kept out of `make verify` because the Python CI job and
 # a machine that only serves the demo may have none. The built web/dist is committed, so
