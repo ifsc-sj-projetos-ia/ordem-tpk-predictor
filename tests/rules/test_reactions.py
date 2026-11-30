@@ -9,6 +9,7 @@ from ordem_tpk.rules.attack import strike
 from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side
 from ordem_tpk.rules.combat import run_combat
 from ordem_tpk.rules.damage import DamageComponent
+from ordem_tpk.rules.policy import DecisionPolicy
 from ordem_tpk.rules.reactions import (
     CombatReactions,
     ConditionPenalty,
@@ -100,6 +101,19 @@ def test_counterattack_skips_ranged_misses_and_untrained_defenders() -> None:
     reactions.resolve(Random(1), replace(MISS, melee=False), threat, agent)
     reactions.resolve(Random(1), MISS, threat, being(Side.PARTY, SURE_HIT))
     assert threat.hit_points == threat.max_hit_points
+
+
+def test_untrained_defender_never_counterattacks_under_a_softmax_policy() -> None:
+    # Regression: a finite policy drew the 0-vs-0 tie of an untrained defender (every threat
+    # stat block) half the time, so threats counterattacked every other melee miss.
+    agent = being(Side.PARTY, MISS)
+    threat = being(Side.THREATS, SURE_HIT)
+    threat.policy = DecisionPolicy(5.0, Random(0))
+    reactions = CombatReactions(REACTION_RULES)
+    for round_number in range(1, 41):
+        reactions.start_round(round_number)
+        reactions.resolve(Random(round_number), MISS, agent, threat)
+    assert agent.hit_points == agent.max_hit_points
 
 
 def test_a_counterattack_that_drops_the_attacker_ends_its_action() -> None:

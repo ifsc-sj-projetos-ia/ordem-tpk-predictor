@@ -254,6 +254,10 @@ class CombatReactions:
         if self._rules is None or not self._can_react(target):
             return
         value = counterattack_value(target, attacker, self._rules.reactions)
+        # Untrained (every threat stat block) is worth 0, and a softmax would still draw a
+        # 0-vs-0 tie half the time: a threat without Luta counterattacked every other miss.
+        if value <= 0:
+            return
         if best_reaction({None: 0.0, "counterattack": value}, target.policy) is None:
             return
         self._used[id(target)] += 1
