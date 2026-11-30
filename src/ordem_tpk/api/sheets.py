@@ -4,18 +4,26 @@
 better in a form. Rules checks stay in ``sheets.legality``.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from ordem_tpk.api import schemas
 from ordem_tpk.api.problems import ProblemsError
 from ordem_tpk.api.schemas import Problem
 from ordem_tpk.catalog.model import Catalog
-from ordem_tpk.dataset.characters import usable_weapons, weapon_strength, wearable_protection
+from ordem_tpk.dataset.characters import (
+    TRAIL_FROM_NEX,
+    outfit,
+    raised_grade,
+    usable_weapons,
+    weapon_strength,
+    wearable_protection,
+)
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.dataset.settings import CharacterRules, item_limits_at
 from ordem_tpk.demo.encounter_form import threat_count_problems, threat_lineup
-from ordem_tpk.demo.party_form import ATTACK_GRADES, AgentChoice, suggested_attributes
+from ordem_tpk.demo.party_form import ATTACK_GRADES, suggested_attributes
 from ordem_tpk.demo.sources import DemoContext
+from ordem_tpk.rules.agents import AgentBuild
 from ordem_tpk.rules.being import Side
 from ordem_tpk.sheets.legality import build_from_sheet, sheet_field_problems
 from ordem_tpk.sheets.sheet import Adjustment, AgentSheet, SheetOverrides
@@ -104,57 +112,99 @@ def from_sheet(sheet: AgentSheet, rules: CharacterRules) -> schemas.AgentSheet:
     )
 
 
-def from_choice(
-    catalog: Catalog, rules: CharacterRules, choice: AgentChoice, name: str
-) -> schemas.AgentSheet:
-    """A form agent choice as a contract sheet; its attack skill follows the weapon.
+def from_build(build: AgentBuild) -> schemas.AgentSheet:
+    """A simulator build in the contract format: grades as bonuses, gear and powers as ids.
 
-    ``from_choice(catalog, rules, choice, "Agente 1").grades == {"melee": 5}``
+    ``from_build(outfit(catalog, build, limits)).modifications`` -> its mods and curses
     """
-    skill = "melee" if catalog.weapons[choice.weapon_name].kind == "melee" else "ranged"
-    sheet = AgentSheet(
-        name=name,
-        class_name=choice.class_name,
-        nex=choice.nex,
-        attributes=dict(choice.attributes),
-        weapon=choice.weapon_name,
-        protection=choice.protection_name,
-        grades={skill: choice.attack_grade},
+    ids = [mod.mod_id for mod in build.weapon_modifications]
+    ids += [mod.mod_id for mod in build.protection_modifications]
+    ids += [curse.curse_id for curse in build.accessory_curses]
+    return schemas.AgentSheet.model_validate(
+        {
+            "name": build.name,
+            "class": build.class_rules.name,
+            "nex": build.nex,
+            "attributes": dict(build.attributes),
+            "grades": dict(build.grades),
+            "weapon": build.weapon.name,
+            "protection": build.protection.name if build.protection else None,
+            "trail": build.trail.trail_id if build.trail else None,
+            "powers": [power.power_id for power in build.class_powers] or None,
+            "modifications": ids or None,
+        }
     )
-    return from_sheet(sheet, rules)
+
+
+# What a sensible player of each class aims at (rulebook p. 24-35): the weapon kind it
+# attacks with and the trail it takes at NEX 10. Gear, curses and class powers then come
+# from the dataset sampler's helpers (dataset.characters.outfit).
+SUGGESTED_BUILDS = {
+    "combatant": ("melee", "annihilator"),
+    "specialist": ("firing", "sniper"),
+    "occultist": ("melee", "graduate"),
+}
+# Trained beside the attack skill, in this order: block, then dodge (rulebook p. 88).
+SUGGESTED_SAVES = ("fortitude", "reflexes")
 
 
 def suggested_sheet(demo: DemoContext, class_name: str, nex: int) -> schemas.AgentSheet:
-    """A legal fighter of ``class_name`` at ``nex``: Strength first, its strongest melee weapon.
+    """A legal, strong ``class_name`` agent at ``nex``: the class's build above with its
+    strongest weapon of that kind, the attack skill and both saves raised as far as the
+    grade raises allow, then the sampler's modifications, curses and class powers within the
+    rank's item limits.
 
-    Raises ProblemsError for an unknown class or NEX. Built from the same pieces as the
-    dataset sampler (suggested attributes, usable weapons within the rank's item limits).
-    ``suggested_sheet(demo, "combatant", 10).weapon``
+    Raises ProblemsError for an unknown class or NEX.
+    ``suggested_sheet(demo, "combatant", 10).trail == "annihilator"``
     """
     catalog, settings = demo.catalog, demo.settings
     _require_class_and_nex(catalog, class_name, nex)
-    class_rules = catalog.classes[class_name]
-    protection = wearable_protection(
-        catalog, settings, class_rules, item_limits_at(settings, nex), nex
-    )
+    class_rules, rules = catalog.classes[class_name], settings.character_rules
+    kind, trail_id = SUGGESTED_BUILDS.get(class_name, ("melee", ""))
+    limits = item_limits_at(settings, nex)
+    protection = wearable_protection(catalog, settings, class_rules, limits, nex)
     worn = (protection.category,) if protection else ()
     weapons = usable_weapons(catalog, settings, class_rules, nex, worn)
-    melee = [weapon for weapon in weapons if weapon.kind == "melee"] or weapons
-    weapon = max(melee, key=weapon_strength)
-    raises = sum(nex >= mark for mark in settings.character_rules.grade_raise_at_nex)
-    choice = AgentChoice(
-        class_name,
-        nex,
-        suggested_attributes(
-            settings.character_rules,
-            nex,
-            settings.focus_attribute_by_class.get(class_name, "strength"),
-        ),
-        weapon.name,
-        protection.name if protection else None,
-        ATTACK_GRADES[1 + raises],
+    weapon = max([w for w in weapons if w.kind == kind] or weapons, key=weapon_strength)
+    focus = "strength" if weapon.kind == "melee" else "agility"
+    attributes = suggested_attributes(
+        rules, nex, settings.focus_attribute_by_class.get(class_name, focus)
     )
-    return from_choice(catalog, settings.character_rules, choice, "Agente 1")
+    skill = "melee" if weapon.kind == "melee" else "ranged"
+    # A caster fights with rituals, so Vontade (Presença Perturbadora) outranks its weapon.
+    skills = (
+        (*SUGGESTED_SAVES, "will", skill)
+        if class_rules.powers.rituals
+        else (skill, *SUGGESTED_SAVES)
+    )
+    build = AgentBuild(
+        "Agente 1",
+        class_rules,
+        nex,
+        attributes,
+        weapon,
+        protection,
+        suggested_grades(rules, skills, nex, attributes),
+        trail=catalog.trails.get(class_name, {}).get(trail_id) if nex >= TRAIL_FROM_NEX else None,
+    )
+    return from_build(outfit(catalog, build, limits))
+
+
+def suggested_grades(
+    rules: CharacterRules, skills: Sequence[str], nex: int, attributes: Mapping[str, int]
+) -> dict[str, int]:
+    """``skills`` trained, the first ones raised at each grade raise while the raises' skill
+    count (base + Intellect, rulebook p. 26) has room.
+
+    ``suggested_grades(rules, ("melee", "fortitude"), 40, {"intellect": 0, ...})``
+    -> ``{"melee": 10, "fortitude": 10}``
+    """
+    allowed = rules.grade_raise_skill_base + attributes[rules.grade_raise_skill_attribute]
+    raised = raised_grade(rules, nex)
+    return {
+        skill: raised if index < allowed else rules.grade_bonuses[0]
+        for index, skill in enumerate(skills)
+    }
 
 
 def _require_class_and_nex(catalog: Catalog, class_name: str, nex: int) -> None:
