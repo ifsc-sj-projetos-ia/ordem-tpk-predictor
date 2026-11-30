@@ -39,7 +39,7 @@ bounds:
     high: 32.0
   party_damage_per_round_min:
     low: 5.7331
-    high: 520.745
+    high: 521.8261
   threat_count:
     low: 1.0
     high: 11.0
@@ -51,7 +51,7 @@ bounds:
     high: 380.0
   threat_hit_points_total:
     low: 8.0
-    high: 1459.015
+    high: 1462.005
   threat_defense_max:
     low: 12.0
     high: 57.0
@@ -62,20 +62,20 @@ bounds:
     low: 0.0667
     high: 1.4717
   rounds_for_threats_to_drop_party:
-    low: 0.9739
+    low: 0.9747
     high: 100.0
   rounds_for_party_to_drop_threats:
     low: 0.1074
-    high: 36.5638
+    high: 28.5191
   party_tactics:
     low: 1.0155
     high: 50.0
   gm_tactics:
-    low: 1.0159
+    low: 1.016
     high: 50.0
   party_trail_damage_per_round_min:
     low: 0.0
-    high: 330.8784
+    high: 330.2084
   party_healing_per_scene:
     low: 0.0
     high: 330.0
@@ -84,7 +84,7 @@ bounds:
     high: 0.9984
   reaction_damage_saved_per_round_min:
     low: 0.0
-    high: 31.8421
+    high: 31.9137
   party_surprised:
     low: 0.0
     high: 1.0
