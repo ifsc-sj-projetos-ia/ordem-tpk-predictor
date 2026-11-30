@@ -217,6 +217,27 @@ Abra <http://localhost:8501>. Sem o modelo do catálogo ativo (veja acima), a de
 lateral mostra qual catálogo de ameaças está ativo: `livro/creatures.yaml` se existir na
 máquina, senão `configs/generic_threats.yaml`.
 
+### Interface web (React)
+
+A interface nova fica em `web/` (Vite, React, TypeScript, Tailwind) e tem duas telas: a
+calculadora em `/` e o modo apresentação em `/apresentacao` (setas, PageUp/PageDown ou os
+botões; o passo fica no endereço, `#passo-7`, então recarregar a página volta ao mesmo ponto).
+Ela fala com o backend só pelos endpoints de `docs/api.md`.
+
+O `web/dist` já construído vai versionado: o backend serve a interface em `/` e a API em
+`/api` no mesmo processo, então a máquina que roda a demo precisa só do uv, sem Node. O Node só é
+necessário para mudar a interface:
+
+```sh
+make web-install   # npm ci
+make web-dev       # http://localhost:5173, com /api encaminhado para 127.0.0.1:8000
+make web-verify    # tipos, lint, testes e build
+make web-build     # gera web/dist (faça commit dele depois de mudar a interface)
+```
+
+Sem backend rodando, `make web-dev` usa dados de exemplo e mostra o selo "dados de exemplo";
+`VITE_API=mock` força isso também num build. O tema claro abre com `?tema=claro`.
+
 ### Streamlit Community Cloud
 
 1. Crie o app apontando para este repositório e para `app/streamlit_app.py`, com Python 3.13
