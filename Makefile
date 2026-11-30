@@ -1,5 +1,5 @@
 .PHONY: verify format hooks rulebook-text data reference demo train-check experiments reproduce-small \
-	high-vd evaluation generalization mlflow-ui policy-sensitivity \
+	high-vd evaluation generalization mlflow-ui policy-sensitivity notebooks \
 	data-generic reference-generic train-generic serve \
 	web-install web-dev web-build web-verify
 
@@ -118,6 +118,12 @@ generalization:
 # GM λ, 300 simulations per cell, generic threats; writes reports/policy_sensitivity.{json,png}.
 policy-sensitivity:
 	uv run python scripts/policy_sensitivity.py --out reports/policy_sensitivity
+
+# The study notebooks (notebooks/), executed in place so their outputs are committed. They read
+# the data, models, reports and mlflow.db above and never retrain the shipped model.
+notebooks:
+	MLFLOW_DISABLE_AGENT_HINT=1 uv run jupyter nbconvert --to notebook --execute --inplace \
+		--ExecutePreprocessor.timeout=1200 notebooks/*.ipynb
 
 # Whole pipeline at small scale with the versioned generic threats only (no rulebook needed):
 # dataset, Monte Carlo reference, training and the metrics table, in a few minutes on a CPU.

@@ -51,6 +51,8 @@ requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.ruff]
+# Also lints and formats notebooks/*.ipynb (ruff includes notebooks by default); mypy and
+# pytest leave them out, and `make notebooks` executing them is their check.
 line-length = 100
 src = ["src", "tests", "scripts"]
 
