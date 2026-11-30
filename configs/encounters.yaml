@@ -57,28 +57,22 @@ approximated_threats:
 sampling:
   # Relative weight of each party size; 3-4 agents is the usual table.
   party_size_weights: {1: 1, 2: 2, 3: 4, 4: 4, 5: 2}
-  # Highest party NEX drawn: the whole NEX table. Class powers and rituals are out of the
-  # simulator's scope, so high-NEX agents are underpowered here and P(TPK) there is pessimistic
-  # (docs/adr/0005); the ratio bands below keep every NEX band near the decision boundary.
+  # Highest party NEX drawn: the whole NEX table.
   max_nex: 99
   # Chance that one agent sits one NEX level above or below the party's NEX.
   nex_offset_probability: 0.2
   # Target summed VD / summed NEX (the rulebook p. 177 measure), drawn uniformly from the range
-  # of the step at or below the party's mean NEX. One range for every NEX gave almost no TPK at
-  # NEX 5-10 and almost only TPKs above NEX 20 (docs/adr/0005): without class powers and rituals
-  # the simulated agents fall behind the threats as NEX grows, so the same ratio gets deadlier.
-  # Each range is calibrated on a pilot with the real catalog so its band straddles the
-  # decision boundary (TPK rate about 0.2-0.7 per band).
+  # of the step at or below the party's mean NEX. One broad range: the boundary sampling below,
+  # not the VD ratio, decides which encounters stay (docs/adr/0009; the per-NEX bands it
+  # replaces are in docs/adr/0005).
   challenge_ratio_by_nex:
-    5: [0.75, 2.75]
-    15: [0.3, 1.4]
-    25: [0.25, 1.1]
-    35: [0.2, 1.0]
-    45: [0.2, 0.9]
-    55: [0.15, 0.8]
-    65: [0.15, 0.7]
-    75: [0.12, 0.65]
-    85: [0.1, 0.6]
+    5: [0.05, 1.5]
+  # Keeps encounters near the decision boundary by physics, not VD (docs/adr/0009): always
+  # when |log(rounds for the threats to drop the party / rounds for the party to drop the
+  # threats)| <= the band, else with outside_acceptance_probability (the tails, 10-20% of rows).
+  boundary_sampling:
+    max_abs_log_rounds_ratio: 1.5
+    outside_acceptance_probability: 0.2
   # Upper bound on threats per encounter, to keep simulation time bounded.
   max_threats: 12
   # Chance an agent lowers one attribute to 0 for an extra point (rulebook p. 14).

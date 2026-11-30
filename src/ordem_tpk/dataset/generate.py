@@ -20,7 +20,7 @@ from random import Random
 
 from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.dataset.sampling import EncounterSpec, sample_encounter
-from ordem_tpk.dataset.settings import SamplingSettings
+from ordem_tpk.dataset.settings import BoundarySampling, SamplingSettings
 from ordem_tpk.model.features import PartyMember, ThreatMember, encounter_features
 from ordem_tpk.rules.agents import build_agent
 from ordem_tpk.rules.combat import CombatResult, run_combat
@@ -30,6 +30,8 @@ from ordem_tpk.rules.threats import spawn_threat
 DatasetRow = dict[str, float]
 # Chunks per worker: enough to balance uneven combat lengths, few enough to keep IPC cheap.
 CHUNKS_PER_WORKER = 8
+# Draws before boundary sampling gives up on an encounter; a pilot keeps about one in three.
+MAX_BOUNDARY_ATTEMPTS = 1000
 
 
 @dataclass(frozen=True)
@@ -39,6 +41,15 @@ class GenerationJob:
     catalog: Catalog
     settings: SamplingSettings
     base_seed: int
+
+
+@dataclass(frozen=True)
+class DrawnEncounter:
+    """An accepted encounter, the catalog holding its stat blocks, and its features."""
+
+    catalog: Catalog
+    spec: EncounterSpec
+    features: dict[str, float]
 
 
 def encounter_seed(base_seed: int, index: int) -> int:
@@ -82,6 +93,50 @@ def fight(rng: Random, catalog: Catalog, spec: EncounterSpec) -> CombatResult:
     return run_combat(rng, agents, enemies, reactions=reactions)
 
 
+def balance_log_ratio(features: dict[str, float]) -> float:
+    """log(rounds for the threats to drop the party / rounds for the party to drop the threats).
+
+    0 is an even fight; positive favours the party.
+    >>> balance_log_ratio({"rounds_for_threats_to_drop_party": 4.0,
+    ...                    "rounds_for_party_to_drop_threats": 4.0})
+    0.0
+    """
+    return math.log(
+        features["rounds_for_threats_to_drop_party"] / features["rounds_for_party_to_drop_threats"]
+    )
+
+
+def accepts_balance(
+    rng: Random, features: dict[str, float], boundary: BoundarySampling | None
+) -> bool:
+    """Whether boundary sampling keeps an encounter with these features; always without it.
+
+    ``accepts_balance(rng, features, settings.boundary)``
+    """
+    if boundary is None or abs(balance_log_ratio(features)) <= boundary.max_abs_log_rounds_ratio:
+        return True
+    return rng.random() < boundary.outside_acceptance_probability
+
+
+def draw_encounter(rng: Random, job: GenerationJob) -> DrawnEncounter:
+    """Sample and accept by balance, redrawing until one is kept.
+
+    ``draw_encounter(Random(5), job).features["threat_count"]``
+    """
+    settings = job.settings
+    for _ in range(MAX_BOUNDARY_ATTEMPTS):
+        spec = sample_encounter(rng, job.catalog, settings)
+        catalog = job.catalog
+        features = encounter_features(*build_encounter(catalog, spec))
+        if accepts_balance(rng, features, settings.boundary):
+            return DrawnEncounter(catalog, spec, features)
+    raise ValueError(
+        f"boundary sampling kept no encounter in {MAX_BOUNDARY_ATTEMPTS} draws; expected "
+        f"{settings.boundary} to accept some of challenge_ratio_by_nex "
+        f"{settings.challenge_ratio_by_nex}"
+    )
+
+
 def encounter_row(job: GenerationJob, index: int) -> DatasetRow:
     """One dataset row: FEATURE_COLUMNS + LABEL_COLUMNS + METADATA_COLUMNS.
 
@@ -89,10 +144,9 @@ def encounter_row(job: GenerationJob, index: int) -> DatasetRow:
     """
     seed = encounter_seed(job.base_seed, index)
     rng = Random(seed)
-    spec = sample_encounter(rng, job.catalog, job.settings)
-    features = encounter_features(*build_encounter(job.catalog, spec))
-    result = fight(rng, job.catalog, spec)
-    return features | {
+    drawn = draw_encounter(rng, job)
+    result = fight(rng, drawn.catalog, drawn.spec)
+    return drawn.features | {
         "tpk": int(result.tpk),
         "any_agent_death": int(result.any_agent_death),
         "encounter_id": index,
@@ -108,12 +162,12 @@ def reference_row(job: GenerationJob, simulations: int, index: int) -> DatasetRo
     ``reference_row(job, simulations=500, index=3)["p_tpk_mc"]``
     """
     seed = encounter_seed(job.base_seed, index)
-    spec = sample_encounter(Random(seed), job.catalog, job.settings)
-    features = encounter_features(*build_encounter(job.catalog, spec))
+    drawn = draw_encounter(Random(seed), job)
     results = [
-        fight(Random(encounter_seed(seed, run)), job.catalog, spec) for run in range(simulations)
+        fight(Random(encounter_seed(seed, run)), drawn.catalog, drawn.spec)
+        for run in range(simulations)
     ]
-    return features | {
+    return drawn.features | {
         "p_tpk_mc": sum(result.tpk for result in results) / simulations,
         "p_any_death_mc": sum(result.any_agent_death for result in results) / simulations,
         "encounter_id": index,

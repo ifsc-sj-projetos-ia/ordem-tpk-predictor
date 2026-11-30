@@ -39,6 +39,19 @@ type NexSteps[T] = tuple[tuple[int, T], ...]
 
 
 @dataclass(frozen=True)
+class BoundarySampling:
+    """Keep encounters near the decision boundary, judged by physics (docs/adr/0009).
+
+    Inside the band, |log(rounds for the threats to drop the party / rounds for the party to
+    drop the threats)| <= ``max_abs_log_rounds_ratio``, an encounter is always kept; outside
+    it, with ``outside_acceptance_probability``, so the tails stay in the data.
+    """
+
+    max_abs_log_rounds_ratio: float
+    outside_acceptance_probability: float
+
+
+@dataclass(frozen=True)
 class SamplingSettings:
     """Everything the encounter sampler draws from besides the catalog."""
 
@@ -62,6 +75,7 @@ class SamplingSettings:
     protection: str
     protection_probability: Mapping[str, float]
     character_rules: CharacterRules
+    boundary: BoundarySampling | None = None
     # The attribute a class focuses instead of Strength or Agility (docs/adr/0009).
     focus_attribute_by_class: Mapping[str, str] = field(default_factory=dict)
 
@@ -116,11 +130,23 @@ def parse_sampling_settings(
         protection=str(sampling["protection"]),
         protection_probability=_class_probabilities(sampling["protection_probability"]),
         character_rules=parse_character_rules(rules),
+        boundary=_optional(sampling, "boundary_sampling", _boundary_sampling),
         focus_attribute_by_class={
             str(class_name): str(attribute)
             for class_name, attribute in sampling.get("focus_attribute_by_class", {}).items()
         },
     )
+
+
+def _optional[T](section: Mapping[str, Any], key: str, parse: Callable[[Any], T]) -> T | None:
+    return None if section.get(key) is None else parse(section[key])
+
+
+def _boundary_sampling(raw: Mapping[str, Any]) -> BoundarySampling:
+    band = float(raw["max_abs_log_rounds_ratio"])
+    if band <= 0:
+        raise ValueError(f"max_abs_log_rounds_ratio must be > 0, got {raw!r}")
+    return BoundarySampling(band, _probability(raw["outside_acceptance_probability"]))
 
 
 def _party_size_weights(raw: Mapping[Any, Any]) -> dict[int, float]:

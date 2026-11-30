@@ -4,8 +4,12 @@ from random import Random
 import pytest
 
 from ordem_tpk.dataset.generate import (
+    MAX_BOUNDARY_ATTEMPTS,
     GenerationJob,
+    accepts_balance,
+    balance_log_ratio,
     build_encounter,
+    draw_encounter,
     encounter_row,
     encounter_seed,
     generate_rows,
@@ -13,6 +17,7 @@ from ordem_tpk.dataset.generate import (
 )
 from ordem_tpk.dataset.sampling import EncounterSpec, sample_encounter
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS, LABEL_COLUMNS, METADATA_COLUMNS
+from ordem_tpk.dataset.settings import BoundarySampling
 from ordem_tpk.rules.being import Status
 from tests.tiny_catalog import tiny_catalog, tiny_settings
 
@@ -82,3 +87,38 @@ def test_built_beings_are_fresh() -> None:
     party, threats = build_encounter(tiny_catalog(), spec)
     beings = [being for _, being in [*party, *threats]]
     assert all(b.status is Status.ACTIVE and b.hit_points == b.max_hit_points for b in beings)
+
+
+def rounds(threats_drop_party: float, party_drops_threats: float) -> dict[str, float]:
+    return {
+        "rounds_for_threats_to_drop_party": threats_drop_party,
+        "rounds_for_party_to_drop_threats": party_drops_threats,
+    }
+
+
+def test_balance_is_positive_when_the_party_drops_the_threats_first() -> None:
+    assert balance_log_ratio(rounds(8.0, 2.0)) > 0 > balance_log_ratio(rounds(2.0, 8.0))
+
+
+def test_boundary_keeps_the_band_and_samples_the_tails() -> None:
+    never = BoundarySampling(1.5, 0.0)
+    always = BoundarySampling(1.5, 1.0)
+    assert accepts_balance(Random(1), rounds(9.0, 2.0), None)
+    assert accepts_balance(Random(1), rounds(4.0, 2.0), never)
+    assert not accepts_balance(Random(1), rounds(50.0, 2.0), never)
+    assert accepts_balance(Random(1), rounds(50.0, 2.0), always)
+
+
+def test_boundary_sampling_redraws_until_inside_the_band() -> None:
+    settings = tiny_settings(boundary=BoundarySampling(0.5, 0.0))
+    drawn = [
+        draw_encounter(Random(seed), GenerationJob(tiny_catalog(), settings, 0))
+        for seed in range(30)
+    ]
+    assert all(abs(balance_log_ratio(encounter.features)) <= 0.5 for encounter in drawn)
+
+
+def test_boundary_sampling_gives_up_after_bounded_draws() -> None:
+    settings = tiny_settings(boundary=BoundarySampling(1e-9, 0.0))
+    with pytest.raises(ValueError, match=f"no encounter in {MAX_BOUNDARY_ATTEMPTS} draws"):
+        draw_encounter(Random(1), GenerationJob(tiny_catalog(), settings, 0))

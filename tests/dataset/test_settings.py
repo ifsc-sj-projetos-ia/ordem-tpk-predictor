@@ -28,7 +28,7 @@ def sampling_section(**overrides: Any) -> dict[str, Any]:
 
 def test_repo_configs_parse() -> None:
     settings = parse_sampling_settings(sampling_section(), load_config("rules.yaml"))
-    assert settings.challenge_ratio_by_nex[0] == (5, (0.75, 2.75))
+    assert settings.challenge_ratio_by_nex[0] == (5, (0.05, 1.5))
     assert settings.party_size_weights[3] == 4.0
     assert settings.excluded_weapons == frozenset({"unarmed"})
     assert settings.attack_training_probability["combatant"] == 1.0
@@ -48,6 +48,17 @@ def test_focus_by_class_is_optional() -> None:
     assert (
         parse_sampling_settings(section, load_config("rules.yaml")).focus_attribute_by_class == {}
     )
+
+
+def test_repo_config_samples_near_the_boundary() -> None:
+    settings = parse_sampling_settings(sampling_section(), load_config("rules.yaml"))
+    assert settings.boundary is not None
+    assert settings.boundary.max_abs_log_rounds_ratio == 1.5
+
+
+def test_boundary_sampling_is_optional() -> None:
+    section = sampling_section(boundary_sampling=None)
+    assert parse_sampling_settings(section, load_config("rules.yaml")).boundary is None
 
 
 def test_repo_item_limits_follow_the_rank_table() -> None:
@@ -119,6 +130,15 @@ def test_character_rules_follow_rules_yaml() -> None:
         ({"protection_probability": {"combatant": -0.1}}, "got -0.1"),
         ({"surprise_probability": {"both": 0.1}}, r"among \['party', 'threats'\], got \['both'\]"),
         ({"surprise_probability": {"party": 0.6, "threats": 0.6}}, "sum to at most 1"),
+        (
+            {
+                "boundary_sampling": {
+                    "max_abs_log_rounds_ratio": 0,
+                    "outside_acceptance_probability": 0,
+                }
+            },
+            "max_abs_log_rounds_ratio must be > 0",
+        ),
     ],
 )
 def test_invalid_sampling_settings_are_rejected(overrides: dict[str, Any], message: str) -> None:
