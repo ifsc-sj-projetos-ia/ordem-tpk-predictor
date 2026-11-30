@@ -135,7 +135,7 @@ def test_approximated_threats_get_their_own_notice() -> None:
     api = client(approximated_threats=frozenset({"zombie"}))
     body = api.post("/api/encounter/predict", json={**ENCOUNTER, "threats": threats}).json()
     notice = next(notice for notice in body["notices"] if notice["id"] == "simulator_approximates")
-    assert notice["text"] == "Habilidades especiais aproximadas na simulação: Zumbi."
+    assert notice["text"] == "Simulação e modelo aproximam as habilidades especiais de Zumbi."
 
 
 def test_missing_model_leaves_only_a_notice() -> None:

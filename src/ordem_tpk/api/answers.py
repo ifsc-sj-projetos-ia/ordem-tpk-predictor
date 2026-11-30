@@ -74,7 +74,7 @@ def approximation_notices(context: ApiContext, spec: EncounterSpec) -> list[sche
     if not picked:
         return []
     listed = ", ".join(names.get(threat_id, threat_id) for threat_id in picked)
-    text = f"Habilidades especiais aproximadas na simulação: {listed}."
+    text = f"Simulação e modelo aproximam as habilidades especiais de {listed}."
     return [schemas.Notice(id="simulator_approximates", text=text)]
 
 
