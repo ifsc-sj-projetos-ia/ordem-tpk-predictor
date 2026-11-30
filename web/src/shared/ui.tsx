@@ -1,3 +1,4 @@
+import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { Minus, Plus } from "lucide-react";
 import type { VerdictId } from "../api/types";
 import { cn } from "./cn";
@@ -45,6 +46,48 @@ export function RiskBar({ value, verdict }: { value: number; verdict?: VerdictId
 }
 
 const pressable = "active:enabled:translate-y-px active:enabled:scale-[.985]";
+
+const chipClass = cn(
+  "h-8 min-w-9 cursor-pointer rounded-sm border border-line-strong bg-transparent px-2 font-mono text-label text-ink transition-colors duration-150 hover:border-ink max-sm:h-11 max-sm:min-w-11",
+  "data-[state=on]:border-ink data-[state=on]:bg-ink data-[state=on]:text-bg",
+  pressable,
+);
+
+/** NEX levels as a single-choice chip row (Radix ToggleGroup: arrow keys move between chips). */
+export function NexChips({
+  levels,
+  current,
+  onPick,
+  label,
+  className,
+}: {
+  levels: number[];
+  current: number | null;
+  onPick: (nex: number) => void;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <ToggleGroup.Root
+      type="single"
+      value={current === null ? "" : String(current)}
+      onValueChange={(value) => value && onPick(Number(value))}
+      aria-label={label}
+      className={cn("flex flex-wrap items-center gap-1", className)}
+    >
+      {levels.map((level) => (
+        <ToggleGroup.Item
+          key={level}
+          value={String(level)}
+          className={chipClass}
+          aria-label={`NEX ${level}%`}
+        >
+          {level}
+        </ToggleGroup.Item>
+      ))}
+    </ToggleGroup.Root>
+  );
+}
 
 /** − n + with named buttons; the value is read out when it changes. */
 export function Stepper({

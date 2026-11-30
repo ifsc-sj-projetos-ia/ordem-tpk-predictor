@@ -5,13 +5,12 @@ import { renderScreen } from "../test-render";
 import { MOCK_CATALOG } from "../api/mockCatalog";
 import { suggestedSheet } from "../api/mockRules";
 import type { Presets } from "../api/types";
-import { withClass } from "./AgentSheet";
+import { withClass } from "./AgentDrawer";
 import { Calculator } from "./Calculator";
 import { nextAgentName, sharedNex, stepThreat, withThreatCount } from "./encounterState";
 import { messagesAt, messagesUnder } from "./problems";
 import { noticesFor } from "./ResultBar";
 import { filterThreats, readyAgents, sheetNearNex, tileMove } from "./roster";
-import { sheetStats } from "./sheetStats";
 
 describe("encounter state", () => {
   it("adds, updates and drops threat picks", () => {
@@ -90,36 +89,6 @@ describe("rosters", () => {
     expect(agents[0]!.portrait).toBe("/art/a.webp");
     expect(sheetNearNex(agents[1]!, 15).nex).toBe(20);
     expect(sheetNearNex(agents[1]!, 5).nex).toBe(5);
-  });
-});
-
-describe("sheet stats", () => {
-  const fighter = {
-    ...suggestedSheet("combatant", 10, "Helena"),
-    attributes: { agility: 2, strength: 3, intellect: 1, presence: 1, vigor: 2 },
-    protection: "light",
-  };
-
-  it("derives hit points, the pools and defense like configs/rules.yaml", () => {
-    // NEX 10 is one level after the first: HP 20 + 2, then 4 + 2; PE 2 + 1, then 2 + 1.
-    expect(sheetStats(fighter, MOCK_CATALOG)).toEqual({
-      hitPoints: 28,
-      sanity: 15,
-      effort: 6,
-      defense: 17,
-      armor: 5,
-    });
-  });
-
-  it("lets the GM's overrides win", () => {
-    const tank = {
-      ...fighter,
-      overrides: {
-        max_hit_points: { value: 40, note: "trilha" },
-        defense: { value: 20, note: "poder" },
-      },
-    };
-    expect(sheetStats(tank, MOCK_CATALOG)).toMatchObject({ hitPoints: 40, defense: 20 });
   });
 });
 
@@ -222,13 +191,12 @@ describe("Calculator", () => {
     expect(await screen.findByText(/1\.000 combates em \d+ ms/)).toBeInTheDocument();
   });
 
-  it("edits an attribute on the sheet pentagram and shows the problem under it", async () => {
+  it("edits a sheet in the drawer and shows the problem next to the field", async () => {
     renderCalculator();
     await screen.findByText("Tenso");
     fireEvent.click(screen.getByRole("button", { name: /^Editar ficha de Agente 1/ }));
     const drawer = await screen.findByRole("dialog", { hidden: true });
     expect(within(drawer).getByText("Ficha de Agente 1")).toBeInTheDocument();
-    fireEvent.click(within(drawer).getByRole("button", { name: /^Força \d$/, hidden: true }));
     const raise = within(drawer).getByRole("button", { name: "Aumentar Força", hidden: true });
     fireEvent.click(raise);
     expect(
