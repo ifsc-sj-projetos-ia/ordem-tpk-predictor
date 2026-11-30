@@ -45,10 +45,14 @@ class FixedEstimate:
 
 
 class FixedPredictor:
-    """A model that always answers ``p_tpk`` and weighs the threats' strongest VD."""
+    """A model that always answers ``p_tpk`` and weighs the threats' strongest VD.
 
-    def __init__(self, p_tpk: float) -> None:
+    ``ood`` is its fixed out-of-distribution score; None is an artifact without the detector.
+    """
+
+    def __init__(self, p_tpk: float, ood: float | None = None) -> None:
         self.p_tpk = p_tpk
+        self.ood = ood
 
     def predict(self, features: Mapping[str, float]) -> FixedEstimate:
         factors = [("challenge_value_max", 1.2), ("party_size", -0.3), ("nex_min", 0.1)]
@@ -56,6 +60,9 @@ class FixedPredictor:
 
     def predict_many(self, encounters: Sequence[Mapping[str, float]]) -> list[tuple[float, float]]:
         return [(self.p_tpk, min(1.0, self.p_tpk + 0.1))] * len(encounters)
+
+    def ood_score(self, features: Mapping[str, float]) -> float | None:
+        return self.ood
 
 
 class CrowdPredictor(FixedPredictor):
@@ -77,6 +84,9 @@ class BrokenPredictor:
         raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
 
     def predict_many(self, encounters: Sequence[Mapping[str, float]]) -> list[tuple[float, float]]:
+        raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
+
+    def ood_score(self, features: Mapping[str, float]) -> float | None:
         raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
 
 

@@ -73,7 +73,8 @@ Resposta instantânea do modelo para um encontro. Corpo:
     "p_tpk": {"value": 0.18},
     "p_any_death": {"value": 0.52},
     "verdict": {"id": "deadly", "label": "Mortal"},   // calm | tense | dangerous | deadly
-    "factors": [{"text": "A ameaça mais forte tem VD 60: aumenta um pouco o perigo", "direction": "up"}]
+    "factors": [{"text": "A ameaça mais forte tem VD 60: aumenta um pouco o perigo", "direction": "up"}],
+    "ood_score": 0.42              // distância ao treino; acima de 1, fora do treino
   },                               // sem modelo: "model": {"available": false} e um aviso
   "in_training_range": true,
   "notices": [{"id": "book_disagrees", "text": "O livro diz equilibrado, mas a simulação mostra risco alto."}]
@@ -82,8 +83,15 @@ Resposta instantânea do modelo para um encontro. Corpo:
 
 Ids de `notices`: `model_unavailable` (sem arquivo do modelo, ou só o modelo do outro catálogo),
 `model_failed` (o modelo falhou neste encontro), `outside_training` (fora do que o modelo viu no
-treino; o texto traz os motivos) e `book_disagrees`. Com `valid: false` a resposta é 200 e traz
-só `valid` e `problems`.
+treino: vale a simulação), e
+`book_disagrees`. Com `valid: false` a resposta é 200 e traz só `valid` e `problems`.
+
+`in_training_range` vem do detector de fora do treino salvo com o modelo (`model/ood.py`): a
+distância do vetor de features do encontro, padronizado, ao 5º vizinho mais próximo entre os
+encontros de treino. `model.ood_score` é essa distância dividida pelo limiar; o limiar é o
+percentil 99 da mesma distância nos encontros de teste, então cerca de 1% dos encontros sorteados
+como o treino passa de 1. Um modelo salvo antes do detector não manda `ood_score`, e aí valem as
+faixas por feature de `configs/training_region.yaml` e o limite de mistura de NEX.
 
 ### `POST /api/encounter/simulate`
 
@@ -158,7 +166,8 @@ modelo numa única chamada, sem SHAP.
   vem com `in_training_range: false`, não com erro.
 - `nex`: `x` percorre `nex_levels` de `/api/catalog` (só os NEX do treino), com cada ficha igual
   e só o NEX trocado; a ficha não é revalidada nesse NEX. `id` e `max` são ignorados.
-- `in_training_range` de cada ponto usa a mesma regra de `/predict`.
+- `in_training_range` de cada ponto usa a mesma regra de `/predict` (o detector, quando o modelo
+  tem um).
 - Encontro inválido ou `vary` inválido: 422 com `problems` (como `/simulate`; `field` começa com
   `vary.` para o `vary`).
 - Sem modelo, ou com o modelo falhando: os pontos vêm só com `x` e `in_training_range`, e

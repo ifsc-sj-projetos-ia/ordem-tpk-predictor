@@ -44,6 +44,8 @@ class RiskPredictor(Protocol):
         self, encounters: Sequence[Mapping[str, float]]
     ) -> Sequence[tuple[float, float]]: ...
 
+    def ood_score(self, features: Mapping[str, float]) -> float | None: ...
+
 
 @dataclass(frozen=True)
 class PredictorStatus:

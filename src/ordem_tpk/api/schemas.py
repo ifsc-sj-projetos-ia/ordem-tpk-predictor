@@ -133,6 +133,8 @@ class ModelAnswer(BaseModel):
     # Start of the SHAP waterfall, and the booster's probability before calibration.
     base_log_odds: float | None = None
     raw_p_tpk: float | None = None
+    # Distance from the training encounters over the flagging threshold (model.ood); > 1 is out.
+    ood_score: float | None = None
 
 
 class Notice(BaseModel):

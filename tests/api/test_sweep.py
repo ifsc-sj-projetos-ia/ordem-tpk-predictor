@@ -5,7 +5,13 @@ from typing import Any
 import pytest
 
 from ordem_tpk.demo.risk import PredictorStatus
-from tests.api.fixtures import ENCOUNTER, BrokenPredictor, CrowdPredictor, client
+from tests.api.fixtures import (
+    ENCOUNTER,
+    BrokenPredictor,
+    CrowdPredictor,
+    FixedPredictor,
+    client,
+)
 
 NARROW_REGION = {"threat_count": (1.0, 2.0)}
 
@@ -52,6 +58,12 @@ def test_sweep_without_model_has_points_without_risk() -> None:
     body = api.post("/api/encounter/sweep", json=sweep_body(kind="nex")).json()
     assert body["points"][0] == {"x": 5, "in_training_range": True}
     assert body["notices"] == [{"id": "model_unavailable", "text": "sem modelo"}]
+
+
+def test_sweep_points_follow_the_detector() -> None:
+    far = PredictorStatus(FixedPredictor(0.5, ood=2.0), None)
+    points = client(predictor=far).post("/api/encounter/sweep", json=sweep_body(kind="nex"))
+    assert {point["in_training_range"] for point in points.json()["points"]} == {False}
 
 
 def test_sweep_with_a_failing_model_says_so() -> None:

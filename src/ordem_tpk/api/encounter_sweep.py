@@ -9,7 +9,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
 from ordem_tpk.api import schemas
-from ordem_tpk.api.answers import training_reasons
+from ordem_tpk.api.answers import ood_score, training_reasons
 from ordem_tpk.api.context import ApiContext, training_nex_levels
 from ordem_tpk.api.problems import ProblemsError
 from ordem_tpk.dataset.sampling import EncounterSpec
@@ -32,7 +32,9 @@ def sweep(context: ApiContext, spec: EncounterSpec, vary: schemas.Vary) -> schem
             x=x,
             p_tpk=p_tpk,
             p_any_death=p_any_death,
-            in_training_range=not training_reasons(context, variant, features),
+            in_training_range=not training_reasons(
+                context, variant, features, ood_score(context, features)
+            ),
         )
         for (x, variant, features), (p_tpk, p_any_death) in zip(assessed, pairs, strict=True)
     ]

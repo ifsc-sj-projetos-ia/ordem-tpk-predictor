@@ -109,6 +109,27 @@ def test_mixed_nex_party_is_outside_training() -> None:
     assert body.json()["in_training_range"] is False
 
 
+def test_detector_decides_the_training_range_and_reports_its_score() -> None:
+    # The bounds alone would flag two zombies; the detector overrides them.
+    narrow = {"threat_count": (1.0, 1.0)}
+    encounter = {**ENCOUNTER, "threats": [{"id": "zombie", "count": 2}]}
+    near = PredictorStatus(FixedPredictor(0.5, ood=0.4), None)
+    inside = client(predictor=near, region=narrow).post("/api/encounter/predict", json=encounter)
+    assert inside.json()["in_training_range"] is True
+    assert inside.json()["model"]["ood_score"] == 0.4
+    far = PredictorStatus(FixedPredictor(0.5, ood=1.7), None)
+    body = client(predictor=far).post("/api/encounter/predict", json=ENCOUNTER).json()
+    assert body["in_training_range"] is False
+    assert body["model"]["ood_score"] == 1.7
+    outside = next(notice for notice in body["notices"] if notice["id"] == "outside_training")
+    assert outside["text"].startswith("Este encontro fica longe dos combates simulados")
+
+
+def test_without_a_detector_there_is_no_ood_score() -> None:
+    body = client().post("/api/encounter/predict", json=ENCOUNTER).json()
+    assert "ood_score" not in body["model"]
+
+
 def test_missing_model_leaves_only_a_notice() -> None:
     status = PredictorStatus(None, "Modelo não encontrado.")
     body = client(predictor=status).post("/api/encounter/predict", json=ENCOUNTER).json()

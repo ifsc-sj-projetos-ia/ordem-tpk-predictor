@@ -23,6 +23,9 @@ class FakePredictor:
     def predict_many(self, encounters: Sequence[Mapping[str, float]]) -> list[tuple[float, float]]:
         return [(0.25, 0.5)] * len(encounters)
 
+    def ood_score(self, features: Mapping[str, float]) -> float | None:
+        return None
+
 
 class BrokenPredictor:
     """Loads fine but fails at predict time, like a model built by other library versions."""
@@ -31,6 +34,9 @@ class BrokenPredictor:
         raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
 
     def predict_many(self, encounters: Sequence[Mapping[str, float]]) -> list[tuple[float, float]]:
+        raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
+
+    def ood_score(self, features: Mapping[str, float]) -> float | None:
         raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
 
 

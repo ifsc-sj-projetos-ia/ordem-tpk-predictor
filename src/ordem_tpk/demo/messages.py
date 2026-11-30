@@ -268,6 +268,12 @@ OUTSIDE_TRAINING_NOTICE = (
     "simulação Monte Carlo."
 )
 
+# The out-of-distribution detector (model.ood) has no per-feature reason to list.
+FAR_FROM_TRAINING_NOTICE = (
+    "Este encontro fica longe dos combates simulados que treinaram o modelo. "
+    "Aqui vale mais a simulação Monte Carlo."
+)
+
 
 def rulebook_sum_text(challenge_value_sum: float, nex_sum: float) -> str:
     """RF01.c: what the rulebook p. 177 rule compares, with the sum done on screen.
