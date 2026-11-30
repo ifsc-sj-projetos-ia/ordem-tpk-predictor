@@ -103,7 +103,6 @@ Critérios novos:
 
 Critérios novos:
 
-- **RF03.a** Entre os cenários prontos há pelo menos 3 encontros de demonstração que contam uma história: um "equilibrado pelo livro" que a simulação marca como perigoso, um fácil e um TPK quase certo.
 - **RF03.b** Pelo menos um encontro em que o modelo e a regra do livro discordam fica documentado, com a explicação do porquê. Ex.: mesma soma de VD, mas um único chefe com crítico alto contra muitos ataques fracos. (Marcos)
 
 #### RF04: Demonstração em qualquer computador
@@ -111,10 +110,9 @@ Critérios novos:
 Critérios novos:
 
 - **RF04.a** `make demo-check` confere em menos de 60 s as dependências, o carregamento do modelo, uma predição e um Monte Carlo pequeno, e imprime OK/FALHA por item.
-- **RF04.b** A demo abre com os encontros do RF03.a já carregados.
 - **RF04.c** Sem internet, a versão local abre com as ameaças genéricas e o modelo empacotado. Sem o arquivo do modelo, cai para o Monte Carlo com um aviso visível na tela.
 - **RF04.d** Os tempos de predição e de Monte Carlo são medidos numa CPU comum e escritos no README (metas no RNF01). (Lia)
-- **RF04.e** Um plano B gravado (vídeo curto ou capturas de tela) segue o mesmo roteiro e está linkado no README.
+- **RF04.e** Um plano B (Google Colab) está descrito no README.
 - **RF04.f** A demo mostra a tabela de métricas contra os baselines (RF14), para quem usa ver a evidência sem sair da ferramenta.
 
 ### Novos requisitos funcionais
@@ -156,18 +154,6 @@ Pediu: Lia.
 - O valor anterior e a variação ficam visíveis: "TPK 4% → 11% (+7 p.p.)".
 - Um encontro pode ser fixado como "versão A" e comparado lado a lado com a versão atual (B).
 - A confirmação por Monte Carlo continua sendo uma ação separada.
-
-#### RF08: Modo apresentação
-
-**Como** mestra que faz live, **quero** um painel limpo em português para mostrar no stream, **para** mostrar o perigo do encontro ou explicar depois por que ele foi justo.
-
-Pediu: Lia.
-
-- O botão "Modo apresentação" esconde os formulários, os nomes de modelo, SHAP e qualquer termo em inglês.
-- O painel mostra a classificação do livro com a razão VD/NEX, um medidor de perigo com cores e texto, e P(TPK) e P(morte) como frequência ("42 em 1.000").
-- A opção "esconder ameaças" troca nomes e fichas por "???".
-- O texto principal tem ≥ 24 px, fica legível em 720p e funciona no modo escuro. Todo o texto usa os termos do sistema: agentes, ameaças, NEX, VD, PV, morrendo.
-- O aviso de limitações do RF01.e aparece em letra menor.
 
 #### RF09: Resumo copiável e encontros salvos
 

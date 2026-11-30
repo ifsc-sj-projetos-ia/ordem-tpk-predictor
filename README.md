@@ -170,7 +170,7 @@ local) e `models/tpk_predictor_generic.joblib` (catálogo genérico). A demo e a
 modelo do catálogo ativo; se só existir o do outro catálogo, tratam o modelo como ausente e
 seguem com o Monte Carlo, com um aviso. O modelo do catálogo real erra muito nas ameaças
 genéricas (num encontro, 16,5% contra 69,6% do Monte Carlo), por isso nunca é usado no lugar
-do outro. Os modelos não são versionados; antes da apresentação, gere os dois:
+do outro. Os modelos não são versionados; antes da demo, gere os dois:
 
 ```sh
 make data reference train                            # catálogo real (precisa de livro/)
@@ -218,10 +218,8 @@ existir na máquina, senão `configs/generic_threats.yaml`.
 
 ### Interface web (React)
 
-A interface nova fica em `web/` (Vite, React, TypeScript, Tailwind) e tem duas telas: a
-calculadora em `/` e o modo apresentação em `/apresentacao` (setas, PageUp/PageDown ou os
-botões; o passo fica no endereço, `#passo-7`, então recarregar a página volta ao mesmo ponto).
-Ela fala com o backend só pelos endpoints de `docs/api.md`.
+A interface nova fica em `web/` (Vite, React, TypeScript, Tailwind) e abre na calculadora
+em `/`. Ela fala com o backend só pelos endpoints de `docs/api.md`.
 
 O `web/dist` já construído vai versionado: o backend serve a interface em `/` e a API em
 `/api` no mesmo processo, então qualquer máquina roda a demo só com o uv, sem Node e offline. O Node só é
@@ -281,7 +279,7 @@ Detalhes em [docs/relatorio.md](docs/relatorio.md) e no [data card](docs/data_ca
 | `models/` | Modelos treinados |
 | `reports/` | Métricas, figuras e o resumo dos experimentos |
 | `src/ordem_tpk/api/` | API (FastAPI) que serve o modelo, o simulador e a interface |
-| `web/` | Interface React: calculadora e modo apresentação |
+| `web/` | Interface React (calculadora) |
 | `docs/` | Relatório, data card, requisitos, figuras e ADRs (`docs/adr/`) |
 
 Arquivos de `data/` e `models/` não são versionados: são reproduzíveis pelos scripts com

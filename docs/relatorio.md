@@ -11,7 +11,7 @@ estão em [requisitos.md](requisitos.md). Os principais:
 - **RF01**: para uma party e um conjunto de ameaças, mostrar P(TPK) e P(pelo menos uma morte),
   a classificação do livro (fácil/equilibrado/difícil, p. 177) ao lado, os fatores que mais pesam
   e um botão que confirma com 1.000 simulações Monte Carlo, com IC 95% e N.
-- **RF03/RF04**: encontros de demonstração prontos e uma demo que roda em qualquer computador:
+- **RF03/RF04**: parties e cenários prontos e uma demo que roda em qualquer computador:
   só CPU, offline, sem o livro e sem o catálogo real, caindo para Monte Carlo sem o modelo.
 - **RF14–RF17**: avaliação contra baselines, reprodução com um comando, data card e registro
   de experimentos.
