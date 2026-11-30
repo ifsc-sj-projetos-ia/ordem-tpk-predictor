@@ -174,7 +174,8 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
             problems={problems}
             onRemove={(id) => step(id, -1)}
           />
-          <div className="mt-auto flex flex-wrap items-end gap-2">
+          {/* pb-1: room for the dice badge that hangs below the host button */}
+          <div className="mt-auto flex flex-wrap items-end gap-2 pb-1">
             <HostDice
               onDraw={randomize}
               onReset={reset}
