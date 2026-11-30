@@ -171,8 +171,9 @@ e 3% contra 6% podem ser a mesma coisa. Dezessete ameaças ficam fora do sorteio
 - A mesma informação serve para proteger ou para caçar a party. A ferramenta escolhe proteger:
   não existe busca por um P(TPK) alvo.
 - Um P(TPK) baixo pode esconder um encontro perigoso para um único agente frágil.
-- Fora da região de treino (ameaça excluída ou longe do treino pelo detector da ADR 0010), a resposta
-  principal deve ser o Monte Carlo, com aviso.
+- Longe do treino (detector da ADR 0010) o modelo extrapola. O número dele continua sendo a
+  resposta principal e a simulação ao lado serve de conferência: na avaliação do detector, estar
+  longe do treino não levou a um erro maior.
 - Propriedade intelectual: a licença MIT cobre só o código. Ordem Paranormal pertence à Jambô e
   ao Cellbit; as fichas reais ficam só na máquina local (ADR 0001).
 
