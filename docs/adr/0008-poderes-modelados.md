@@ -66,7 +66,7 @@ modela:
   O combatente compara toda divisão de todo passo que pode pagar, já contando as técnicas e
   maldições que o ataque compraria (o +5 da Energética, por exemplo), e paga a de maior dano
   esperado; se nenhuma rende mais que o ataque sem passo, guarda o PE. O passo mais barato
-  sempre pode, mesmo acima do limite de PE do turno (p. 23). Até a ADR 0015 o passo ia todo
+  sempre pode, mesmo acima do limite de PE do turno (p. 23). Até a ADR 0016 o passo ia todo
   num lado só e era escolhido sem a Energética, e um combatente de NEX 50% contra Defesa 38
   guardava o PE e nunca acertava.
 - **Rituais:** com PE, o ocultista conjura o ritual de maior dano esperado no alvo (empate vai

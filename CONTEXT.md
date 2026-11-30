@@ -119,6 +119,8 @@ commit em que é usado pela primeira vez.
 | Bloqueio | `block` | Reação contra ataque corpo a corpo: RD igual ao bônus de Fortitude |
 | Contra-ataque | `counterattack` | Reação a um ataque corpo a corpo que errou: um ataque contra o atacante |
 | Esquiva | `dodge` | Reação contra ataque: soma o bônus de Reflexos na Defesa |
+| Mirar | `aimed` | Ação de movimento de quem treinou Pontaria; sem mapa, todo tiro de quem é treinado sai mirado |
+| Corpo Fechado | `aimed_shot_ignores_immunities` (`aimed_ignores`) | Imunidades que um tiro mirado ignora (Carniçal Preto da Morte, livro p. 211) |
 
 ## Tipos de dano e elementos
 
