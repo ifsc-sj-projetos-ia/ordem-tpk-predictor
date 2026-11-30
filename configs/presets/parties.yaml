@@ -1,11 +1,222 @@
-# Ready-made parties (RF03), built by the project: never the publisher's ready-made characters.
-# Same format as an adventure sheet file (RF02), so the GM can start from one and edit it.
-# Every sheet is legal by configs/rules.yaml and the rank item limits in configs/encounters.yaml
-# (tests/sheets/test_preset_files.py checks it). Compositions: balanced (a combatant, two
-# specialists and an occultist), combatants only, and fragile (three occultists and a
-# specialist); each at NEX 5, 10, 20 and 35. At NEX 20 the attack attribute takes the +1
+# Ready-made parties (RF03). Same format as an adventure sheet file (RF02), so the GM can start
+# from one and edit it. Every sheet is legal by configs/rules.yaml and the rank item limits in
+# configs/encounters.yaml (tests/sheets/test_preset_files.py checks it).
+#
+# Iconic parties come first (docs/adr/0006): the campaigns' agents, with `iconic: true` and a
+# `portrait` per agent (web/public/art/agents/, credits in docs/creditos-artes.md). Class comes
+# from the character's wiki infobox; the wiki states no attribute numbers, so attributes, grades
+# and gear are "estimado" from the article (fighting style, weapon) and fitted to the rules.
+#
+# The generic parties below them are the project's own builds. Compositions: balanced (a
+# combatant, two specialists and an occultist), combatants only, and fragile (three occultists
+# and a specialist); each at NEX 5, 10, 20 and 35. At NEX 20 the attack attribute takes the +1
 # increase (rulebook p. 26); at NEX 35 the attack skill is veteran (first grade raise, p. 26).
 parties:
+# NEX 20 estimado: the wiki gives no NEX for O Segredo na Floresta.
+- id: iconic_equipe_e
+  label: Equipe E (O Segredo na Floresta), NEX 20%
+  iconic: true
+  agents:
+  - name: Thiago Fritz
+    # Class estimado: no infobox class; the article has him up front with a long sword and a
+    # shield. Presence for his "boa lábia".
+    class: combatant
+    nex: 20
+    attributes:
+      agility: 1
+      strength: 3
+      intellect: 2
+      presence: 3
+      vigor: 1
+    grades:
+      melee: trained
+      fortitude: trained
+    weapon: sword
+    protection: light
+    portrait: /art/agents/thiago_fritz.webp
+  - name: Elizabeth Webber
+    # Specialist (wiki, track Médica de Campo); Desert Eagle in the article -> pistol.
+    class: specialist
+    nex: 20
+    attributes:
+      agility: 2
+      strength: 1
+      intellect: 3
+      presence: 2
+      vigor: 2
+    grades:
+      ranged: trained
+    weapon: pistol
+    protection: light
+    portrait: /art/agents/elizabeth_webber.webp
+  - name: Joui Jouki
+    # Combatant (wiki, track Duelista); an ex-gymnast whose edge is agility; his katana.
+    class: combatant
+    nex: 20
+    attributes:
+      agility: 3
+      strength: 3
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: trained
+      fortitude: trained
+    weapon: katana
+    protection: light
+    portrait: /art/agents/joui_jouki.webp
+  - name: Arthur Cervero
+    # Specialist (wiki, track Atirador de Elite); specialists have no tactical weapons.
+    class: specialist
+    nex: 20
+    attributes:
+      agility: 4
+      strength: 1
+      intellect: 2
+      presence: 1
+      vigor: 2
+    grades:
+      ranged: trained
+      initiative: trained
+    weapon: hunting_rifle
+    protection: light
+    portrait: /art/agents/arthur_cervero.webp
+# NEX 45 from the wiki: Arthur crosses 45% during Desconjuração (Epifania) and the team reaches
+# 50% only at the finale; the other agents follow the party NEX (estimado).
+- id: iconic_forca_d
+  label: Força D (Desconjuração), NEX 45%
+  iconic: true
+  agents:
+  - name: Joui Jouki
+    # From Desconjuração on he trains strength instead of agility (wiki).
+    class: combatant
+    nex: 45
+    attributes:
+      agility: 2
+      strength: 4
+      intellect: 1
+      presence: 1
+      vigor: 2
+    grades:
+      melee: veteran
+      fortitude: trained
+    weapon: katana
+    protection: light
+    portrait: /art/agents/joui_jouki.webp
+  - name: Arthur Cervero
+    class: specialist
+    nex: 45
+    attributes:
+      agility: 4
+      strength: 1
+      intellect: 2
+      presence: 1
+      vigor: 2
+    grades:
+      ranged: veteran
+      initiative: veteran
+    weapon: hunting_rifle
+    protection: light
+    portrait: /art/agents/arthur_cervero.webp
+  - name: Dante
+    # Occultist (wiki, track Sagaz, affinity Morte); weapon estimado.
+    class: occultist
+    nex: 45
+    attributes:
+      agility: 2
+      strength: 1
+      intellect: 3
+      presence: 3
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+    portrait: /art/agents/dante.webp
+  - name: Cesar "Kaiser" Cohen
+    # Combatant (wiki); "surprisingly agile" hacker; weapon estimado.
+    class: combatant
+    nex: 45
+    attributes:
+      agility: 4
+      strength: 1
+      intellect: 3
+      presence: 1
+      vigor: 1
+    grades:
+      ranged: veteran
+      initiative: trained
+    weapon: submachine_gun
+    protection: light
+    portrait: /art/agents/cesar_cohen.webp
+# NEX 50 estimado: the team is past 50% in Calamidade (Arthur 55%, wiki); capped at the model's
+# training maximum (configs/training_region.yaml).
+- id: iconic_equipe_abutres
+  label: Equipe Abutres (Calamidade), NEX 50%
+  iconic: true
+  agents:
+  - name: Antônio "Balu" Pontevedra
+    # Combatant (wiki, track Duelista); his brother's huge axe -> battleaxe.
+    class: combatant
+    nex: 50
+    attributes:
+      agility: 2
+      strength: 4
+      intellect: 1
+      presence: 1
+      vigor: 3
+    grades:
+      melee: veteran
+      fortitude: veteran
+    weapon: battleaxe
+    protection: light
+    portrait: /art/agents/antonio_pontevedra.webp
+  - name: Rubens Naluti
+    # Specialist (wiki, track Atirador de Elite Socorrista); silenced pistol (wiki).
+    class: specialist
+    nex: 50
+    attributes:
+      agility: 4
+      strength: 1
+      intellect: 2
+      presence: 2
+      vigor: 2
+    grades:
+      ranged: veteran
+      initiative: trained
+    weapon: pistol
+    protection: light
+    portrait: /art/agents/rubens_naluti.webp
+  - name: Carina Leone
+    # Specialist (wiki, track Artista Marcial, stealthy); unarmed is never a sheet weapon, so a
+    # machete (estimado).
+    class: specialist
+    nex: 50
+    attributes:
+      agility: 3
+      strength: 3
+      intellect: 2
+      presence: 1
+      vigor: 2
+    grades:
+      melee: veteran
+      initiative: trained
+    weapon: machete
+    protection: light
+    portrait: /art/agents/carina_leone.webp
+  - name: Dante
+    # Transcended at 50% before Calamidade (wiki).
+    class: occultist
+    nex: 50
+    attributes:
+      agility: 2
+      strength: 1
+      intellect: 4
+      presence: 3
+      vigor: 1
+    grades:
+      ranged: trained
+    weapon: pistol
+    portrait: /art/agents/dante.webp
 - id: balanced_nex5
   label: Equilibrada, NEX 5%
   agents:

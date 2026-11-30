@@ -35,6 +35,8 @@ criaturas, **para** testar encontros contra perfis diferentes de party e de amea
 
 - Parties prontas criadas pelo projeto (não as fichas do site da editora), em vários NEX,
   com composições diferentes (equilibrada, só combatentes, frágil).
+- Parties icônicas com agentes das campanhas oficiais e seus retratos da wiki, em fichas montadas
+  pelo projeto a partir dos artigos (ADR 0006), listadas antes das genéricas.
 - Cenários de criaturas prontos (horda fraca, chefe único, humanos armados, misto), com
   versão em ameaças genéricas (publicável) e em ameaças reais (uso local).
 - Uma matriz parties × cenários mostra P(TPK) de cada combinação, com confirmação por Monte

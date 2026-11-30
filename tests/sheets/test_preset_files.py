@@ -33,10 +33,33 @@ PARTIES = parse_party_presets(read("configs/presets/parties.yaml"))
 SCENARIOS = parse_scenario_presets(read("configs/presets/scenarios.yaml"))
 
 
+ICONIC = [party for party in PARTIES if party.iconic]
+GENERIC = [party for party in PARTIES if not party.iconic]
+
+
 def test_three_compositions_at_four_nex_levels_of_four_agents() -> None:
-    assert len(PARTIES) == 12
-    assert all(len(party.agents) == 4 for party in PARTIES)
-    assert {sheet.nex for party in PARTIES for sheet in party.agents} == {5, 10, 20, 35}
+    assert len(GENERIC) == 12
+    assert all(len(party.agents) == 4 for party in GENERIC)
+    assert {sheet.nex for party in GENERIC for sheet in party.agents} == {5, 10, 20, 35}
+
+
+def test_iconic_parties_come_first_inside_the_training_nex() -> None:
+    assert PARTIES[: len(ICONIC)] == tuple(ICONIC)
+    assert 2 <= len(ICONIC) <= 3
+    for party in ICONIC:
+        assert 3 <= len(party.agents) <= 4
+        assert len({sheet.nex for sheet in party.agents}) == 1
+        assert 5 <= party.agents[0].nex <= 50
+    assert "Joui Jouki" in {sheet.name for party in ICONIC for sheet in party.agents}
+
+
+def test_every_iconic_agent_has_a_portrait_path() -> None:
+    for party in ICONIC:
+        assert len(party.portraits) == len(party.agents)
+        assert all(
+            portrait and portrait.startswith("/art/agents/") and portrait.endswith(".webp")
+            for portrait in party.portraits
+        )
 
 
 @pytest.mark.parametrize("party", PARTIES, ids=lambda party: party.preset_id)
