@@ -49,6 +49,12 @@ def test_suggested_sheet_is_legal(class_name: str, nex: int) -> None:
     assert api.post("/api/encounter/predict", json=encounter).json()["problems"] == []
 
 
+def test_suggested_occultist_focuses_the_configured_attribute() -> None:
+    api = client()
+    sheet = api.post("/api/agents/suggest", json={"class": "occultist", "nex": 5}).json()
+    assert sheet["attributes"]["presence"] == 3
+
+
 def test_suggestion_for_an_unknown_class_and_nex_is_a_problem() -> None:
     response = client().post("/api/agents/suggest", json={"class": "pilot", "nex": 7})
     assert response.status_code == 422

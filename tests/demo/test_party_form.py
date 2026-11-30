@@ -167,6 +167,21 @@ def test_suggested_attributes_are_legal_at_every_nex(nex: int) -> None:
     assert attribute_problems(CHARACTER_RULES, suggested, nex) == []
 
 
+@pytest.mark.parametrize("nex", NEX_LEVELS)
+def test_suggested_presence_focus_is_legal_at_every_nex(nex: int) -> None:
+    suggested = suggested_attributes(CHARACTER_RULES, nex, "presence")
+    assert attribute_problems(CHARACTER_RULES, suggested, nex) == []
+    assert suggested["presence"] >= suggested["strength"]
+
+
+def test_presence_focus_takes_the_strength_points() -> None:
+    assert suggested_attributes(CHARACTER_RULES, 5, "presence") == CREATION | {
+        "strength": 1,
+        "presence": 3,
+    }
+    assert suggested_attributes(CHARACTER_RULES, 20, "presence")["presence"] == 4
+
+
 def test_suggested_attributes_overflow_to_other_attributes() -> None:
     rules = replace(CHARACTER_RULES, max_value=3, increase_at_nex=(20, 50))
     assert suggested_attributes(rules, 50) == CREATION | {"vigor": 3, "agility": 3}

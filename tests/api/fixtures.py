@@ -16,7 +16,12 @@ from tests.sheets.preset_docs import CREATION, party_doc, scenario_doc
 from tests.tiny_catalog import tiny_catalog, tiny_settings
 
 SOURCE = CatalogSource(Path("r"), Path("t"), Path("e"), is_real=False)
-DEMO = DemoContext(SOURCE, tiny_catalog(), tiny_settings(), {"zombie": "Zumbi"})
+DEMO = DemoContext(
+    SOURCE,
+    tiny_catalog(),
+    tiny_settings(focus_attribute_by_class={"occultist": "presence"}),
+    {"zombie": "Zumbi"},
+)
 WIDE_REGION = {"threat_count": (1.0, 12.0)}
 
 AGENT: dict[str, Any] = {

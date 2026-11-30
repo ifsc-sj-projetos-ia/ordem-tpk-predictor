@@ -22,7 +22,8 @@ ALWAYS_TRAINED_IN_ATTACK = frozenset({"combatant"})
 # A typical fighter at creation (9 points, rulebook p. 13-14); NEX increases then go to the
 # attributes that matter in combat, in this order.
 SUGGESTED_CREATION = {"agility": 2, "strength": 3, "intellect": 1, "presence": 1, "vigor": 2}
-INCREASE_ORDER = ("strength", "vigor", "agility")
+STRENGTH = "strength"
+INCREASE_ORDER = (STRENGTH, "vigor", "agility")
 
 
 @dataclass(frozen=True)
@@ -45,14 +46,20 @@ def increases_at(rules: CharacterRules, nex: int) -> int:
     return sum(nex >= mark for mark in rules.increase_at_nex)
 
 
-def suggested_attributes(rules: CharacterRules, nex: int) -> dict[str, int]:
-    """A legal attribute set at ``nex`` to prefill the form.
+def suggested_attributes(
+    rules: CharacterRules, nex: int, focus: str = "strength"
+) -> dict[str, int]:
+    """A legal attribute set at ``nex`` to prefill the form, built around ``focus``.
 
-    ``attribute_problems(rules, suggested_attributes(rules, 50), 50) == []``
+    ``focus`` takes Strength's place in the creation points and the increase order; an
+    occultist focuses Presence, its ritual DC (rulebook p. 121, docs/adr/0009).
+    ``attribute_problems(rules, suggested_attributes(rules, 50, "presence"), 50) == []``
     """
     attributes = dict(SUGGESTED_CREATION)
+    attributes[STRENGTH], attributes[focus] = attributes[focus], attributes[STRENGTH]
+    order = [focus if name == STRENGTH else name for name in INCREASE_ORDER]
     for step in range(increases_at(rules, nex)):
-        open_slots = [name for name in INCREASE_ORDER if attributes[name] < rules.max_value]
+        open_slots = [name for name in order if attributes[name] < rules.max_value]
         # Every combat attribute maxed: the remaining increases go to the others.
         candidates = open_slots or [
             name for name in rules.attribute_names if attributes[name] < rules.max_value

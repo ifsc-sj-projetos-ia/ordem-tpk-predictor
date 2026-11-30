@@ -141,7 +141,11 @@ def suggested_sheet(demo: DemoContext, class_name: str, nex: int) -> schemas.Age
     choice = AgentChoice(
         class_name,
         nex,
-        suggested_attributes(settings.character_rules, nex),
+        suggested_attributes(
+            settings.character_rules,
+            nex,
+            settings.focus_attribute_by_class.get(class_name, "strength"),
+        ),
         weapon.name,
         protection.name if protection else None,
         ATTACK_GRADES[1 + raises],
