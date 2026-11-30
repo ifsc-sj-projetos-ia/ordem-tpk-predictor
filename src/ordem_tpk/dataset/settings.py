@@ -5,7 +5,7 @@ attribute and grade sections of configs/rules.yaml); reading the files is the ca
 """
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from ordem_tpk.rules.being import Side
@@ -62,6 +62,8 @@ class SamplingSettings:
     protection: str
     protection_probability: Mapping[str, float]
     character_rules: CharacterRules
+    # The attribute a class focuses instead of Strength or Agility (docs/adr/0009).
+    focus_attribute_by_class: Mapping[str, str] = field(default_factory=dict)
 
 
 def parse_character_rules(rules: Mapping[str, Any]) -> CharacterRules:
@@ -114,6 +116,10 @@ def parse_sampling_settings(
         protection=str(sampling["protection"]),
         protection_probability=_class_probabilities(sampling["protection_probability"]),
         character_rules=parse_character_rules(rules),
+        focus_attribute_by_class={
+            str(class_name): str(attribute)
+            for class_name, attribute in sampling.get("focus_attribute_by_class", {}).items()
+        },
     )
 
 

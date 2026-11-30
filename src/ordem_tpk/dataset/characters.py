@@ -48,6 +48,9 @@ def sample_agent_build(
     """
     class_rules = catalog.classes[rng.choice(sorted(catalog.classes))]
     focus = sample_attack_focus(rng, settings.attack_attribute_focus_probability)
+    if focus is not None:
+        # An occultist's ritual DC rides on Presence (rulebook p. 121, docs/adr/0009).
+        focus = settings.focus_attribute_by_class.get(class_rules.name, focus)
     attributes = sample_attributes(
         rng, settings.character_rules, settings.lower_attribute_to_zero_probability, nex, focus
     )

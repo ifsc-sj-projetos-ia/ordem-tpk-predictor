@@ -37,6 +37,19 @@ def test_repo_configs_parse() -> None:
     assert settings.character_rules == CHARACTER_RULES
 
 
+def test_repo_config_focuses_occultists_on_presence() -> None:
+    settings = parse_sampling_settings(sampling_section(), load_config("rules.yaml"))
+    assert settings.focus_attribute_by_class == {"occultist": "presence"}
+
+
+def test_focus_by_class_is_optional() -> None:
+    section = sampling_section()
+    section.pop("focus_attribute_by_class")
+    assert (
+        parse_sampling_settings(section, load_config("rules.yaml")).focus_attribute_by_class == {}
+    )
+
+
 def test_repo_item_limits_follow_the_rank_table() -> None:
     settings = parse_sampling_settings(sampling_section(), load_config("rules.yaml"))
     assert settings.item_limits_by_nex == ITEM_LIMITS_BY_NEX

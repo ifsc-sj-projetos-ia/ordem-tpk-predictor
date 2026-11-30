@@ -88,6 +88,9 @@ sampling:
   # (rulebook p. 26) raise it to the overall max (5) first; the rest is spent at random.
   # Spending everything at random made builds far weaker than real players' (docs/adr/0005).
   attack_attribute_focus_probability: 0.8
+  # A focused occultist raises Presence instead: the ritual DC is 10 + PE limit + Presence
+  # (rulebook p. 121, configs/powers.yaml ritual_dc; docs/adr/0009).
+  focus_attribute_by_class: {occultist: presence}
   # Agents pick uniformly among this many of their best weapons for their attack attribute.
   weapon_choice_top: 3
   # Items per category a rank (patente) may take per mission, rulebook p. 52 (Table 3.1);

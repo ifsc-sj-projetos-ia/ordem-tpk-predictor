@@ -110,6 +110,21 @@ def test_focused_builds_wield_a_weapon_for_their_attack_attribute() -> None:
         assert build.attributes[attribute] == 4
 
 
+def test_focused_occultists_raise_presence_when_configured() -> None:
+    settings = tiny_settings(
+        attack_attribute_focus_probability=1.0, focus_attribute_by_class={"occultist": "presence"}
+    )
+    builds = [
+        sample_agent_build(Random(seed), tiny_catalog(), settings, "a", nex=20) for seed in SEEDS
+    ]
+    occultists = [build for build in builds if build.class_rules.name == "occultist"]
+    others = [build for build in builds if build.class_rules.name != "occultist"]
+    assert occultists and all(build.attributes["presence"] == 4 for build in occultists)
+    assert all(
+        max(build.attributes["strength"], build.attributes["agility"]) == 4 for build in others
+    )
+
+
 def test_some_agents_lower_an_attribute_to_zero() -> None:
     lowered = [
         0 in sample_attributes(Random(seed), CHARACTER_RULES, 0.5, nex=5).values() for seed in SEEDS
