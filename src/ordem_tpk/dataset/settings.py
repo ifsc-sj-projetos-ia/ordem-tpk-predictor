@@ -55,6 +55,8 @@ class SamplingSettings:
     weapon_choice_top: int
     excluded_weapons: frozenset[str]
     attack_training_probability: Mapping[str, float]
+    # Chance per class of training Fortitude or Reflexes, the block and dodge skills.
+    save_training_probability: Mapping[str, float]
     # Chance per encounter that the party or the threats start surprised (rulebook p. 83).
     surprise_probability: Mapping[Side, float]
     protection: str
@@ -107,6 +109,7 @@ def parse_sampling_settings(
         weapon_choice_top=_at_least_one(sampling, "weapon_choice_top"),
         excluded_weapons=frozenset(sampling["excluded_weapons"]),
         attack_training_probability=_class_probabilities(sampling["attack_training_probability"]),
+        save_training_probability=_class_probabilities(sampling["save_training_probability"]),
         surprise_probability=_surprise_probabilities(sampling["surprise_probability"]),
         protection=str(sampling["protection"]),
         protection_probability=_class_probabilities(sampling["protection_probability"]),

@@ -158,6 +158,7 @@ def tiny_settings(**overrides: Any) -> SamplingSettings:
         "weapon_choice_top": 2,
         "excluded_weapons": frozenset({"unarmed"}),
         "attack_training_probability": {"combatant": 1.0, "specialist": 0.7, "occultist": 0.4},
+        "save_training_probability": {"combatant": 1.0, "specialist": 0.5, "occultist": 0.3},
         "surprise_probability": {Side.PARTY: 0.05, Side.THREATS: 0.05},
         "protection": "light",
         "protection_probability": {"combatant": 0.8, "specialist": 0.5},

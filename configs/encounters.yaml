@@ -107,6 +107,11 @@ sampling:
   excluded_weapons: [unarmed]
   # Chance of being trained in the attack skill. Combatants always are (rulebook p. 25).
   attack_training_probability: {combatant: 1.0, specialist: 0.7, occultist: 0.4}
+  # Chance of training Fortitude or Reflexes (drawn evenly), what block and dodge need
+  # (rulebook p. 88). Combatants always train one of them (p. 25); specialists pick 7 +
+  # Intellect skills of choice (p. 29), occultists 3 + Intellect besides Ocultismo and Vontade
+  # (p. 33). Raised with the attack skill at NEX 35/70 while the raises allow (p. 26).
+  save_training_probability: {combatant: 1.0, specialist: 0.5, occultist: 0.3}
   # Chance an encounter starts with one side surprised (rulebook p. 83). Who noticed whom is
   # the GM's call, so it stays rare: most fights start with both sides aware.
   surprise_probability: {party: 0.05, threats: 0.05}

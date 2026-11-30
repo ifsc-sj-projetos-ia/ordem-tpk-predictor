@@ -16,6 +16,7 @@ from ordem_tpk.dataset.characters import (
     sample_attack_grade,
     sample_attributes,
     sample_protection,
+    sample_save_grades,
     usable_weapons,
     weapon_item_categories,
     weapon_strength,
@@ -204,10 +205,33 @@ def test_untrained_class_gets_no_grade() -> None:
     assert sample_attack_grade(Random(1), settings, "occultist", 70) == 0
 
 
-def test_grades_are_keyed_by_the_weapon_skill() -> None:
+def test_grades_are_keyed_by_the_weapon_skill_and_at_most_one_save() -> None:
     for build in builds_at(10):
         skill = "melee" if build.weapon.kind == "melee" else "ranged"
-        assert set(build.grades) == {skill}
+        saves = set(build.grades) - {skill}
+        assert skill in build.grades
+        assert saves in ({"fortitude"}, {"reflexes"}, set())
+
+
+def test_combatants_always_train_a_save_and_both_saves_appear() -> None:
+    combatants = [b for b in builds_at(10) if b.class_rules is COMBATANT]
+    assert all(set(b.grades) & {"fortitude", "reflexes"} for b in combatants)
+    assert {save for b in combatants for save in b.grades} >= {"fortitude", "reflexes"}
+
+
+@pytest.mark.parametrize(("base", "grade"), [(2, 10), (1, 5)])
+def test_save_grade_rises_only_while_the_raises_have_room(base: int, grade: int) -> None:
+    # Base + Intellect skills take each raise (p. 26); the attack skill takes one of them.
+    rules = replace(CHARACTER_RULES, grade_raise_skill_base=base)
+    attributes = {**STRENGTH_FOCUS, "intellect": 0}
+    settings = tiny_settings(character_rules=rules)
+    grades = sample_save_grades(Random(1), settings, "combatant", 40, attributes)
+    assert list(grades.values()) == [grade]
+
+
+def test_untrained_class_gets_no_save() -> None:
+    settings = tiny_settings(save_training_probability={})
+    assert sample_save_grades(Random(1), settings, "occultist", 70, STRENGTH_FOCUS) == {}
 
 
 def test_specialists_are_sometimes_untrained() -> None:

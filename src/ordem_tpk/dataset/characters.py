@@ -1,4 +1,4 @@
-"""Random but legal agent builds: attributes, weapon, protection and attack grade.
+"""Random but legal agent builds: attributes, weapon, protection, attack and save grades.
 
 Legality follows configs/rules.yaml (rulebook p. 11, 13-14, 26); the remaining choices are
 the "sensible player" heuristics set in the ``sampling:`` section of configs/encounters.yaml.
@@ -27,6 +27,8 @@ from ordem_tpk.rules.agents import (
 )
 
 STRENGTH, AGILITY = "strength", "agility"
+# The saves block and dodge need trained (rulebook p. 88).
+SAVE_SKILLS = ("fortitude", "reflexes")
 # Worn instead of the configured protection by agents who may (Proteção Pesada, p. 25).
 HEAVY_PROTECTION = "heavy"
 
@@ -55,6 +57,7 @@ def sample_agent_build(
     weapon = choose_weapon(rng, usable, settings.weapon_choice_top, attributes)
     skill = "melee" if weapon.kind == "melee" else "ranged"
     grade = sample_attack_grade(rng, settings, class_rules.name, nex)
+    saves = sample_save_grades(rng, settings, class_rules.name, nex, attributes)
     return AgentBuild(
         name,
         class_rules,
@@ -62,7 +65,7 @@ def sample_agent_build(
         attributes,
         weapon,
         protection,
-        {skill: grade},
+        {skill: grade} | saves,
         weapon_modifications=best_weapon_modifications(catalog, weapon, limits, worn),
     )
 
@@ -267,9 +270,42 @@ def sample_attack_grade(rng: Random, settings: SamplingSettings, class_name: str
     """
     if rng.random() >= settings.attack_training_probability.get(class_name, 0.0):
         return 0
-    rules = settings.character_rules
+    return raised_grade(settings.character_rules, nex)
+
+
+def raised_grade(rules: CharacterRules, nex: int) -> int:
+    """The bonus of a trained skill raised at every grade raise reached by ``nex`` (p. 26).
+
+    ``raised_grade(rules, nex=40) == 10``
+    """
     raises = sum(nex >= mark for mark in rules.grade_raise_at_nex)
     return rules.grade_bonuses[min(raises, len(rules.grade_bonuses) - 1)]
+
+
+def sample_save_grades(
+    rng: Random,
+    settings: SamplingSettings,
+    class_name: str,
+    nex: int,
+    attributes: Mapping[str, int],
+) -> dict[str, int]:
+    """Fortitude or Reflexes (drawn evenly) trained with the class probability, for block and
+    dodge; empty when untrained.
+
+    It takes the grade raises too while the raises' skill count (base + Intellect, p. 26)
+    has room beside the attack skill, counted as raised even when untrained.
+    shortcut: one save at most, though specialists may train both; upgrade if sampled
+    agents should react more.
+    ``sample_save_grades(rng, settings, "combatant", 40, attributes) == {"reflexes": 10}``
+    """
+    if rng.random() >= settings.save_training_probability.get(class_name, 0.0):
+        return {}
+    rules = settings.character_rules
+    save = rng.choice(SAVE_SKILLS)
+    allowed = rules.grade_raise_skill_base + attributes[rules.grade_raise_skill_attribute]
+    if allowed > 1:
+        return {save: raised_grade(rules, nex)}
+    return {save: rules.grade_bonuses[0]}
 
 
 def sample_protection(

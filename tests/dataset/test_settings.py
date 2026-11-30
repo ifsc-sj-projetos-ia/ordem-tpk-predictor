@@ -32,6 +32,7 @@ def test_repo_configs_parse() -> None:
     assert settings.party_size_weights[3] == 4.0
     assert settings.excluded_weapons == frozenset({"unarmed"})
     assert settings.attack_training_probability["combatant"] == 1.0
+    assert settings.save_training_probability["combatant"] == 1.0
     assert settings.surprise_probability == {Side.PARTY: 0.05, Side.THREATS: 0.05}
     assert settings.character_rules == CHARACTER_RULES
 
