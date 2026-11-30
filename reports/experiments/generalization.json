@@ -1,0 +1,243 @@
+{
+  "vd_drop": {
+    "all_features": {
+      "logistic": {
+        "n_test": 10001,
+        "roc_auc": 0.9526226465468294,
+        "brier": 0.08562702972407575,
+        "log_loss": 0.2773506534447769,
+        "mae_reference": 0.07490826071525122,
+        "n_reference": 300,
+        "mae_high_vd": 0.014896691806133759,
+        "n_high_vd": 200,
+        "mae_high_vd_boundary": 0.014907551331055258,
+        "n_high_vd_boundary": 1000
+      },
+      "random_forest": {
+        "n_test": 10001,
+        "roc_auc": 0.9565719895810976,
+        "brier": 0.08240167580378016,
+        "log_loss": 0.2673316920680436,
+        "mae_reference": 0.07580365144866076,
+        "n_reference": 300,
+        "mae_high_vd": 0.025938143724252436,
+        "n_high_vd": 200,
+        "mae_high_vd_boundary": 0.030707733613989582,
+        "n_high_vd_boundary": 1000
+      },
+      "boosting": {
+        "n_test": 10001,
+        "roc_auc": 0.9591676519380279,
+        "brier": 0.08014888603533678,
+        "log_loss": 0.2585863471521239,
+        "mae_reference": 0.06751875820871893,
+        "n_reference": 300,
+        "mae_high_vd": 0.015414563972208853,
+        "n_high_vd": 200,
+        "mae_high_vd_boundary": 0.016244108004770736,
+        "n_high_vd_boundary": 1000
+      }
+    },
+    "without_vd": {
+      "logistic": {
+        "n_test": 10001,
+        "roc_auc": 0.9482077567522105,
+        "brier": 0.08970445970250393,
+        "log_loss": 0.2897610150587017,
+        "mae_reference": 0.08413641981795675,
+        "n_reference": 300,
+        "mae_high_vd": 0.014241655178861237,
+        "n_high_vd": 200,
+        "mae_high_vd_boundary": 0.017288372573185953,
+        "n_high_vd_boundary": 1000
+      },
+      "random_forest": {
+        "n_test": 10001,
+        "roc_auc": 0.9531668015271948,
+        "brier": 0.08544184472098175,
+        "log_loss": 0.2765313221521876,
+        "mae_reference": 0.07957291865168668,
+        "n_reference": 300,
+        "mae_high_vd": 0.03515977977240449,
+        "n_high_vd": 200,
+        "mae_high_vd_boundary": 0.03909846866742572,
+        "n_high_vd_boundary": 1000
+      },
+      "boosting": {
+        "n_test": 10001,
+        "roc_auc": 0.9548685496547764,
+        "brier": 0.08438002095440729,
+        "log_loss": 0.27124028903024106,
+        "mae_reference": 0.07479405489114857,
+        "n_reference": 300,
+        "mae_high_vd": 0.015415691612596514,
+        "n_high_vd": 200,
+        "mae_high_vd_boundary": 0.01894913858316705,
+        "n_high_vd_boundary": 1000
+      }
+    }
+  },
+  "e1_leave_threats_out": {
+    "trained_with_them": {
+      "logistic": {
+        "n_test": 3641,
+        "roc_auc": 0.9543897389376579,
+        "brier": 0.08258114163952812,
+        "log_loss": 0.266390926727033,
+        "mae_reference": 0.07804820962365035,
+        "n_reference": 100,
+        "mae_high_vd": 0.0050000000000000044,
+        "n_high_vd": 24,
+        "mae_high_vd_boundary": 0.011856679877783747,
+        "n_high_vd_boundary": 181
+      },
+      "random_forest": {
+        "n_test": 3641,
+        "roc_auc": 0.9572721004641471,
+        "brier": 0.08089584797051792,
+        "log_loss": 0.26033123046260664,
+        "mae_reference": 0.0775985992206345,
+        "n_reference": 100,
+        "mae_high_vd": 0.01653127316738315,
+        "n_high_vd": 24,
+        "mae_high_vd_boundary": 0.028312764416007025,
+        "n_high_vd_boundary": 181
+      },
+      "boosting": {
+        "n_test": 3641,
+        "roc_auc": 0.9599853923861745,
+        "brier": 0.07831822536545605,
+        "log_loss": 0.251981191839158,
+        "mae_reference": 0.06767719254908394,
+        "n_reference": 100,
+        "mae_high_vd": 0.0050000000000000044,
+        "n_high_vd": 24,
+        "mae_high_vd_boundary": 0.014035841420322452,
+        "n_high_vd_boundary": 181
+      }
+    },
+    "held_out": {
+      "logistic": {
+        "n_test": 3641,
+        "roc_auc": 0.9544395948117177,
+        "brier": 0.08265876848709885,
+        "log_loss": 0.26666988407529746,
+        "mae_reference": 0.07891124715250747,
+        "n_reference": 100,
+        "mae_high_vd": 0.0050000000000000044,
+        "n_high_vd": 24,
+        "mae_high_vd_boundary": 0.011656301339495308,
+        "n_high_vd_boundary": 181
+      },
+      "random_forest": {
+        "n_test": 3641,
+        "roc_auc": 0.9566631353399824,
+        "brier": 0.08183430741535655,
+        "log_loss": 0.26470156605327416,
+        "mae_reference": 0.08459116822530506,
+        "n_reference": 100,
+        "mae_high_vd": 0.020875201845177285,
+        "n_high_vd": 24,
+        "mae_high_vd_boundary": 0.036281906005642794,
+        "n_high_vd_boundary": 181
+      },
+      "boosting": {
+        "n_test": 3641,
+        "roc_auc": 0.9591615909088049,
+        "brier": 0.07922642561635738,
+        "log_loss": 0.2544505450182852,
+        "mae_reference": 0.06671402382333316,
+        "n_reference": 100,
+        "mae_high_vd": 0.0050000000000000044,
+        "n_high_vd": 24,
+        "mae_high_vd_boundary": 0.025624722708348296,
+        "n_high_vd_boundary": 181
+      }
+    }
+  },
+  "e1_vd_extrapolation": {
+    "trained_all_vd": {
+      "logistic": {
+        "n_test": 2386,
+        "roc_auc": 0.9224849605458476,
+        "brier": 0.09865951407056682,
+        "log_loss": 0.32241146376787083,
+        "mae_high_vd": 0.014896691806133759,
+        "n_high_vd": 200,
+        "mae_high_vd_boundary": 0.014907551331055258,
+        "n_high_vd_boundary": 1000
+      },
+      "random_forest": {
+        "n_test": 2386,
+        "roc_auc": 0.9307350940128649,
+        "brier": 0.09471055842837818,
+        "log_loss": 0.30606619014155245,
+        "mae_high_vd": 0.025938143724252447,
+        "n_high_vd": 200,
+        "mae_high_vd_boundary": 0.030707733613989582,
+        "n_high_vd_boundary": 1000
+      },
+      "boosting": {
+        "n_test": 2386,
+        "roc_auc": 0.9368660316674914,
+        "brier": 0.09240327122789024,
+        "log_loss": 0.29630624863598776,
+        "mae_high_vd": 0.015414563972208853,
+        "n_high_vd": 200,
+        "mae_high_vd_boundary": 0.016244108004770736,
+        "n_high_vd_boundary": 1000
+      }
+    },
+    "trained_vd_le_80": {
+      "logistic": {
+        "n_test": 2386,
+        "roc_auc": 0.9179975389984114,
+        "brier": 0.11876314364168844,
+        "log_loss": 0.40532972274257956,
+        "mae_high_vd": 0.015514802196204247,
+        "n_high_vd": 200,
+        "mae_high_vd_boundary": 0.01694717997524001,
+        "n_high_vd_boundary": 1000
+      },
+      "random_forest": {
+        "n_test": 2386,
+        "roc_auc": 0.9147983996979088,
+        "brier": 0.10596298144883719,
+        "log_loss": 0.341293347776974,
+        "mae_high_vd": 0.0879364608810951,
+        "n_high_vd": 200,
+        "mae_high_vd_boundary": 0.12749403290970998,
+        "n_high_vd_boundary": 1000
+      },
+      "boosting": {
+        "n_test": 2386,
+        "roc_auc": 0.9194351578166098,
+        "brier": 0.10499996117269894,
+        "log_loss": 0.34125547699358316,
+        "mae_high_vd": 0.03132578247461239,
+        "n_high_vd": 200,
+        "mae_high_vd_boundary": 0.0687192545466537,
+        "n_high_vd_boundary": 1000
+      }
+    }
+  },
+  "e2_simulation_budget": {
+    "mae_mc_1": 0.10576,
+    "mae_mc_5": 0.05485333333333333,
+    "mae_mc_10": 0.03832,
+    "mae_mc_30": 0.01996444444444444,
+    "mae_mc_100": 0.014560000000000002,
+    "ms_per_simulation": 0.28418626450002193,
+    "mae_model": 0.06751875820871893,
+    "ms_per_prediction_with_shap": 5.849676619982347
+  },
+  "held_out_threats": [
+    "blood_lady",
+    "blood_titan",
+    "feral_hog",
+    "jaguar",
+    "kerberos",
+    "police_chief"
+  ],
+  "kept_features": "all"
+}
