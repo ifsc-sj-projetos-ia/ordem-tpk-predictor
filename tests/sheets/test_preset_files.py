@@ -49,7 +49,7 @@ def test_iconic_parties_come_first_inside_the_training_nex() -> None:
     for party in ICONIC:
         assert 3 <= len(party.agents) <= 4
         assert len({sheet.nex for sheet in party.agents}) == 1
-        assert 5 <= party.agents[0].nex <= 50
+        assert 5 <= party.agents[0].nex <= 99
     assert "Joui Jouki" in {sheet.name for party in ICONIC for sheet in party.agents}
 
 

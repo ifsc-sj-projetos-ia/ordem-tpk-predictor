@@ -85,7 +85,7 @@ def parse_sampling_settings(
 ) -> SamplingSettings:
     """Validate the ``sampling:`` section and pair it with the creation rules.
 
-    ``parse_sampling_settings(encounters["sampling"], rules).max_nex == 50``
+    ``parse_sampling_settings(encounters["sampling"], rules).max_nex == 99``
     """
     return SamplingSettings(
         party_size_weights=_party_size_weights(sampling["party_size_weights"]),

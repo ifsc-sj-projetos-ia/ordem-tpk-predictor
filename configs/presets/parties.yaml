@@ -148,8 +148,7 @@ parties:
     weapon: submachine_gun
     protection: light
     portrait: /art/agents/cesar_cohen.webp
-# NEX 50 estimado: the team is past 50% in Calamidade (Arthur 55%, wiki); capped at the model's
-# training maximum (configs/training_region.yaml).
+# NEX 50 estimado: the team is past 50% in Calamidade (Arthur 55%, wiki).
 - id: iconic_equipe_abutres
   label: Equipe Abutres (Calamidade), NEX 50%
   iconic: true

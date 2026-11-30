@@ -24,8 +24,8 @@ excluded_threats:
   silhouette: no attacks; hurts only by its touch aura (rulebook p. 250)
 
 # Threats the calculator offers but the dataset never samples (docs/adr/0007): the model saw
-# VD <= 140 and parties up to NEX 50, so any encounter with them falls outside training and the
-# calculator leans on Monte Carlo. Each also has abilities the simulator does not model.
+# VD <= 140, so any encounter with them falls outside training and the calculator leans on
+# Monte Carlo. Each also has abilities the simulator does not model.
 calculator_only_threats:
   enpap_x: VD 180; starts as an Existido, only this second form is simulated (rulebook p. 193)
   shadow_crawler: VD 180; mental damage on every touch is not simulated (rulebook p. 248)
@@ -58,9 +58,10 @@ calculator_only_threats:
 sampling:
   # Relative weight of each party size; 3-4 agents is the usual table.
   party_size_weights: {1: 1, 2: 2, 3: 4, 4: 4, 5: 2}
-  # Highest party NEX drawn. Class powers and rituals are out of the simulator's scope, so
-  # high-NEX agents are underpowered here; staying low keeps the dataset closer to real play.
-  max_nex: 50
+  # Highest party NEX drawn: the whole NEX table. Class powers and rituals are out of the
+  # simulator's scope, so high-NEX agents are underpowered here and P(TPK) there is pessimistic
+  # (docs/adr/0005); the ratio bands below keep every NEX band near the decision boundary.
+  max_nex: 99
   # Chance that one agent sits one NEX level above or below the party's NEX.
   nex_offset_probability: 0.2
   # Target summed VD / summed NEX (the rulebook p. 177 measure), drawn uniformly from the range
@@ -75,6 +76,10 @@ sampling:
     25: [0.25, 1.1]
     35: [0.2, 1.0]
     45: [0.2, 0.9]
+    55: [0.15, 0.8]
+    65: [0.15, 0.7]
+    75: [0.12, 0.65]
+    85: [0.1, 0.6]
   # Upper bound on threats per encounter, to keep simulation time bounded.
   max_threats: 12
   # Chance an agent lowers one attribute to 0 for an extra point (rulebook p. 14).
