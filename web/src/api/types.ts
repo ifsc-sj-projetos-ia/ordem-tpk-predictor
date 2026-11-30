@@ -126,9 +126,12 @@ export interface ModelEstimate {
   base_log_odds?: number;
   /** The boosting model's probability before calibration: base plus every contribution. */
   raw_p_tpk?: number;
+  /** Distance from the training encounters over the detector's threshold; above 1 is outside. */
+  ood_score?: number;
 }
 
 export interface Notice {
+  /** model_unavailable | model_failed | outside_training | simulator_approximates | book_disagrees */
   id: string;
   text: string;
 }

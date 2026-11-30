@@ -98,6 +98,7 @@ describe("MockTpkApi honours the contract", () => {
 
   it("explains a prediction with contributions, largest first", async () => {
     const { model } = await api().predict(encounter(10, 40, 3));
+    expect(model?.ood_score).toBeGreaterThan(0);
     const sizes = model!.contributions!.map((c) => Math.abs(c.shap));
     expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
     expect(model!.contributions![0]!.label).toEqual(expect.any(String));

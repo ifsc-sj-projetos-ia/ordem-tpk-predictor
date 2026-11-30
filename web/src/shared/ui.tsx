@@ -160,8 +160,16 @@ export function IconText({
   );
 }
 
-/** An info mark that shows a short tooltip on hover and on focus. */
-export function Hint({ label, text }: { label: string; text: string }) {
+/** An info mark (or `children`) that shows a short tooltip on hover and on focus. */
+export function Hint({
+  label,
+  text,
+  children,
+}: {
+  label: string;
+  text: string;
+  children?: ReactNode;
+}) {
   const tipId = useId();
   return (
     <span className="group relative inline-flex">
@@ -169,9 +177,13 @@ export function Hint({ label, text }: { label: string; text: string }) {
         tabIndex={0}
         aria-label={label}
         aria-describedby={tipId}
-        className="inline-grid size-5 cursor-help place-items-center rounded-full text-muted"
+        className={
+          children
+            ? "inline-flex cursor-help items-center gap-1.5"
+            : "inline-grid size-5 cursor-help place-items-center rounded-full text-muted"
+        }
       >
-        <Info className="size-3.5" aria-hidden="true" />
+        {children ?? <Info className="size-3.5" aria-hidden="true" />}
       </span>
       <span
         id={tipId}

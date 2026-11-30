@@ -29,6 +29,9 @@ import type {
 
 const SIMULATE_DELAY_MS = 300;
 const DISAGREEMENT = 0.1; // 10 p.p., the threshold docs/api.md gives for model_disagrees
+const TRAINING_RATIO = 2.75; // the mock's edge of the training range, as in mockModel.ts
+// The mock pretends the top tier has abilities the simulator only approximates.
+const APPROXIMATED_VD = 120;
 
 type Sleep = (ms: number, signal?: AbortSignal) => Promise<void>;
 
@@ -80,9 +83,10 @@ export class MockTpkApi implements TpkApi {
         verdict: verdictFor(tpk),
         factors: mockFactors(encounter, catalog),
         ...mockExplanation(encounter, catalog),
+        ood_score: book.ratio / TRAINING_RATIO,
       },
-      in_training_range: book.ratio <= 2.75,
-      notices: notices(book.band, tpk, book.ratio),
+      in_training_range: book.ratio <= TRAINING_RATIO,
+      notices: notices(book.band, tpk, encounter, catalog),
     };
   }
 
@@ -164,17 +168,22 @@ function clamp(probability: number): number {
   return Math.min(1, Math.max(0, probability));
 }
 
-function notices(band: string, tpk: number, ratio: number): Notice[] {
+function notices(band: string, tpk: number, encounter: Encounter, catalog: Catalog): Notice[] {
   const list: Notice[] = [];
   if ((band === "easy" || band === "balanced" || band === "very_easy") && tpk >= 0.35)
     list.push({
       id: "book_disagrees",
       text: "O livro diz que é tranquilo, mas a simulação mostra risco alto.",
     });
-  if (ratio > 2.75)
+  const approximated = catalog.threats.filter(
+    (threat) =>
+      threat.challenge_value > APPROXIMATED_VD &&
+      encounter.threats.some((pick) => pick.id === threat.id),
+  );
+  if (approximated.length)
     list.push({
-      id: "outside_training",
-      text: "Encontro fora do que o modelo viu no treino: trate o número com cautela.",
+      id: "simulator_approximates",
+      text: `Simulação e modelo aproximam as habilidades especiais de ${approximated.map((threat) => threat.label).join(", ")}.`,
     });
   return list;
 }

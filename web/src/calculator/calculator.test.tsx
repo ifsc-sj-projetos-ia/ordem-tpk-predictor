@@ -10,7 +10,13 @@ import { withClass } from "../sheet/sheetEdits";
 import { Calculator } from "./Calculator";
 import { nextAgentName, sharedNex, stepThreat, withThreatCount } from "./encounterState";
 import { messagesAt, messagesUnder } from "./problems";
-import { ModelFigure, noticeFor, ResultsPanel, SimulationFigure } from "./ResultsPanel";
+import {
+  approximationFor,
+  ModelFigure,
+  noticeFor,
+  ResultsPanel,
+  SimulationFigure,
+} from "./ResultsPanel";
 import { filterThreats, readyAgents, rosterOrder, sheetNearNex, tileMove } from "./roster";
 
 describe("encounter state", () => {
@@ -134,6 +140,14 @@ describe("problems and notices", () => {
     const book = { id: "book_disagrees", text: "O livro diz equilibrado, mas..." };
     expect(noticeFor({ ...valid, notices: [book] })).toBeUndefined();
   });
+
+  it("takes the approximated threats from their own notice", () => {
+    const valid = { valid: true, problems: [], notices: [] };
+    expect(approximationFor(valid)).toBeUndefined();
+    const text = "Simulação e modelo aproximam as habilidades especiais de Nidere.";
+    const notices = [{ id: "simulator_approximates", text }];
+    expect(approximationFor({ ...valid, notices })).toBe(text);
+  });
 });
 
 const renderCalculator = () =>
@@ -236,6 +250,14 @@ describe("ResultsPanel", () => {
     panel({ ...PREDICTION, prediction: { ...PREDICTION.prediction, in_training_range: false } });
     expect(screen.queryByText(/fora do treino/)).not.toBeInTheDocument();
     expect(screen.getByText("18%")).toBeInTheDocument();
+  });
+
+  it("marks approximated abilities with the threat names in a tooltip", () => {
+    const text = "Simulação e modelo aproximam as habilidades especiais de Nidere.";
+    const notices = [{ id: "simulator_approximates", text }];
+    panel({ ...PREDICTION, prediction: { ...PREDICTION.prediction, notices } });
+    expect(screen.getByLabelText(`Habilidades aproximadas. ${text}`)).toBeInTheDocument();
+    expect(screen.getByRole("tooltip", { hidden: true })).toHaveTextContent("Nidere");
   });
 
   it("switches between this fight's reasons and the model's statistics", async () => {

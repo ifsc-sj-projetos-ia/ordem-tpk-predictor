@@ -6,6 +6,7 @@ import {
   Skull,
   Swords,
   TriangleAlert,
+  WandSparkles,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -16,7 +17,7 @@ import { cn } from "../shared/cn";
 import { formatCount, formatInterval, formatPercent } from "../shared/format";
 import { ChalkRing } from "../shared/Mark";
 import { verdictFor } from "../shared/risk";
-import { IconText, verdictTextClass } from "../shared/ui";
+import { Hint, IconText, verdictTextClass } from "../shared/ui";
 import { SIMULATION_COUNT, type PredictionState, type SimulationState } from "./usePrediction";
 
 interface ResultsPanelProps {
@@ -234,10 +235,14 @@ export function SimulationFigure({
   );
 }
 
-/** The rulebook's verdict and, when there is no model answer, the line that says so. */
+/**
+ * The rulebook's verdict, the line when the model is missing, and the mark for threats whose
+ * abilities the simulator only approximates (it covers both numbers, so it sits under both).
+ */
 function ResultMeta({ prediction }: { prediction?: Prediction }) {
   const book = prediction?.valid ? prediction.book : undefined;
   const notice = noticeFor(prediction);
+  const approximated = approximationFor(prediction);
   return (
     <p className="flex min-h-7 flex-wrap items-center gap-x-4 gap-y-1 text-small">
       {book && (
@@ -253,6 +258,14 @@ function ResultMeta({ prediction }: { prediction?: Prediction }) {
           <TriangleAlert className="size-4 flex-none" aria-hidden="true" />
           {notice}
         </span>
+      )}
+      {approximated && (
+        <Hint label={`Habilidades aproximadas. ${approximated}`} text={approximated}>
+          <span aria-hidden="true" className="inline-flex items-center gap-1.5 text-muted">
+            <WandSparkles className="size-4 flex-none" strokeWidth={1.6} />
+            habilidades aproximadas
+          </span>
+        </Hint>
       )}
     </p>
   );
@@ -279,4 +292,10 @@ export function noticeFor(prediction: Prediction | undefined): string | undefine
     return "sem modelo: use a simulação";
   if (ids.has("model_failed")) return "o modelo falhou aqui: use a simulação";
   return undefined;
+}
+
+/** The server's line naming the approximated threats, for the tooltip; undefined when none. */
+export function approximationFor(prediction: Prediction | undefined): string | undefined {
+  if (!prediction?.valid) return undefined;
+  return prediction.notices?.find((notice) => notice.id === "simulator_approximates")?.text;
 }
