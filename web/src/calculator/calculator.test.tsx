@@ -389,3 +389,35 @@ describe("Calculator", () => {
     expect(screen.getByText("corrija os campos marcados")).toBeInTheDocument();
   });
 });
+
+describe("O Anfitrião", () => {
+  const agentNames = () =>
+    within(screen.getByRole("list", { name: "Agentes do grupo" }))
+      .queryAllByRole("button", { name: /Escolher/ })
+      .map((b) => b.getAttribute("aria-label"));
+
+  it("fills the encounter, then redraws only the threats for the same party", async () => {
+    const user = userEvent.setup();
+    renderCalculator();
+    await user.click(screen.getByRole("button", { name: "Sortear encontro" }));
+    await waitFor(() => expect(agentNames().length).toBeGreaterThan(0));
+    const names = agentNames();
+    const keep = screen.getByRole("button", { name: "Sortear só as ameaças" });
+    keep.focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(keep).toBeEnabled());
+    expect(agentNames()).toEqual(names);
+  });
+
+  it("leaves the encounter as it was when the draw fails", async () => {
+    const api = new MockTpkApi(undefined, async () => undefined);
+    api.randomEncounter = () => Promise.reject(new Error("offline"));
+    renderScreen(<Calculator api={api} catalog={MOCK_CATALOG} />);
+    await waitFor(() => expect(agentNames().length).toBeGreaterThan(0));
+    const before = agentNames();
+    const button = screen.getByRole("button", { name: "Sortear encontro" });
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(agentNames()).toEqual(before);
+  });
+});

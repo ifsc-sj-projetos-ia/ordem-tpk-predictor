@@ -6,6 +6,7 @@ import { useBackend } from "../shared/useBackend";
 import { SheetEditor } from "../sheet/SheetEditor";
 import { AgentRoster } from "./AgentRoster";
 import { DEFAULT_NEX, useRememberedEncounter } from "./currentEncounter";
+import { HostDice } from "./HostDice";
 import { EMPTY_ENCOUNTER, encounterReducer, nextAgentName, sharedNex } from "./encounterState";
 import { PartySide } from "./PartySide";
 import { PickedThreats } from "./PickedThreats";
@@ -111,6 +112,14 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
     dispatch({ type: "replace_party", party });
   };
 
+  // The surprise drawn with it is dropped: the calculator has no surprise control yet.
+  const randomize = async (keepParty: boolean) => {
+    const party = encounter.party;
+    const drawn = await api.randomEncounter(keepParty ? { keep_party: true, party } : {});
+    dispatch({ type: "load", party: keepParty ? party : drawn.party, threats: drawn.threats });
+    if (!keepParty) setCurrent(0);
+  };
+
   const step = (id: string, delta: 1 | -1) =>
     dispatch({ type: "step_threat", id, delta, max: catalog.limits.max_threats });
 
@@ -151,7 +160,8 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
             problems={problems}
             onRemove={(id) => step(id, -1)}
           />
-          <div className="mt-auto flex items-center gap-2">
+          <div className="mt-auto flex items-end gap-2">
+            <HostDice onDraw={randomize} canKeepParty={encounter.party.length > 0} />
             <ThemeToggle className="size-11 lg:size-9" />
             {api.mocked && (
               <span className="rounded-sm border border-dashed border-line-strong px-2 py-1 text-label leading-none whitespace-nowrap text-muted">
