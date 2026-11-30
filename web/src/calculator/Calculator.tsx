@@ -4,10 +4,13 @@ import { CLASS_ORDER } from "../shared/labels";
 import { TopBar } from "../shared/TopBar";
 import { useBackend } from "../shared/useBackend";
 import { AgentDrawer } from "./AgentDrawer";
-import { EMPTY_ENCOUNTER, encounterReducer, nextAgentName } from "./encounterState";
-import { PartyPanel } from "./PartyPanel";
-import { ResultPanel } from "./ResultPanel";
-import { ThreatPanel } from "./ThreatPanel";
+import { AgentRoster } from "./AgentRoster";
+import { EMPTY_ENCOUNTER, encounterReducer, nextAgentName, sharedNex } from "./encounterState";
+import { PartySide } from "./PartySide";
+import { ResultBar } from "./ResultBar";
+import { sheetNearNex, type ReadyAgent } from "./roster";
+import { ThreatRoster } from "./ThreatRoster";
+import { ThreatSide } from "./ThreatSide";
 import { usePrediction, useSimulation } from "./usePrediction";
 
 export function CalculatorPage() {
@@ -18,17 +21,17 @@ export function CalculatorPage() {
   return (
     <>
       <TopBar mocked={backend.status === "ready" && backend.api.mocked} />
+      {/* The select screen: one screen tall on a desktop, the result bar fixed under it. --bar is
+          the kit's room for a bottom bar; --tile and --hero-portrait size the grid and the two
+          big portraits from the screen height, so the whole screen fits without scrolling. */}
       <section
-        className="hero calc max-xl:h-auto max-xl:min-h-svh"
+        className="hero calc stage h-auto min-h-svh [--bar:200px] [--hgap:20px] [--hero-portrait:clamp(150px,calc((100svh-530px)*0.8),440px)] [--tile:clamp(64px,min((100svh-400px)/4.4,5.2vw+25px),150px)] lg:h-svh lg:[--bar:124px]"
         data-enter
         aria-labelledby="calc-title"
       >
-        <div className="wrap max-xl:h-auto">
-          <div className="hero-text grid grid-cols-12 gap-x-[var(--gutter)] gap-y-4 max-sm:flex max-sm:flex-col xl:h-full xl:grid-rows-[auto_minmax(0,1fr)]">
-            <h1
-              id="calc-title"
-              className="col-span-full text-[22px] font-medium tracking-[-0.02em] sm:text-h3"
-            >
+        <div className="wrap max-lg:h-auto">
+          <div className="hero-text flex flex-col gap-4 lg:h-full">
+            <h1 id="calc-title" className="sr-only">
               Risco de TPK para mestres de Ordem Paranormal
             </h1>
             {backend.status === "ready" ? (
@@ -50,12 +53,12 @@ function BackendStatus({
 }) {
   if (backend.status === "loading")
     return (
-      <p className="col-span-full text-muted" role="status">
+      <p className="text-muted" role="status">
         Carregando o catálogo…
       </p>
     );
   return (
-    <div className="col-span-full grid justify-items-start gap-4 text-muted" role="alert">
+    <div className="grid justify-items-start gap-4 text-muted" role="alert">
       <p>O servidor não respondeu. Rode o backend e tente de novo.</p>
       <button type="button" className="btn btn--secondary" onClick={backend.retry}>
         Tentar de novo
@@ -68,7 +71,10 @@ const DEFAULT_NEX = 10;
 
 export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) {
   const [encounter, dispatch] = useReducer(encounterReducer, EMPTY_ENCOUNTER);
+  const [current, setCurrent] = useState(0);
   const [editing, setEditing] = useState<number | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const [spot, setSpot] = useState<string | null>(null);
   const prediction = usePrediction(api, encounter);
   const simulation = useSimulation(api, encounter);
 
@@ -81,12 +87,22 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
   }, [api, catalog]);
 
   const problems = prediction.prediction?.problems ?? [];
+  const partyNex = sharedNex(encounter.party) ?? encounter.party[0]?.nex ?? DEFAULT_NEX;
+  const shownAgent = Math.min(current, Math.max(0, encounter.party.length - 1));
 
-  const addAgent = async () => {
+  const join = (agent: AgentSheet) => {
+    dispatch({ type: "add_agent", agent });
+    setCurrent(encounter.party.length);
+    setChoosing(false);
+  };
+
+  const pickReady = (agent: ReadyAgent) => join(sheetNearNex(agent, partyNex));
+
+  const addCustom = async () => {
     const cls = CLASS_ORDER[encounter.party.length % CLASS_ORDER.length] ?? "combatant";
-    const nex = encounter.party[0]?.nex ?? DEFAULT_NEX;
-    const agent = await api.suggestAgent(cls, nex);
-    dispatch({ type: "add_agent", agent: { ...agent, name: nextAgentName(encounter.party) } });
+    const agent = await api.suggestAgent(cls, partyNex);
+    join({ ...agent, name: nextAgentName(encounter.party) });
+    setEditing(encounter.party.length);
   };
 
   const setPartyNex = async (nex: number) => {
@@ -94,37 +110,59 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
       encounter.party.map(async (agent) => ({
         ...(await api.suggestAgent(agent.class, nex)),
         name: agent.name,
+        ...(agent.portrait ? { portrait: agent.portrait } : {}),
       })),
     );
     dispatch({ type: "replace_party", party });
   };
 
+  const step = (id: string, delta: 1 | -1) =>
+    dispatch({ type: "step_threat", id, delta, max: catalog.limits.max_threats });
+
   const editingAgent = editing === null ? undefined : encounter.party[editing];
 
   return (
     <>
-      {/* The result comes first in the reading order: it is the answer, and a phone shows it on
-          top; the grid places it in the right column from 640px. */}
-      <ResultPanel
+      <div className="grid gap-6 lg:min-h-0 lg:flex-1 lg:content-center lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-[clamp(16px,2vw,40px)]">
+        <PartySide
+          catalog={catalog}
+          party={encounter.party}
+          current={shownAgent}
+          problems={problems}
+          onPick={setCurrent}
+          onAdd={() => setChoosing(true)}
+          onEdit={setEditing}
+          onRemove={(index) => dispatch({ type: "remove_agent", index })}
+          onPartyNex={setPartyNex}
+        />
+        <ThreatRoster
+          catalog={catalog}
+          threats={encounter.threats}
+          problems={problems}
+          onStep={step}
+          onSpot={setSpot}
+        />
+        <ThreatSide
+          catalog={catalog}
+          threats={encounter.threats}
+          spot={spot}
+          onRemove={(id) => step(id, -1)}
+        />
+      </div>
+      <ResultBar
         prediction={prediction}
         simulation={simulation.state}
         onSimulate={simulation.run}
       />
-      <PartyPanel
-        catalog={catalog}
-        party={encounter.party}
-        problems={problems}
-        onAdd={addAgent}
-        onEdit={setEditing}
-        onRemove={(index) => dispatch({ type: "remove_agent", index })}
-        onPartyNex={setPartyNex}
-      />
-      <ThreatPanel
-        catalog={catalog}
-        threats={encounter.threats}
-        problems={problems}
-        onCount={(id, count) => dispatch({ type: "set_threat_count", id, count })}
-      />
+      {choosing && (
+        <AgentRoster
+          api={api}
+          taken={encounter.party.map((agent) => agent.name)}
+          onPick={pickReady}
+          onCustom={addCustom}
+          onClose={() => setChoosing(false)}
+        />
+      )}
       {editingAgent && editing !== null && (
         <AgentDrawer
           api={api}
