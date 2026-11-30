@@ -23,6 +23,8 @@ export interface AgentSheet {
   weapon: string;
   /** Absent when the agent wears none: the API omits optional fields, never sends null. */
   protection?: string;
+  /** Class trail id (configs/trails.yaml), from NEX 10; absent = no trail. */
+  trail?: string;
   overrides?: Record<string, StatOverride>;
   /** Display only, from GET /api/presets: a URL path to a 512 px square image. Never sent back. */
   portrait?: string;
