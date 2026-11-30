@@ -195,6 +195,7 @@ def weapon_attack(build: AgentBuild) -> Attack:
         (damage, *extra),
         weapon.threat_range - sum(mod.threat_range_bonus for mod in mods),
         weapon.multiplier + sum(mod.multiplier_bonus for mod in mods),
+        melee=weapon.kind == "melee",
     )
 
 

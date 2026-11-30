@@ -68,6 +68,7 @@ def test_combatant_with_sword_and_light_protection() -> None:
     assert attack.check == CheckBonus(3, 5)  # Melee uses Strength
     assert attack.damage == (DamageComponent(1, 8, 3, "slashing"),)  # sword + Strength
     assert (attack.threat_range, attack.multiplier) == (19, 2)
+    assert attack.melee
     assert agent.initiative == CheckBonus(2, 5)
     assert agent.side is Side.PARTY
 
@@ -78,6 +79,7 @@ def test_firearm_uses_agility_and_adds_no_strength() -> None:
     assert attack.check == CheckBonus(2, 0)
     assert attack.damage == (DamageComponent(1, 12, 0, "ballistic"),)
     assert agent.defense == 12
+    assert not attack.melee
 
 
 def test_non_proficient_weapon_is_rejected() -> None:

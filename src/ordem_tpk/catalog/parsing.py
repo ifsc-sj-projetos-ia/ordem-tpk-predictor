@@ -36,6 +36,9 @@ PROTECTION_PROFICIENCY = {
 # VIG 0. So -2 dice parse as attribute 0; any other negative count is rejected.
 PRINTED_ZERO_ATTRIBUTE_DICE = -2
 
+# A stat block attack without a kind is melee, the usual case (configs/generic_threats.yaml).
+ATTACK_KINDS = ("melee", "ranged")
+
 # No threat range listed = 20; no multiplier listed = x2 (rulebook p. 82).
 DEFAULT_CRITICAL = {"threat_range": 20, "multiplier": 2}
 
@@ -301,7 +304,15 @@ def parse_attack(value: object, where: str) -> Attack:
         damage=tuple(parse_damage(part, f"{where}.damage[{i}]") for i, part in enumerate(damage)),
         threat_range=_threat_int(critical, "threat_range", f"{where}.critical"),
         multiplier=_threat_int(critical, "multiplier", f"{where}.critical"),
+        melee=_parse_attack_kind(fields, where) == "melee",
     )
+
+
+def _parse_attack_kind(fields: Mapping[str, Any], where: str) -> str:
+    kind = require_str(fields.get("kind", "melee"), f"{where}.kind")
+    if kind not in ATTACK_KINDS:
+        raise ValueError(f"{where}.kind must be one of {list(ATTACK_KINDS)}, got {kind!r}")
+    return kind
 
 
 def parse_damage(value: object, where: str) -> DamageComponent:

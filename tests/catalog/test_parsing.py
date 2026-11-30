@@ -199,6 +199,28 @@ def test_threat_attack_is_read() -> None:
     )
 
 
+def test_ranged_threat_attack_is_not_melee() -> None:
+    entry = creature()
+    entry["attacks"][0]["kind"] = "ranged"
+    (shot,) = parse_threats({"creatures": [entry]})["made_up"].attacks
+    assert not shot.melee
+
+
+def test_threat_attack_without_kind_is_melee() -> None:
+    entry = creature()
+    del entry["attacks"][0]["kind"]
+    assert parse_threats({"creatures": [entry]})["made_up"].attacks[0].melee
+
+
+def test_unknown_threat_attack_kind_is_named() -> None:
+    entry = creature()
+    entry["attacks"][0]["kind"] = "psychic"
+    with pytest.raises(
+        ValueError, match=r"kind must be one of \['melee', 'ranged'\], got 'psychic'"
+    ):
+        parse_threats({"creatures": [entry]})
+
+
 def test_threat_keeps_all_three_saves() -> None:
     spec = parse_threats({"creatures": [creature()]})["made_up"]
     assert (spec.fortitude, spec.reflexes, spec.will) == (

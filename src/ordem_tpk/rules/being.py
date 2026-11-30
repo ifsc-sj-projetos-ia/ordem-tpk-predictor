@@ -41,6 +41,8 @@ class Attack:
     damage: tuple[DamageComponent, ...]
     threat_range: int = 20
     multiplier: int = 2
+    # Block and counterattack answer only melee attacks (rulebook p. 88).
+    melee: bool = True
 
 
 @dataclass(frozen=True)

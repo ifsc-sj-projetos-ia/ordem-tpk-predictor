@@ -48,7 +48,7 @@ def _check_document(check: CheckBonus) -> dict[str, int]:
 def _attack_document(attack: Attack) -> dict[str, Any]:
     return {
         "name": attack.name,
-        "kind": "melee",
+        "kind": "melee" if attack.melee else "ranged",
         "count": attack.count,
         "test": _check_document(attack.check),
         "damage": [_damage_document(part) for part in attack.damage],
