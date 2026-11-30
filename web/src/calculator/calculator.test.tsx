@@ -179,7 +179,7 @@ const PREDICTION = {
 
 describe("result figures", () => {
   const simulationFigure = (state: Parameters<typeof SimulationFigure>[0]["state"]) =>
-    renderScreen(<SimulationFigure state={state} enabled onSimulate={() => {}} />);
+    renderScreen(<SimulationFigure state={state} onRetry={() => {}} />);
 
   it("shows the model's number with its one line", () => {
     renderScreen(<ModelFigure prediction={PREDICTION} />);
@@ -199,17 +199,22 @@ describe("result figures", () => {
     expect(screen.getAllByText("—")).toHaveLength(3);
   });
 
-  it("invites a simulation before one runs", () => {
+  it("shows a dash before a simulation can run", () => {
     simulationFigure({ status: "idle" });
-    expect(screen.getByRole("button", { name: "Simular 1.000 combates" })).toBeEnabled();
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("puts the simulation's number and interval in place of the button once done", () => {
+  it("offers a retry after a failed simulation", () => {
+    simulationFigure({ status: "error" });
+    expect(screen.getByRole("button", { name: /Tentar de novo/ })).toBeInTheDocument();
+  });
+
+  it("shows the simulation's number and interval once done", () => {
     simulationFigure({ status: "done", simulation: SIMULATED });
     expect(screen.getByText("17%")).toBeInTheDocument();
     expect(screen.getByText("15–19%")).toBeInTheDocument();
     expect(screen.getByText("1.000 combates")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Simular/ })).not.toBeInTheDocument();
   });
 
   it("drops an interval that rounds to the number itself", () => {
@@ -277,7 +282,7 @@ describe("ResultsPanel", () => {
 });
 
 const pct = (result: HTMLElement) =>
-  within(result).getByText(/%$/, { selector: ".result-pct" }).textContent;
+  within(result).getAllByText(/%$/, { selector: ".result-pct" })[0]?.textContent;
 
 describe("Calculator", () => {
   it("shows the risk and updates it when a threat tile is picked and dropped", async () => {
@@ -345,11 +350,9 @@ describe("Calculator", () => {
     expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
   });
 
-  it("confirms with a live simulation", async () => {
+  it("simulates on its own", async () => {
     renderCalculator();
-    await screen.findByText(/^alguma morte/);
-    fireEvent.click(screen.getByRole("button", { name: "Simular 1.000 combates" }));
-    expect(await screen.findByText("1.000 combates")).toBeInTheDocument();
+    expect(await screen.findByText("1.000 combates", {}, { timeout: 3000 })).toBeInTheDocument();
   });
 
   it("edits a sheet in the drawer and shows the problem next to the field", async () => {

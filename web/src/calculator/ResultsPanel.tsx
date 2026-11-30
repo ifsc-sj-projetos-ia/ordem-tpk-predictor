@@ -3,6 +3,7 @@ import {
   BookOpen,
   Brain,
   Dices,
+  RotateCcw,
   Skull,
   Swords,
   TriangleAlert,
@@ -32,7 +33,6 @@ interface ResultsPanelProps {
 /** The right column: the two numbers on top, then why (this fight) and the model (overall). */
 export function ResultsPanel(props: ResultsPanelProps) {
   const { prediction, simulation } = props;
-  const valid = prediction.prediction?.valid === true;
   return (
     <section
       aria-labelledby="result-h"
@@ -44,7 +44,7 @@ export function ResultsPanel(props: ResultsPanelProps) {
       </h2>
       <div className="fibre grid grid-cols-2 border border-accent/40">
         <ModelFigure prediction={prediction} />
-        <SimulationFigure state={simulation} enabled={valid} onSimulate={props.onSimulate} />
+        <SimulationFigure state={simulation} onRetry={props.onSimulate} />
       </div>
       <ResultMeta prediction={prediction.prediction} />
       <ResultTabs {...props} />
@@ -173,12 +173,10 @@ export function ModelFigure({ prediction }: { prediction: PredictionState }) {
 
 export function SimulationFigure({
   state,
-  enabled,
-  onSimulate,
+  onRetry,
 }: {
   state: SimulationState;
-  enabled: boolean;
-  onSimulate: () => void;
+  onRetry: () => void;
 }) {
   if (state.status === "done") {
     const { p_tpk: p, n } = state.simulation;
@@ -190,7 +188,7 @@ export function SimulationFigure({
       <Figure
         icon={Dices}
         label="Simulação"
-        row={<Percent value={p.value} />}
+        row={<Percent value={p.value} busy={state.busy} />}
         note={
           <span className="inline-flex items-center gap-3">
             {interval && <span className="figure text-body text-ink">{interval}</span>}
@@ -213,22 +211,17 @@ export function SimulationFigure({
     <Figure
       icon={Dices}
       label="Simulação"
-      row={
-        <button
-          type="button"
-          className="grid size-[74%] cursor-pointer place-content-center justify-items-center gap-1 rounded-full bg-accent font-display text-body font-semibold text-white transition-[filter,transform] duration-150 hover:enabled:brightness-125 active:enabled:scale-[.97] disabled:cursor-default disabled:opacity-40"
-          onClick={onSimulate}
-          disabled={!enabled}
-          aria-label={`Simular ${formatCount(SIMULATION_COUNT)} combates`}
-          title={`Simular ${formatCount(SIMULATION_COUNT)} combates`}
-        >
-          <Dices className="size-7" strokeWidth={1.4} aria-hidden="true" />
-          Simular
-        </button>
-      }
+      row={<Percent />}
       note={
         state.status === "error" && (
-          <span className="text-danger">{state.message ?? "Falhou. Tente de novo."}</span>
+          <button
+            type="button"
+            className="inline-flex min-h-6 cursor-pointer items-center gap-1.5 text-danger hover:underline"
+            onClick={onRetry}
+          >
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+            {state.message ?? "Falhou. Tentar de novo"}
+          </button>
         )
       }
     />

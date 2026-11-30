@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MockTpkApi } from "../api/mock";
 import { MOCK_CATALOG } from "../api/mockCatalog";
@@ -144,10 +144,9 @@ describe("EncounterStats", () => {
 
   it("adds the simulation's charts once it runs", async () => {
     renderCalculator();
-    await screen.findByText(/^alguma morte/);
-    expect(screen.getByText("Sem simulação ainda.")).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "Simular 1.000 combates" }));
-    expect(await screen.findByRole("table", { name: "Rodadas por combate" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("table", { name: "Rodadas por combate" }, { timeout: 3000 }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Agentes caídos por combate" })).toBeInTheDocument();
     const comparison = screen.getByRole("table", { name: "Modelo contra simulação" });
     expect(within(comparison).getByText("Alguma morte")).toBeInTheDocument();

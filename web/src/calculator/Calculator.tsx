@@ -66,7 +66,7 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
   // The party as it was before the last removal, so one click brings the agent back.
   const [removedFrom, setRemovedFrom] = useState<AgentSheet[] | null>(null);
   const prediction = usePrediction(api, encounter);
-  const simulation = useSimulation(api, encounter);
+  const simulation = useSimulation(api, encounter, prediction.prediction?.valid !== false);
 
   // Load the remembered encounter once, then remember every change, so leaving for the model
   // screen and coming back keeps the fight as it was.
