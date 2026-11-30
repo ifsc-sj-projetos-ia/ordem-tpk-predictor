@@ -74,7 +74,8 @@ Resposta instantânea do modelo para um encontro. Corpo:
 `surprise` é opcional e vale nos três endpoints de encontro (`predict`, `simulate`, `sweep`):
 `none` (padrão), `party` (os agentes começam surpreendidos) ou `threats` (as ameaças). O lado
 surpreendido perde a 1ª rodada, fica desprevenido até o primeiro turno e não reage (ADR 0009).
-Só a simulação leva a surpresa em conta por enquanto: o modelo foi treinado sem ela.
+Só a simulação leva a surpresa em conta: ela não é feature do modelo, que vê a média dos
+combates de treino (5% com cada lado surpreendido).
 
 `party_tactics` e `gm_tactics` também são opcionais nos três: o nível de jogo dos agentes e do
 mestre, a precisão λ com que cada lado escolhe alvo, ataque, ritual, PE e reação (ADR 0013).
