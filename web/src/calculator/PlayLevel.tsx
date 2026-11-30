@@ -14,8 +14,9 @@ export const PLAY_LEVELS: (IconLevel & { tactics: number })[] = [
   { id: "otimizada", tactics: 15, label: "Agentes otimizados", icon: Crosshair },
 ];
 
-const level =
-  "grid size-8 cursor-pointer place-items-center rounded-full text-muted transition-colors duration-150 hover:text-ink data-[state=on]:bg-accent/15 data-[state=on]:text-ink max-lg:size-11";
+/** One option of a level pill: the one picked is marked in blood, the way surprise is. */
+export const levelOption =
+  "grid size-7 cursor-pointer place-items-center rounded-full text-muted transition-colors duration-150 hover:text-ink data-[state=on]:bg-accent/20 data-[state=on]:text-danger data-[state=on]:shadow-[inset_0_0_0_1px_var(--danger-text)] max-lg:size-11";
 
 /** Three icons in a pill; picking the one already on keeps it on. */
 export function LevelPick({
@@ -35,10 +36,16 @@ export function LevelPick({
       value={current}
       onValueChange={(id) => id && onPick(id)}
       aria-label={label}
-      className="flex items-center rounded-full border border-line-strong p-0.5"
+      className="flex flex-none items-center rounded-full border border-line-strong bg-bg p-0.5"
     >
       {levels.map(({ id, label: name, icon: Icon }) => (
-        <ToggleGroup.Item key={id} value={id} aria-label={name} title={name} className={level}>
+        <ToggleGroup.Item
+          key={id}
+          value={id}
+          aria-label={name}
+          title={name}
+          className={levelOption}
+        >
           <Icon className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
         </ToggleGroup.Item>
       ))}
@@ -46,7 +53,7 @@ export function LevelPick({
   );
 }
 
-/** Three icons: how carefully the agents play. */
+/** Three icons beside the party's NEX: how carefully the agents play. */
 export function PlayLevel({
   tactics,
   onChange,
