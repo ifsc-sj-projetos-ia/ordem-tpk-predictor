@@ -103,12 +103,20 @@ class Book(BaseModel):
     label: str
 
 
+class Contribution(BaseModel):
+    feature: str
+    label: str
+    # SHAP value in the booster's log-odds (model.explanation).
+    shap: float
+
+
 class ModelAnswer(BaseModel):
     available: bool
     p_tpk: Probability | None = None
     p_any_death: Probability | None = None
     verdict: Labelled | None = None
     factors: list[Factor] | None = None
+    contributions: list[Contribution] | None = None
 
 
 class Notice(BaseModel):

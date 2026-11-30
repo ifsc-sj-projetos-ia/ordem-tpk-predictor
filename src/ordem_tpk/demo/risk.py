@@ -25,6 +25,9 @@ class RiskEstimate(Protocol):
     @property
     def top_factors(self) -> Sequence[tuple[str, float]]: ...
 
+    @property
+    def contributions(self) -> Sequence[tuple[str, float]]: ...
+
 
 class RiskPredictor(Protocol):
     """What ``model.predictor.TpkPredictor`` offers the demo."""

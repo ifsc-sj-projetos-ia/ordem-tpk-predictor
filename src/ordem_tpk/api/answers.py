@@ -11,7 +11,7 @@ from ordem_tpk.api import schemas
 from ordem_tpk.api.context import ApiContext
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.demo.encounter_form import EncounterAssessment, assess_encounter
-from ordem_tpk.demo.labels import BALANCE_LABELS, label
+from ordem_tpk.demo.labels import BALANCE_LABELS, FEATURE_LABELS, label
 from ordem_tpk.demo.messages import (
     OUTSIDE_TRAINING_NOTICE,
     book_disagreement,
@@ -113,6 +113,10 @@ def _model_answer(estimate: RiskEstimate | None, features: dict[str, float]) -> 
                 direction="up" if contribution > 0 else "down",
             )
             for feature, contribution in estimate.top_factors
+        ],
+        contributions=[
+            schemas.Contribution(feature=feature, label=label(FEATURE_LABELS, feature), shap=value)
+            for feature, value in estimate.contributions
         ],
     )
 

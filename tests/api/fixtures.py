@@ -46,7 +46,11 @@ SCRIPTED = ScriptedEncounter(
 class FixedEstimate:
     p_tpk: float
     p_any_death: float
-    top_factors: Sequence[tuple[str, float]] = field(default_factory=list)
+    contributions: Sequence[tuple[str, float]] = field(default_factory=list)
+
+    @property
+    def top_factors(self) -> Sequence[tuple[str, float]]:
+        return self.contributions[:2]
 
 
 class FixedPredictor:
@@ -56,7 +60,7 @@ class FixedPredictor:
         self.p_tpk = p_tpk
 
     def predict(self, features: Mapping[str, float]) -> FixedEstimate:
-        factors = [("challenge_value_max", 1.2), ("party_size", -0.3)]
+        factors = [("challenge_value_max", 1.2), ("party_size", -0.3), ("nex_min", 0.1)]
         return FixedEstimate(self.p_tpk, min(1.0, self.p_tpk + 0.1), factors)
 
 

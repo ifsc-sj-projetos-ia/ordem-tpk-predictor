@@ -75,6 +75,12 @@ def test_prediction_has_book_model_and_notices() -> None:
         "direction": "up",
     }
     assert model["factors"][1]["direction"] == "down"
+    assert len(model["factors"]) == 2
+    assert model["contributions"] == [
+        {"feature": "challenge_value_max", "label": "Maior VD", "shap": 1.2},
+        {"feature": "party_size", "label": "Tamanho do grupo", "shap": -0.3},
+        {"feature": "nex_min", "label": "NEX mínimo", "shap": 0.1},
+    ]
     assert body["in_training_range"] is True
 
 
