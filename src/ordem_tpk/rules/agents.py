@@ -348,6 +348,7 @@ def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: i
             levels_after_first(build.nex, nex_levels),
             attributes,
         ),
+        attributes=dict(attributes),
     )
     agent = with_accessory(agent, build.accessory_curses)
     conditions = build_conditions(build)

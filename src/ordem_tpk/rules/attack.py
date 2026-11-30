@@ -11,6 +11,7 @@ from ordem_tpk.rules.damage import (
     total_damage_taken,
 )
 from ordem_tpk.rules.dice import D20_SIDES, dice_pool, roll_test
+from ordem_tpk.rules.trail_runtime import halve_damage
 from ordem_tpk.rules.wounds import apply_damage
 
 
@@ -129,7 +130,8 @@ def strike(
     """Roll one attack of ``attack`` at ``target`` and apply its damage; True on a hit.
 
     ``defense_bonus`` adds to the target's Defense (dodge) and ``resistance`` comes off the
-    damage after the target's own defenses (block), both for this attack only (p. 88):
+    damage after the target's own defenses (block), both for this attack only (p. 88), and
+    the target may halve the hit (Duro de Matar):
     ``strike(rng, zombie_claws, agent, defense_bonus=5)``.
     """
     roll = roll_test(rng, attack.check.dice, attack.check.bonus)
@@ -138,7 +140,10 @@ def strike(
     critical = roll.kept_face >= attack.threat_range
     rolled = [(part.damage_type, _roll_part(rng, attack, part, critical)) for part in attack.damage]
     taken = int(total_damage_taken(rolled, pierced(target.defenses, attack.ignore_resistance)))
-    apply_damage(rng, target, max(taken - resistance, 0))
+    taken = max(taken - resistance, 0)
+    if target.powers.trail_effects:
+        taken = halve_damage(target, taken, (kind for kind, _ in rolled))
+    apply_damage(rng, target, taken)
     return True
 
 

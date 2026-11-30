@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from random import Random
 
 from ordem_tpk.rules.attack import best_attack, expected_damage, hit_probability, strike
-from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side
+from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side, Status
 from ordem_tpk.rules.rituals import save_check
 
 # What each defensive reaction answers and when it is declared, as the simulator plays it;
@@ -207,7 +207,8 @@ class CombatReactions:
         """
         hits = 0
         for _ in range(attack.count):
-            if not (target.is_active and attacker.is_active):
+            # A dying agent may still attack (rules.trail_runtime.acts_while_dying).
+            if not target.is_active or attacker.status is Status.DEAD:
                 break
             defense_bonus, resistance = self._guard(attack, attacker, target)
             hit = strike(rng, attack, target, defense_bonus, resistance)

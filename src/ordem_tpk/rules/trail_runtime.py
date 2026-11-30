@@ -5,11 +5,18 @@ ability of a turn is always allowed, the rest must fit what is left. Presença P
 to the limit only for rituals, and Poder do Flagelo pays ritual PE with HP (p. 34-35).
 """
 
-from ordem_tpk.rules.being import Being
+from collections.abc import Iterable
+
+from ordem_tpk.rules.being import Being, Status
 from ordem_tpk.rules.trail_build import with_resistances
 from ordem_tpk.rules.trails import TrailEffect
 
 HURT_KINDS = frozenset({"defense_bonus", "damage_resistance"})
+# The element damage types; every other one is non-paranormal (configs/trails.yaml).
+PARANORMAL_TYPES = frozenset({"blood", "death", "knowledge", "energy", "fear"})
+# shortcut: a PE spent on a reaction is valued at 1 HP; upgrade to the PE's value on the
+# agent's own turn when the softmax policy lands.
+EFFORT_POINT_HP = 1.0
 
 
 def effects_of(being: Being, kind: str) -> list[TrailEffect]:
@@ -89,3 +96,53 @@ def refresh_hurt_bonus(being: Being) -> None:
     being.defense += sign * defense
     resistances = [e for e in effects if e.kind == "damage_resistance"]
     being.defenses = with_resistances(being.defenses, resistances, {}, sign)
+
+
+def acts_while_dying(being: Being) -> bool:
+    """A dying agent still acting: woken by healing (HP above 0, still dying, p. 88) or with
+    Inquebrável (rulebook p. 27). Dying still counts as down for the TPK.
+
+    ``acts_while_dying(healed_dying_agent) is True``
+    """
+    if being.status is not Status.DYING:
+        return False
+    return being.hit_points > 0 or bool(effects_of(being, "act_while_dying"))
+
+
+def pay_reaction(being: Being, cost: int) -> None:
+    """Spend ``cost`` PE on a reaction out of the being's turn: the PE limit counts a turn's
+    own spending only (rulebook p. 23, 85).
+
+    ``pay_reaction(trooper, 2)``
+    """
+    being.effort_points -= cost
+
+
+def reaction_worth(saved: float, cost: int) -> float:
+    """A reaction's score: the HP it saves or deals, less its PE at ``EFFORT_POINT_HP`` each.
+
+    >>> reaction_worth(6.0, 2)
+    4.0
+    """
+    return saved - cost * EFFORT_POINT_HP
+
+
+def halve_damage(being: Being, amount: int, damage_types: Iterable[str]) -> int:
+    """``amount`` after Duro de Matar or Abraçar a Dor, when their reaction is worth its PE
+    (rulebook p. 27, 35): halves one hit, the non-paranormal ones, or any from NEX 85.
+
+    ``halve_damage(trooper, 20, ["slashing"]) == 10`` with 2 PE to spare.
+    """
+    paranormal = not PARANORMAL_TYPES.isdisjoint(damage_types)
+    usable = [
+        e.cost
+        for e in effects_of(being, "halve_damage")
+        if e.cost <= being.effort_points and not (paranormal and e.condition)
+    ]
+    if not usable or amount <= 0:
+        return amount
+    cost = min(usable)
+    if reaction_worth(amount - amount // 2, cost) <= 0:
+        return amount
+    pay_reaction(being, cost)
+    return amount // 2

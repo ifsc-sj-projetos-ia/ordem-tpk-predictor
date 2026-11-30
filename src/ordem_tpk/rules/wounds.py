@@ -4,7 +4,7 @@ from random import Random
 
 from ordem_tpk.rules.being import Being, Side, Status
 from ordem_tpk.rules.dice import roll_test
-from ordem_tpk.rules.trail_runtime import refresh_hurt_bonus
+from ordem_tpk.rules.trail_runtime import acts_while_dying, refresh_hurt_bonus
 
 DYING_TURNS_TO_DEATH = 3
 MASSIVE_DAMAGE_BASE_DC = 15
@@ -55,7 +55,8 @@ def _drop(target: Being) -> None:
 
 
 def begin_turn(being: Being) -> bool:
-    """Advance the dying count at the start of a turn and say whether the being acts.
+    """Advance the dying count at the start of a turn and say whether the being acts:
+    standing, or dying but awake or unbreakable (``acts_while_dying``).
 
     Starting a third turn dying in the same scene kills the agent.
 
@@ -69,4 +70,4 @@ def begin_turn(being: Being) -> bool:
         being.dying_turns += 1
         if being.dying_turns >= DYING_TURNS_TO_DEATH:
             being.status = Status.DEAD
-    return being.is_active
+    return being.is_active or acts_while_dying(being)

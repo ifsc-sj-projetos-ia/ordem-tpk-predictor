@@ -1,5 +1,6 @@
 """Combat state of a being (agent or threat): attacks, defenses and wound status."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -85,6 +86,8 @@ class Being:
     trained: frozenset[str] = field(default=frozenset(), kw_only=True)
     # A creature's element moves its saves against rituals (rulebook p. 118); None = none.
     element: str | None = field(default=None, kw_only=True)
+    # Attribute values some DCs add (Cai Dentro, rulebook p. 27); empty for threats.
+    attributes: Mapping[str, int] = field(default_factory=dict, kw_only=True)
     hit_points: int = field(init=False)
     # PE left in this combat: every combat starts with a fresh being at its maximum.
     effort_points: int = field(init=False)

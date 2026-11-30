@@ -22,9 +22,10 @@ So a combatant buys actions and attacks first and technique on each of them; a s
 spends on the speech and the aim; an occultist on the curse and a second ritual.
 
 Left to other parts of the simulator, so a no-op here: Ataque Furtivo and Assassinar (they
-need a flat-footed target, which surprise owns), Revidar (needs a block), and the reactions,
-healing and sanity effects (taunt, heal, remove_condition, revive, act_while_dying,
-halve_damage, reroll, save_bonus, no_damage_on_save).
+need a flat-footed target, which surprise owns), Revidar (needs a block), and the healing and
+sanity effects (heal, remove_condition, revive, save_bonus, no_damage_on_save). The reactions
+(taunt, reroll) live in ``rules.trail_reactions``, halving a hit and acting while dying in
+``rules.trail_runtime``.
 """
 
 from collections.abc import Callable, Sequence
@@ -32,7 +33,7 @@ from dataclasses import dataclass, field, replace
 from random import Random
 
 from ordem_tpk.rules.attack import best_attack, expected_damage
-from ordem_tpk.rules.being import Attack, Being, CheckBonus
+from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side
 from ordem_tpk.rules.damage import DamageComponent
 from ordem_tpk.rules.powers import BuffRitual, DamageRitual
 from ordem_tpk.rules.reactions import CombatReactions
@@ -40,6 +41,7 @@ from ordem_tpk.rules.ritual_buffs import apply_buff, buff_candidates
 from ordem_tpk.rules.rituals import cast_ritual, expected_ritual_damage
 from ordem_tpk.rules.scoring import SCENE_ROUNDS, Option, best_option
 from ordem_tpk.rules.tactics import TurnPlan, choose_ritual, expected_turn_damage, plan_turn
+from ordem_tpk.rules.trail_reactions import reroll_miss, taunted_target
 from ordem_tpk.rules.trail_runtime import can_spend, effects_of, pay_effort
 from ordem_tpk.rules.trails import TrailEffect
 
@@ -287,11 +289,14 @@ def _curse(being: Being, cursed: tuple[Attack, ...]) -> Callable[[], int]:
 
 
 def play_plan(context: TurnContext, plan: TurnPlan, target: Being) -> None:
-    """Pay for and carry out ``plan``, then buy the follow-ups the trail offers.
+    """Pay for and carry out ``plan``, then buy the follow-ups the trail offers; a threat's
+    attack may be taunted onto another agent (Cai Dentro).
 
     ``play_plan(TurnContext(rng, operator, order), plan_turn(operator, zombie), zombie)``
     """
     being = context.being
+    if being.side is Side.THREATS and plan.ritual is None:
+        target = taunted_target(context.rng, being, plan.attack, target, context.order)
     if plan.ritual is not None:
         pay_effort(being, plan.effort_cost, for_ritual=True)
         _cast(context, plan.ritual, target)
@@ -372,6 +377,15 @@ def _strike(context: TurnContext, attack: Attack, target: Being) -> Attack:
     being = context.being
     attack = boost_attack(being, attack, target)
     hits = context.reactions.resolve(context.rng, attack, being, target)
+    if hits < attack.count and target.is_active:
+        hits += reroll_miss(
+            context.rng,
+            context.reactions,
+            attack,
+            attacker=being,
+            target=target,
+            order=context.order,
+        )
     # Gladiador Paranormal: +2 temporary PE per melee hit, up to the PE limit per scene.
     for effect in effects_of(being, "temporary_effort"):
         room = being.powers.effort_limit - being.trail_state.temporary_effort
