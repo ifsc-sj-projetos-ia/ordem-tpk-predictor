@@ -9,10 +9,11 @@ interface TopBarProps {
   mocked: boolean;
 }
 
+// The presentation is for a projector, so a phone's bar leaves it out to fit the other two.
 const LINKS = [
-  { to: "/", label: "Calculadora" },
-  { to: "/modelo", label: "Modelo" },
-  { to: "/apresentacao", label: "Apresentação" },
+  { to: "/", label: "Calculadora", phone: true },
+  { to: "/modelo", label: "Modelo", phone: true },
+  { to: "/apresentacao", label: "Apresentação", phone: false },
 ];
 
 /**
@@ -49,14 +50,17 @@ function TopBarContent({ mocked }: TopBarProps) {
             key={link.to}
             to={link.to}
             end
-            className="nav__link h-11 max-sm:px-1.5 max-sm:text-label max-sm:before:inset-x-1.5 max-sm:aria-[current=page]:after:inset-x-1.5"
+            className={cn(
+              "nav__link h-11 max-sm:px-1.5 max-sm:text-label max-sm:before:inset-x-1.5 max-sm:aria-[current=page]:after:inset-x-1.5",
+              !link.phone && "max-sm:hidden",
+            )}
           >
             {link.label}
           </NavLink>
         ))}
       </nav>
       {mocked && (
-        <span className="whitespace-nowrap rounded-sm border border-dashed border-line-strong px-2 py-1.5 text-label leading-none text-muted max-sm:hidden">
+        <span className="whitespace-nowrap rounded-sm border border-dashed border-line-strong px-2 py-1.5 text-label leading-none text-muted max-lg:hidden">
           dados de exemplo
         </span>
       )}
