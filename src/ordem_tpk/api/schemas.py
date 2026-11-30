@@ -119,6 +119,8 @@ class Contribution(BaseModel):
     label: str
     # SHAP value in the booster's log-odds (model.explanation).
     shap: float
+    # The feature's value in this encounter.
+    value: float
 
 
 class ModelAnswer(BaseModel):
@@ -128,6 +130,9 @@ class ModelAnswer(BaseModel):
     verdict: Labelled | None = None
     factors: list[Factor] | None = None
     contributions: list[Contribution] | None = None
+    # Start of the SHAP waterfall, and the booster's probability before calibration.
+    base_log_odds: float | None = None
+    raw_p_tpk: float | None = None
 
 
 class Notice(BaseModel):

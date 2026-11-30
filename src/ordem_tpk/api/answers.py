@@ -115,9 +115,16 @@ def _model_answer(estimate: RiskEstimate | None, features: dict[str, float]) -> 
             for feature, contribution in estimate.top_factors
         ],
         contributions=[
-            schemas.Contribution(feature=feature, label=label(FEATURE_LABELS, feature), shap=value)
-            for feature, value in estimate.contributions
+            schemas.Contribution(
+                feature=feature,
+                label=label(FEATURE_LABELS, feature),
+                shap=shap,
+                value=features[feature],
+            )
+            for feature, shap in estimate.contributions
         ],
+        base_log_odds=estimate.base_log_odds,
+        raw_p_tpk=estimate.raw_p_tpk,
     )
 
 

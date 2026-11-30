@@ -166,9 +166,14 @@ modelo numa única chamada, sem SHAP.
 
 ### Campos extras
 
-- `/predict` → `model.contributions`: `[{"feature": "...", "label": "...", "shap": 0.84}]`, todas
-  as features com a contribuição SHAP (log-odds) daquele encontro, maior módulo primeiro.
-  Sem modelo, `model` continua só `{"available": false}`.
+- `/predict` → `model.contributions`: `[{"feature": "...", "label": "...", "shap": 0.84, "value": 3}]`,
+  todas as features com a contribuição SHAP (log-odds) daquele encontro, maior módulo primeiro,
+  e o valor da feature (`value`) nesse encontro.
+- `/predict` → `model.base_log_odds` e `model.raw_p_tpk`, para a cascata SHAP: `base_log_odds` é o
+  valor esperado do SHAP (log-odds) do boosting explicado, onde a cascata começa;
+  `raw_p_tpk = sigmoid(base_log_odds + soma dos shap)` é a probabilidade desse boosting antes da
+  calibração. O último degrau da cascata vai de `raw_p_tpk` ao `p_tpk` calibrado.
+- Sem modelo, `model` continua só `{"available": false}`: nenhum desses campos vem (nem como `null`).
 - `/simulate` → `rounds_histogram`: `[{"rounds": 3, "count": 212}]` e `downed_histogram`:
   `[{"downed": 2, "count": 140}]` (quantos agentes terminaram caídos, morrendo ou mortos), das
   mesmas simulações. Valor crescente; um valor que não aconteceu fica de fora (não vem com

@@ -28,6 +28,12 @@ class RiskEstimate(Protocol):
     @property
     def contributions(self) -> Sequence[tuple[str, float]]: ...
 
+    @property
+    def base_log_odds(self) -> float: ...
+
+    @property
+    def raw_p_tpk(self) -> float: ...
+
 
 class RiskPredictor(Protocol):
     """What ``model.predictor.TpkPredictor`` offers the demo."""

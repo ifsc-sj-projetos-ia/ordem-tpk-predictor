@@ -36,6 +36,8 @@ class FixedEstimate:
     p_tpk: float
     p_any_death: float
     contributions: Sequence[tuple[str, float]] = field(default_factory=list)
+    base_log_odds: float = -1.0
+    raw_p_tpk: float = 0.4
 
     @property
     def top_factors(self) -> Sequence[tuple[str, float]]:

@@ -76,10 +76,11 @@ def test_prediction_has_book_model_and_notices() -> None:
     assert model["factors"][1]["direction"] == "down"
     assert len(model["factors"]) == 2
     assert model["contributions"] == [
-        {"feature": "challenge_value_max", "label": "Maior VD", "shap": 1.2},
-        {"feature": "party_size", "label": "Tamanho do grupo", "shap": -0.3},
-        {"feature": "nex_min", "label": "NEX mínimo", "shap": 0.1},
+        {"feature": "challenge_value_max", "label": "Maior VD", "shap": 1.2, "value": 20.0},
+        {"feature": "party_size", "label": "Tamanho do grupo", "shap": -0.3, "value": 1.0},
+        {"feature": "nex_min", "label": "NEX mínimo", "shap": 0.1, "value": 5.0},
     ]
+    assert (model["base_log_odds"], model["raw_p_tpk"]) == (-1.0, 0.4)
     assert body["in_training_range"] is True
 
 
