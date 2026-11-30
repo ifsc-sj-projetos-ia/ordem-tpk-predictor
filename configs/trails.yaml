@@ -282,7 +282,7 @@ trails:
       - nex: 10
         id: eloquence  # eloquencia
         modeled: false
-        gist: fascinate people by talk; creatures are immune and agents carry no Diplomacy roll
+        gist: fascinate people with speech; creatures are immune and agents carry no Diplomacy roll
       - nex: 40
         id: rousing_speech  # discurso motivador
         modeled: true
