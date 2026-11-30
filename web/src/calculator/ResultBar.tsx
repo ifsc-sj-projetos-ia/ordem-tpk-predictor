@@ -68,7 +68,9 @@ export function ResultBar({ prediction, simulation, onSimulate }: ResultBarProps
           <p
             className={cn(
               "font-display text-[26px] leading-none font-black tracking-[-0.01em] uppercase lg:text-[36px]",
-              verdict ? verdictTextClass(verdict.id) : "text-muted",
+              verdict
+                ? verdictTextClass(verdict.id)
+                : "text-[18px] text-muted normal-case lg:text-[20px]",
             )}
           >
             {verdict?.label ?? emptyVerdict(prediction)}
