@@ -7,8 +7,6 @@ import { SheetEditor } from "../sheet/SheetEditor";
 import { AgentRoster } from "./AgentRoster";
 import { DEFAULT_NEX, startingEncounter, useRememberedEncounter } from "./currentEncounter";
 import { HostDice } from "./HostDice";
-import { GmLevel } from "./GmLevel";
-import { PlayLevel } from "./PlayLevel";
 import { EMPTY_ENCOUNTER, encounterReducer, nextAgentName, sharedNex } from "./encounterState";
 import { PartySide } from "./PartySide";
 import { PickedThreats } from "./PickedThreats";
@@ -172,34 +170,31 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
                 : undefined
             }
             onPartyNex={setPartyNex}
+            tactics={encounter.party_tactics}
+            onTactics={(tactics) => dispatch({ type: "set_tactics", tactics })}
           />
           <PickedThreats
             catalog={catalog}
             threats={encounter.threats}
             problems={problems}
             onRemove={(id) => step(id, -1)}
+            gmStyle={encounter}
+            onGmStyle={(style) => dispatch({ type: "set_gm_style", style })}
           />
-          {/* pb-1: room for the dice badge that hangs below the host button */}
-          <div className="mt-auto flex flex-wrap items-end gap-2 pb-1">
+          {/* The table itself: O Anfitrião's dice on the left, the lights on the right.
+              pb-1: room for the dice badge that hangs below the host button. */}
+          <div className="mt-auto flex flex-wrap items-end gap-2 border-t border-line pt-3 pb-1">
             <HostDice
               onDraw={randomize}
               onReset={reset}
               canKeepParty={encounter.party.length > 0}
             />
-            <PlayLevel
-              tactics={encounter.party_tactics}
-              onChange={(tactics) => dispatch({ type: "set_tactics", tactics })}
-            />
-            <GmLevel
-              style={encounter}
-              onChange={(style) => dispatch({ type: "set_gm_style", style })}
-            />
-            <ThemeToggle className="size-11 lg:size-9" />
             {api.mocked && (
               <span className="rounded-sm border border-dashed border-line-strong px-2 py-1 text-label leading-none whitespace-nowrap text-muted">
                 dados de exemplo
               </span>
             )}
+            <ThemeToggle className="ml-auto size-11 lg:size-9" />
           </div>
         </div>
         <ThreatRoster catalog={catalog} threats={encounter.threats} onStep={step} />

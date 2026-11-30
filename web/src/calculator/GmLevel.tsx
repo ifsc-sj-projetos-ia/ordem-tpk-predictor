@@ -16,7 +16,7 @@ export const GM_LEVELS: (IconLevel & GmStyle)[] = [
 
 export const DEFAULT_GM_STYLE: GmStyle = { gm_tactics: 5, gm_mercy: 0.5 };
 
-/** Three icons beside the agents' level: how the GM plays the threats. */
+/** Three icons sealed on the threats' panel: how the GM plays them. */
 export function GmLevel({ style, onChange }: { style: GmStyle; onChange: (s: GmStyle) => void }) {
   const current =
     GM_LEVELS.find((l) => l.gm_tactics === style.gm_tactics && l.gm_mercy === style.gm_mercy)?.id ??

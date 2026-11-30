@@ -4,6 +4,7 @@ import { cn } from "../shared/cn";
 import { AgentPortrait } from "../shared/Portrait";
 import { ColumnHead, FieldErrors, micro } from "../shared/ui";
 import { sharedNex } from "./encounterState";
+import { PlayLevel } from "./PlayLevel";
 import { agentField, messagesAt, messagesUnder } from "./problems";
 
 interface PartySideProps {
@@ -18,12 +19,16 @@ interface PartySideProps {
   /** Brings back the agent removed last; absent when there is nothing to undo. */
   onUndo?: () => void;
   onPartyNex: (nex: number) => void;
+  /** The agents' play level (party_tactics), set beside the NEX: both describe the party. */
+  tactics: number;
+  onTactics: (tactics: number) => void;
 }
 
 const overlayButton =
   "absolute top-2 grid size-9 max-lg:size-11 cursor-pointer place-items-center bg-black/60 text-[#e9e2d2] opacity-80 transition-[opacity,background-color] duration-150 hover:opacity-100";
 
-/** The party: the chosen agent big, the rest as small portraits to switch to, and the NEX. */
+/** The party: the chosen agent big, the rest as small portraits to switch to, the NEX and how
+ * well the agents play. */
 export function PartySide(props: PartySideProps) {
   const { catalog, party, current, problems } = props;
   const agent = party[current];
@@ -59,7 +64,7 @@ export function PartySide(props: PartySideProps) {
         >
           <button
             type="button"
-            className="relative block aspect-[4/5] w-full cursor-pointer overflow-hidden border border-hairline p-0 text-left transition-[border-color] duration-150 hover:border-danger lg:max-h-[calc(100dvh-500px)]"
+            className="relative block aspect-[4/5] w-full cursor-pointer overflow-hidden border border-hairline p-0 text-left transition-[border-color] duration-150 hover:border-danger lg:max-h-[calc(100dvh-550px)]"
             onClick={() => props.onEdit(current)}
             aria-label={`Editar ficha de ${agent.name}: ${className(agent)}, NEX ${agent.nex}`}
           >
@@ -136,21 +141,26 @@ export function PartySide(props: PartySideProps) {
           </li>
         )}
       </ul>
-      <label className="flex items-center justify-between gap-3 max-lg:max-w-80">
-        <span className={micro}>NEX do grupo</span>
-        <select
-          value={sharedNex(party) ?? ""}
-          onChange={(event) => props.onPartyNex(Number(event.target.value))}
-          className="figure h-9 cursor-pointer border-0 border-b border-line-strong bg-transparent px-1 text-body text-ink transition-colors duration-150 hover:border-danger max-lg:h-11"
-        >
-          {sharedNex(party) === null && <option value="">misto</option>}
-          {catalog.nex_levels.map((level) => (
-            <option key={level} value={level}>
-              {level}%
-            </option>
-          ))}
-        </select>
-      </label>
+      {/* wraps rather than overflow when the column is at its narrowest */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 max-lg:max-w-80">
+        <label className="flex items-center gap-2">
+          <span className={micro}>NEX</span>
+          <select
+            value={sharedNex(party) ?? ""}
+            onChange={(event) => props.onPartyNex(Number(event.target.value))}
+            aria-label="NEX do grupo"
+            className="figure h-9 cursor-pointer border-0 border-b border-line-strong bg-transparent px-1 text-body text-ink transition-colors duration-150 hover:border-danger max-lg:h-11"
+          >
+            {sharedNex(party) === null && <option value="">misto</option>}
+            {catalog.nex_levels.map((level) => (
+              <option key={level} value={level}>
+                {level}%
+              </option>
+            ))}
+          </select>
+        </label>
+        <PlayLevel tactics={props.tactics} onChange={props.onTactics} />
+      </div>
       <FieldErrors messages={messagesAt(problems, "party")} />
     </section>
   );

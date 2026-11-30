@@ -425,7 +425,9 @@ describe("Nível de jogo", () => {
       return predict(encounter);
     };
     renderScreen(<Calculator api={api} catalog={MOCK_CATALOG} />);
-    const level = screen.getByRole("radiogroup", { name: "Nível de jogo dos agentes" });
+    // the agents' level lives with the party, the GM's on the threats' panel
+    const party = screen.getByRole("region", { name: /Grupo/ });
+    const level = within(party).getByRole("radiogroup", { name: "Nível de jogo dos agentes" });
     expect(within(level).getByRole("radio", { name: "Agentes atentos" })).toBeChecked();
     await user.click(within(level).getByRole("radio", { name: "Agentes casuais" }));
     await waitFor(() => expect(asked).toContain(2), { timeout: 2000 });
@@ -445,7 +447,8 @@ describe("Estilo do mestre", () => {
       return predict(encounter);
     };
     renderScreen(<Calculator api={api} catalog={MOCK_CATALOG} />);
-    const gm = screen.getByRole("radiogroup", { name: "Estilo do mestre" });
+    const threats = screen.getByRole("region", { name: /Ameaças/ });
+    const gm = within(threats).getByRole("radiogroup", { name: "Estilo do mestre" });
     expect(within(gm).getByRole("radio", { name: "Mestre equilibrado" })).toBeChecked();
     await user.click(within(gm).getByRole("radio", { name: "Mestre otimizado" }));
     await waitFor(() => expect(asked).toContainEqual([50, 0]), { timeout: 2000 });

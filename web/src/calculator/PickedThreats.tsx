@@ -2,6 +2,7 @@ import type { Catalog, Problem, ThreatPick } from "../api/types";
 import { ThreatPortrait } from "../shared/Portrait";
 import { ColumnHead, FieldErrors } from "../shared/ui";
 import { threatTotal } from "./encounterState";
+import { GmLevel, type GmStyle } from "./GmLevel";
 import { messagesUnder } from "./problems";
 
 interface PickedThreatsProps {
@@ -9,12 +10,22 @@ interface PickedThreatsProps {
   threats: ThreatPick[];
   problems: Problem[];
   onRemove: (id: string) => void;
+  /** How the GM plays these threats, sealed on the panel's bottom edge. */
+  gmStyle: GmStyle;
+  onGmStyle: (style: GmStyle) => void;
 }
 
-/** The threats in this fight as small tiles with their counts; a click takes one away. */
-export function PickedThreats({ catalog, threats, problems, onRemove }: PickedThreatsProps) {
+/**
+ * The GM's side of the table: the threats in this fight as small tiles with their counts (a
+ * click takes one away), in a thin blood frame with the GM's style set on its bottom edge.
+ */
+export function PickedThreats(props: PickedThreatsProps) {
+  const { catalog, threats, problems, onRemove } = props;
   return (
-    <section aria-labelledby="picked-h" className="grid gap-3">
+    <section
+      aria-labelledby="picked-h"
+      className="relative grid gap-3 border border-accent/50 bg-bg/40 p-3 pb-6 shadow-[inset_0_0_0_3px_var(--bg),inset_0_0_0_4px_color-mix(in_oklab,var(--p-accent)_25%,transparent)] max-lg:mb-3 max-lg:pb-8"
+    >
       <ColumnHead
         id="picked-h"
         title="Ameaças"
@@ -62,6 +73,10 @@ export function PickedThreats({ catalog, threats, problems, onRemove }: PickedTh
         </ul>
       )}
       {threats.length > 0 && <FieldErrors messages={messagesUnder(problems, "threats")} />}
+      {/* half over the frame's edge, like the catalog's closing sigil */}
+      <div className="absolute right-3 bottom-0 translate-y-1/2">
+        <GmLevel style={props.gmStyle} onChange={props.onGmStyle} />
+      </div>
     </section>
   );
 }
