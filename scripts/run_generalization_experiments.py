@@ -221,6 +221,47 @@ def with_threat_ids(frame: pd.DataFrame, job: GenerationJob) -> pd.DataFrame:
     return frame.assign(threat_ids=parallel_map(partial(threat_ids_of, job), seeds))
 
 
+SCORE_COLUMNS = (
+    "n_test",
+    "roc_auc",
+    "brier",
+    "log_loss",
+    "mae_reference",
+    "mae_high_vd",
+    "mae_high_vd_boundary",
+)
+EXPERIMENT_TITLES = {
+    "vd_drop": "Sem as features de VD (split do relatório)",
+    "e1_leave_threats_out": "E1a: ameaças fora do treino (só encontros com elas)",
+    "e1_vd_extrapolation": "E1b: treino com VD máximo <= 80, teste em VD 100-140 e VD alto",
+}
+
+
+def cell(value: object) -> str:
+    return f"{value:.3f}" if isinstance(value, float) else str(value if value is not None else "")
+
+
+def markdown(results: dict[str, Any]) -> str:
+    """One table per experiment and the simulation budget as a list."""
+    lines = ["# Experimentos de generalização", ""]
+    for key, title in EXPERIMENT_TITLES.items():
+        lines += [
+            f"## {title}",
+            "",
+            "| variante | modelo | " + " | ".join(SCORE_COLUMNS) + " |",
+            "| --- | --- |" + " --- |" * len(SCORE_COLUMNS),
+        ]
+        for variant, models in results[key].items():
+            for model, score in models.items():
+                row = " | ".join(cell(score.get(column)) for column in SCORE_COLUMNS)
+                lines.append(f"| {variant} | {model} | {row} |")
+        lines.append("")
+    lines += ["## E2: orçamento de simulação equivalente", ""]
+    lines += [f"- {name}: {cell(value)}" for name, value in results["e2_simulation_budget"].items()]
+    lines += ["", f"Ameaças fora do treino em E1a: {', '.join(results['held_out_threats'])}.", ""]
+    return "\n".join(lines)
+
+
 def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     """Read the command line.
 
@@ -265,7 +306,8 @@ def main(argv: list[str] | None = None) -> None:
     }
     arguments.out.parent.mkdir(parents=True, exist_ok=True)
     arguments.out.with_suffix(".json").write_text(json.dumps(results, indent=2), encoding="utf-8")
-    print(json.dumps(results, indent=2))
+    arguments.out.with_suffix(".md").write_text(markdown(results), encoding="utf-8")
+    print(markdown(results))
 
 
 if __name__ == "__main__":
