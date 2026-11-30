@@ -3,6 +3,7 @@ import {
   bookVerdict,
   hashText,
   mockAnyDeath,
+  mockCasualties,
   mockFactors,
   mockTpk,
   seededRandom,
@@ -115,6 +116,7 @@ export class MockTpkApi implements TpkApi {
       p_any_death: wilson(deaths, request.n),
       rounds: { median: 4, p10: 2, p90: 7 },
       model_disagrees: Math.abs(pTpk.value - model) > DISAGREEMENT,
+      ...mockCasualties(random, request, catalog, shiftedDeath),
       ...mockHistograms(random, {
         n: request.n,
         tpk: tpks,

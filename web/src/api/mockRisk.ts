@@ -1,4 +1,12 @@
-import type { BalanceBand, BookVerdict, Catalog, Encounter, Factor, Probability } from "./types";
+import type {
+  BalanceBand,
+  BookVerdict,
+  Catalog,
+  Encounter,
+  Factor,
+  Probability,
+  Simulation,
+} from "./types";
 
 // Plausible, monotone stand-ins for the model so the mocked UI behaves like the real one:
 // more VD per NEX, higher NEX (ADR 0005: agents fall behind as NEX grows) and fewer agents all
@@ -102,4 +110,28 @@ export function hashText(text: string): number {
   let hash = 2166136261;
   for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
   return hash >>> 0;
+}
+
+/**
+ * Who falls and what hurts, for the mocked simulation: each agent's risk spread around the
+ * party's death rate, and each threat's damage share in proportion to its VD.
+ */
+export function mockCasualties(
+  random: () => number,
+  encounter: Encounter,
+  catalog: Catalog,
+  death: number,
+): Pick<Simulation, "agents" | "threats"> {
+  const vd = vdSum(encounter, catalog) || 1;
+  return {
+    agents: encounter.party.map((agent, index) => {
+      const down = Math.min(1, death * (0.6 + random()));
+      return { index, name: agent.name, p_down: down, p_dead: down * random() * 0.5 };
+    }),
+    threats: encounter.threats.map((pick) => ({
+      id: pick.id,
+      damage_share:
+        ((catalog.threats.find((t) => t.id === pick.id)?.challenge_value ?? 0) * pick.count) / vd,
+    })),
+  };
 }

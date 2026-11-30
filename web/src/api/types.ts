@@ -160,6 +160,17 @@ export interface Simulation {
   /** From the same runs; absent on a server that does not send them yet. */
   rounds_histogram?: Array<{ rounds: number; count: number }>;
   downed_histogram?: Array<{ downed: number; count: number }>;
+  /** Per agent, in party order: how often it went down (dying or dead) and died. */
+  agents?: AgentRisk[];
+  /** Per threat id: its share of the damage the party took; the shares add up to 1. */
+  threats?: Array<{ id: string; damage_share: number }>;
+}
+
+export interface AgentRisk {
+  index: number;
+  name: string;
+  p_down: number;
+  p_dead: number;
 }
 
 export type SweepVary = { kind: "threat_count"; id: string; max: number } | { kind: "nex" };
