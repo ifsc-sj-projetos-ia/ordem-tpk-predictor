@@ -4,7 +4,8 @@ import pytest
 
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.demo.party_form import AgentChoice, build_from_choice
-from ordem_tpk.demo.simulation import DEFAULT_SEED, estimate_by_simulation
+from ordem_tpk.demo.simulation import DEFAULT_SEED, damage_shares, estimate_by_simulation
+from ordem_tpk.rules.combat import CombatResult
 from tests.tiny_catalog import CHARACTER_RULES, tiny_catalog
 
 CATALOG = tiny_catalog()
@@ -66,3 +67,24 @@ def test_estimate_keeps_the_agents_down_after_every_combat() -> None:
     assert len(estimate.downed) == 20
     # One agent: down after exactly the TPKs.
     assert sum(estimate.downed) == round(estimate.p_tpk * 20)
+
+
+def test_estimate_gives_each_agent_its_down_and_death_rates() -> None:
+    spec = EncounterSpec((AGENT, AGENT), ("caiman", "caiman"))
+    estimate = estimate_by_simulation(CATALOG, spec, 30, seed=2)
+    assert len(estimate.p_down) == len(estimate.p_dead) == 2
+    pairs = zip(estimate.p_down, estimate.p_dead, strict=True)
+    assert all(0.0 <= dead <= down <= 1.0 for down, dead in pairs)
+    assert max(estimate.p_down) > 0
+
+
+def test_estimate_splits_the_damage_by_threat_id() -> None:
+    spec = EncounterSpec((AGENT,), ("caiman", "zombie", "caiman"))
+    estimate = estimate_by_simulation(CATALOG, spec, 30, seed=2)
+    assert [threat_id for threat_id, _ in estimate.damage_share] == ["caiman", "zombie"]
+    assert sum(share for _, share in estimate.damage_share) == pytest.approx(1.0)
+
+
+def test_no_damage_gives_zero_shares() -> None:
+    result = CombatResult(False, 0, 100, True, 0, threat_damage=(0,))
+    assert damage_shares(["zombie"], [result]) == (("zombie", 0.0),)

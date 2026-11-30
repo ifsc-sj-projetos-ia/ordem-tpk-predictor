@@ -5,13 +5,16 @@ so the demo needs no worker processes on unknown machines.
 """
 
 import time
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from random import Random
 
 from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.dataset.generate import encounter_seed, fight
 from ordem_tpk.dataset.sampling import EncounterSpec
+from ordem_tpk.rules.being import Status
+from ordem_tpk.rules.combat import CombatResult
 
 DEFAULT_SIMULATIONS = 1000
 # RF01.k: the same encounter always gives the same numbers unless the GM changes the seed.
@@ -30,6 +33,11 @@ class MonteCarloEstimate:
     rounds: tuple[int, ...] = ()
     # Agents down when each combat ended, in run order, for the downed histogram.
     downed: tuple[int, ...] = ()
+    # Per agent, in party order: share of combats it went down in (dying or dead), and died in.
+    p_down: tuple[float, ...] = ()
+    p_dead: tuple[float, ...] = ()
+    # Per threat id, in order of first appearance: its share of all damage the party took.
+    damage_share: tuple[tuple[str, float], ...] = ()
 
 
 def estimate_by_simulation(
@@ -58,4 +66,35 @@ def estimate_by_simulation(
         seconds=seconds,
         rounds=tuple(result.rounds for result in results),
         downed=tuple(result.agents_down for result in results),
+        p_down=_status_rates(results, (Status.DYING, Status.DEAD)),
+        p_dead=_status_rates(results, (Status.DEAD,)),
+        damage_share=damage_shares(spec.threat_ids, results),
+    )
+
+
+def _status_rates(
+    results: Sequence[CombatResult], statuses: tuple[Status, ...]
+) -> tuple[float, ...]:
+    per_agent = zip(*(result.agent_statuses for result in results), strict=True)
+    return tuple(sum(s in statuses for s in agent) / len(results) for agent in per_agent)
+
+
+def damage_shares(
+    threat_ids: Sequence[str], results: Sequence[CombatResult]
+) -> tuple[tuple[str, float], ...]:
+    """Each threat id's share of the damage dealt over all ``results``, copies summed.
+
+    With no damage at all every share is 0.
+    >>> damage_shares(["zombie", "rat", "zombie"], [CombatResult(
+    ...     True, 0, 3, False, 1, threat_damage=(5, 10, 5))])
+    (('zombie', 0.5), ('rat', 0.5))
+    """
+    dealt: Counter[str] = Counter()
+    for result in results:
+        for threat_id, damage in zip(threat_ids, result.threat_damage, strict=True):
+            dealt[threat_id] += damage
+    total = sum(dealt.values())
+    return tuple(
+        (threat_id, dealt[threat_id] / total if total else 0.0)
+        for threat_id in dict.fromkeys(threat_ids)
     )
