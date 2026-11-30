@@ -19,7 +19,9 @@ OCCULTIST = ClassRules("occultist", 12, 2, frozenset({"simple_weapons"}))
 
 KNIFE = WeaponSpec("knife", 1, 4, 19, 2, "melee", "slashing", "simple_weapons", 0)
 SPEAR = WeaponSpec("spear", 1, 6, 20, 2, "melee", "piercing", "simple_weapons", 0)
-PISTOL = WeaponSpec("pistol", 1, 12, 18, 2, "firing", "ballistic", "simple_weapons", 1, 0)
+PISTOL = WeaponSpec(
+    "pistol", 1, 12, 18, 2, "firing", "ballistic", "simple_weapons", 1, 0, "short_bullets"
+)
 BOW = WeaponSpec("bow", 1, 6, 20, 3, "firing", "piercing", "simple_weapons", 0, 0)
 SWORD = WeaponSpec("sword", 1, 8, 19, 2, "melee", "slashing", "tactical_weapons", 1)
 SHOTGUN = WeaponSpec("shotgun", 4, 6, 20, 3, "firing", "ballistic", "tactical_weapons", 1, 1)

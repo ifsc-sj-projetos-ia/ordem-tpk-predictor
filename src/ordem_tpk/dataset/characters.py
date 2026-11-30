@@ -15,9 +15,20 @@ from ordem_tpk.dataset.settings import (
     SamplingSettings,
     item_limits_at,
 )
-from ordem_tpk.rules.agents import AgentBuild, ClassRules, ProtectionSpec, WeaponSpec
+from ordem_tpk.rules.agents import (
+    AgentBuild,
+    ClassRules,
+    ProtectionSpec,
+    WeaponModification,
+    WeaponSpec,
+    has_proficiency,
+    modified_item_categories,
+    weapon_modification_fits,
+)
 
 STRENGTH, AGILITY = "strength", "agility"
+# Worn instead of the configured protection by agents who may (Proteção Pesada, p. 25).
+HEAVY_PROTECTION = "heavy"
 
 
 def sample_agent_build(
@@ -25,8 +36,9 @@ def sample_agent_build(
 ) -> AgentBuild:
     """One agent of a uniformly drawn class at ``nex``.
 
-    Protection is decided first and the weapon takes what the rank's item limits leave, so
-    weapon + ammunition + protection always fit (rulebook p. 53, docs/adr/0005).
+    Protection is decided first and the weapon takes what the rank's item limits leave, then
+    the weapon gets the modifications that still fit, so weapon + ammunition + protection
+    always fit (rulebook p. 53, 60, docs/adr/0005).
 
     ``sample_agent_build(Random(7), catalog, settings, "agent1", nex=20).class_rules.name``
     """
@@ -36,13 +48,62 @@ def sample_agent_build(
         rng, settings.character_rules, settings.lower_attribute_to_zero_probability, nex, focus
     )
     limits = item_limits_at(settings, nex)
-    protection = sample_protection(rng, catalog, settings, class_rules, limits)
+    wearable = wearable_protection(catalog, settings, class_rules, limits, nex)
+    protection = sample_protection(rng, settings, class_rules.name, wearable)
     worn = () if protection is None else (protection.category,)
     usable = usable_weapons(catalog, settings, class_rules, nex, worn)
     weapon = choose_weapon(rng, usable, settings.weapon_choice_top, attributes)
     skill = "melee" if weapon.kind == "melee" else "ranged"
     grade = sample_attack_grade(rng, settings, class_rules.name, nex)
-    return AgentBuild(name, class_rules, nex, attributes, weapon, protection, {skill: grade})
+    return AgentBuild(
+        name,
+        class_rules,
+        nex,
+        attributes,
+        weapon,
+        protection,
+        {skill: grade},
+        weapon_modifications=best_weapon_modifications(catalog, weapon, limits, worn),
+    )
+
+
+def best_weapon_modifications(
+    catalog: Catalog, weapon: WeaponSpec, limits: CategoryLimits, worn_categories: Sequence[int]
+) -> tuple[WeaponModification, ...]:
+    """The modifications a sensible player puts on ``weapon`` within the rank's item limits.
+
+    Hitting comes first, since high-Defense threats are what high-NEX agents miss: attack
+    bonus, then weapon dice, flat damage, extra dice, threat range, multiplier. Each one that
+    still fits with the worn items is kept (rulebook p. 53, 60).
+    ``best_weapon_modifications(catalog, katana, {1: 3, 2: 2, 3: 1}, (2,))`` -> accurate, cruel
+    """
+    candidates = sorted(
+        (
+            mod
+            for mod in catalog.weapon_modifications.values()
+            if weapon_modification_fits(mod, weapon)
+        ),
+        key=_modification_priority,
+        reverse=True,
+    )
+    chosen: list[WeaponModification] = []
+    for mod in candidates:
+        categories = modified_item_categories(weapon, [*chosen, mod])
+        if loadout_fits(limits, (*categories, *worn_categories)):
+            chosen.append(mod)
+    return tuple(chosen)
+
+
+def _modification_priority(mod: WeaponModification) -> tuple[int, ...]:
+    extra_dice = mod.extra_damage[0] if mod.extra_damage else 0
+    return (
+        mod.attack_bonus,
+        mod.extra_weapon_dice,
+        mod.damage_bonus,
+        extra_dice,
+        mod.threat_range_bonus,
+        mod.multiplier_bonus,
+    )
 
 
 def sample_attack_focus(rng: Random, focus_probability: float) -> str | None:
@@ -212,22 +273,38 @@ def sample_attack_grade(rng: Random, settings: SamplingSettings, class_name: str
 
 
 def sample_protection(
-    rng: Random,
+    rng: Random, settings: SamplingSettings, class_name: str, wearable: ProtectionSpec | None
+) -> ProtectionSpec | None:
+    """The ``wearable`` protection (see ``wearable_protection``), worn with the class's
+    probability.
+
+    ``sample_protection(rng, settings, "occultist", light) is None``
+    """
+    if wearable is None:
+        return None
+    if rng.random() >= settings.protection_probability.get(class_name, 0.0):
+        return None
+    return wearable
+
+
+def wearable_protection(
     catalog: Catalog,
     settings: SamplingSettings,
     class_rules: ClassRules,
     limits: CategoryLimits,
+    nex: int,
 ) -> ProtectionSpec | None:
-    """The configured protection, worn with the class's probability if proficient and the
-    rank's item ``limits`` have room for it.
+    """Heavy protection if the class may wear it at ``nex``, else the configured one; only
+    if proficient and the rank's item ``limits`` have room for it.
 
-    ``sample_protection(rng, catalog, settings, occultist, {1: 2}) is None``
+    ``wearable_protection(catalog, settings, combatant, {1: 3, 2: 2}, nex=30).name == "heavy"``
     """
-    protection = catalog.protections.get(settings.protection)
-    if protection is None or protection.proficiency not in class_rules.proficiencies:
-        return None
-    if not loadout_fits(limits, (protection.category,)):
-        return None
-    if rng.random() >= settings.protection_probability.get(class_rules.name, 0.0):
-        return None
-    return protection
+    for name in (HEAVY_PROTECTION, settings.protection):
+        protection = catalog.protections.get(name)
+        if (
+            protection is not None
+            and has_proficiency(class_rules, protection.proficiency, nex)
+            and loadout_fits(limits, (protection.category,))
+        ):
+            return protection
+    return None

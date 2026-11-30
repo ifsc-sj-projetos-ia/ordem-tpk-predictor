@@ -10,7 +10,7 @@ from ordem_tpk.api import schemas
 from ordem_tpk.api.problems import ProblemsError
 from ordem_tpk.api.schemas import Problem
 from ordem_tpk.catalog.model import Catalog
-from ordem_tpk.dataset.characters import loadout_fits, usable_weapons, weapon_strength
+from ordem_tpk.dataset.characters import usable_weapons, weapon_strength, wearable_protection
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.dataset.settings import CharacterRules, item_limits_at
 from ordem_tpk.demo.encounter_form import threat_count_problems, threat_lineup
@@ -127,14 +127,9 @@ def suggested_sheet(demo: DemoContext, class_name: str, nex: int) -> schemas.Age
     catalog, settings = demo.catalog, demo.settings
     _require_class_and_nex(catalog, class_name, nex)
     class_rules = catalog.classes[class_name]
-    protection = catalog.protections.get(settings.protection)
-    wearable = (
-        protection is not None
-        and protection.proficiency in class_rules.proficiencies
-        and loadout_fits(item_limits_at(settings, nex), (protection.category,))
+    protection = wearable_protection(
+        catalog, settings, class_rules, item_limits_at(settings, nex), nex
     )
-    if not wearable:
-        protection = None
     worn = (protection.category,) if protection else ()
     weapons = usable_weapons(catalog, settings, class_rules, nex, worn)
     melee = [weapon for weapon in weapons if weapon.kind == "melee"] or weapons

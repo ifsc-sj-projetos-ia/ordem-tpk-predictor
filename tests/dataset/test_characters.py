@@ -6,7 +6,9 @@ import pytest
 import yaml
 
 from ordem_tpk.catalog.files import load_catalog
+from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.dataset.characters import (
+    best_weapon_modifications,
     choose_weapon,
     loadout_fits,
     sample_agent_build,
@@ -17,15 +19,23 @@ from ordem_tpk.dataset.characters import (
     usable_weapons,
     weapon_item_categories,
     weapon_strength,
+    wearable_protection,
 )
 from ordem_tpk.dataset.settings import item_limits_at, parse_sampling_settings
-from ordem_tpk.rules.agents import AgentBuild, ClassRules, WeaponSpec
+from ordem_tpk.rules.agents import (
+    AgentBuild,
+    ClassRules,
+    ProtectionSpec,
+    WeaponModification,
+    WeaponSpec,
+)
 from tests.tiny_catalog import (
     CHARACTER_RULES,
     COMBATANT,
     KNIFE,
     LIGHT,
     OCCULTIST,
+    PISTOL,
     SHOTGUN,
     SPEAR,
     SPECIALIST,
@@ -35,6 +45,10 @@ from tests.tiny_catalog import (
 )
 
 SEEDS = range(300)
+HEAVY = ProtectionSpec("heavy", 10, "heavy_protection", {"slashing": 2}, category=2)
+ACCURATE = WeaponModification("accurate", frozenset({"melee", "firing"}), attack_bonus=2)
+CRUEL = WeaponModification("cruel", frozenset({"melee", "firing"}), damage_bonus=2)
+HOLLOW_POINT = WeaponModification("hollow_point", frozenset({"bullets"}), multiplier_bonus=1)
 # Made-up stronger weapons of categories II-IV, so rank limits have something to forbid.
 RIFLE = WeaponSpec("rifle", 2, 10, 19, 3, "firing", "ballistic", "tactical_weapons", 2)
 SNIPER = WeaponSpec("sniper", 3, 10, 19, 3, "firing", "ballistic", "tactical_weapons", 3)
@@ -216,14 +230,60 @@ def test_combatants_sometimes_wear_light_protection() -> None:
 
 def test_missing_protection_in_catalog_means_none() -> None:
     catalog = replace(tiny_catalog(), protections={})
-    assert sample_protection(Random(1), catalog, tiny_settings(), COMBATANT, {1: 2}) is None
+    assert wearable_protection(catalog, tiny_settings(), COMBATANT, {1: 2}, 5) is None
+    assert sample_protection(Random(1), tiny_settings(), "combatant", None) is None
 
 
 def test_protection_needs_a_free_slot_in_the_rank() -> None:
     settings = tiny_settings(protection_probability={"combatant": 1.0})
-    worn = sample_protection(Random(1), tiny_catalog(), settings, COMBATANT, {1: 2})
+    worn = wearable_protection(tiny_catalog(), settings, COMBATANT, {1: 2}, 5)
     assert worn == LIGHT
-    assert sample_protection(Random(1), tiny_catalog(), settings, COMBATANT, {2: 1}) is None
+    assert sample_protection(Random(1), settings, "combatant", worn) == LIGHT
+    assert wearable_protection(tiny_catalog(), settings, COMBATANT, {2: 1}, 5) is None
+
+
+def heavy_catalog() -> Catalog:
+    unlocked = replace(COMBATANT.powers, proficiency_unlocks={"heavy_protection": 30})
+    combatant = replace(COMBATANT, powers=unlocked)
+    catalog = tiny_catalog()
+    return replace(
+        catalog,
+        classes={**catalog.classes, "combatant": combatant},
+        protections={**catalog.protections, "heavy": HEAVY},
+        weapon_modifications={mod.mod_id: mod for mod in (CRUEL, ACCURATE, HOLLOW_POINT)},
+    )
+
+
+def test_combatant_wears_heavy_protection_once_it_may_and_fits() -> None:
+    catalog, settings = heavy_catalog(), tiny_settings()
+    combatant = catalog.classes["combatant"]
+    assert wearable_protection(catalog, settings, combatant, {1: 3, 2: 1}, 30) == HEAVY
+    assert wearable_protection(catalog, settings, combatant, {1: 3, 2: 1}, 25) == LIGHT
+    assert wearable_protection(catalog, settings, combatant, {1: 3}, 30) == LIGHT
+
+
+def test_weapon_gets_the_modifications_that_fit_attack_first() -> None:
+    catalog = heavy_catalog()
+    # Sword (I) + two mods = III; the rank takes one III item, so both fit; a third would not.
+    assert best_weapon_modifications(catalog, SWORD, {1: 3, 2: 1, 3: 1}, ()) == (ACCURATE, CRUEL)
+    # Only one more category fits: the attack bonus wins.
+    assert best_weapon_modifications(catalog, SWORD, {1: 3, 2: 1}, ()) == (ACCURATE,)
+    assert best_weapon_modifications(catalog, SWORD, {1: 3}, ()) == ()
+
+
+def test_bullet_modifications_raise_the_ammo_item() -> None:
+    catalog = heavy_catalog()
+    # Pistol I with short bullets 0: accurate makes the pistol II, hollow point the ammo I.
+    mods = best_weapon_modifications(catalog, PISTOL, {1: 2, 2: 1}, (1, 1))
+    assert mods == (ACCURATE,)
+    assert best_weapon_modifications(catalog, PISTOL, {1: 3, 2: 1}, ()) == (ACCURATE, HOLLOW_POINT)
+
+
+def test_sampled_builds_carry_weapon_modifications() -> None:
+    catalog = heavy_catalog()
+    rng = Random(2)
+    builds = [sample_agent_build(rng, catalog, tiny_settings(), "agent", nex=55) for _ in range(30)]
+    assert any(build.weapon_modifications for build in builds)
 
 
 @pytest.mark.parametrize(
