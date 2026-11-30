@@ -157,6 +157,105 @@ rituals:
       # Only targets of the caster's choice: allies are spared.
       - {form: verdadeiro, extra_cost: 5, area_hits_allies: false}
     # deflagracao de energia, p. 129
+  - circle: 1
+    from_nex: 5
+    id: decay
+    element: death
+    cost: 1
+    action: standard
+    damage: {dice: 2, sides: 8, bonus: 2, times: 1}
+    damage_type: death
+    targets: 1
+    area_hits_allies: false
+    save: fortitude
+    save_effect: half
+    range: touch
+    sustained: false
+    forms:
+      # The melee attack the spirals ride on is not modeled, only the ritual's damage.
+      - {form: discente, extra_cost: 2, damage: {dice: 3, sides: 8, bonus: 3, times: 1}, save: none}
+      # A 6 m burst around the caster that hits every being in it.
+      - {form: verdadeiro, extra_cost: 5, requires_circle: 3, damage: {dice: 8, sides: 8, bonus: 8, times: 1}, targets: all_in_area, area_hits_allies: true}
+    # decadencia, p. 129
+  # The caster healing half the damage dealt is not modeled. Verdadeiro is another
+  # mechanic (a touch of 4d6 each round for the scene) and is left out.
+  - circle: 2
+    from_nex: 25
+    id: hemophagy
+    element: blood
+    cost: 3
+    action: standard
+    damage: {dice: 6, sides: 6, bonus: 0, times: 1}
+    damage_type: blood
+    targets: 1
+    area_hits_allies: false
+    save: fortitude
+    save_effect: half
+    range: touch
+    sustained: false
+    forms:
+      # The melee attack inside the ritual is not modeled, only the ritual's damage.
+      - {form: discente, extra_cost: 3, save: none}
+    # hemofagia, p. 133
+  # Rajada mental; stunned for a round on a failed save (condition not modeled).
+  - circle: 2
+    from_nex: 25
+    id: mind_blast
+    element: knowledge
+    cost: 3
+    action: standard
+    damage: {dice: 6, sides: 6, bonus: 0, times: 1}
+    damage_type: knowledge
+    targets: 1
+    area_hits_allies: false
+    save: will
+    save_effect: half
+    range: medium
+    sustained: false
+    forms:
+      - {form: discente, extra_cost: 3, requires_circle: 3, damage: {dice: 10, sides: 6, bonus: 0, times: 1}}
+      # Chosen targets: allies are spared.
+      - {form: verdadeiro, extra_cost: 7, requires_circle: 4, damage: {dice: 10, sides: 6, bonus: 0, times: 1}, targets: all_in_area}
+    # invadir mente, p. 134
+  # A 6 m sphere at medium range: without a map it is aimed at the target alone, so allies
+  # next to it are never caught. Discente (a moving sphere for the scene) is left out.
+  - circle: 2
+    from_nex: 25
+    id: paradox
+    element: death
+    cost: 3
+    action: standard
+    damage: {dice: 6, sides: 6, bonus: 0, times: 1}
+    damage_type: death
+    targets: 1
+    area_hits_allies: false
+    save: fortitude
+    save_effect: half
+    range: medium
+    sustained: false
+    forms:
+      - {form: verdadeiro, extra_cost: 7, requires_circle: 4, damage: {dice: 13, sides: 6, bonus: 0, times: 1}}
+    # paradoxo, p. 137
+  # Inexistir; a passed Will save takes the reduced damage and is weakened for a round
+  # (condition not modeled). Verdadeiro (20d12+20 / 4d12, +10 PE) needs affinity.
+  - circle: 4
+    from_nex: 85
+    id: nonexistence
+    element: knowledge
+    cost: 10
+    action: standard
+    damage: {dice: 10, sides: 12, bonus: 10, times: 1}
+    damage_type: knowledge
+    pass_damage: {dice: 2, sides: 12, bonus: 0}
+    targets: 1
+    area_hits_allies: false
+    save: will
+    save_effect: partial
+    range: touch
+    sustained: false
+    forms:
+      - {form: discente, extra_cost: 5, damage: {dice: 15, sides: 12, bonus: 15, times: 1}, pass_damage: {dice: 3, sides: 12, bonus: 0}}
+    # inexistir, p. 134
 
 # Element against creature: a ritual of the element that oppresses the creature's makes
 # its save lose 2 dice; a ritual of the creature's own element gives it 2 more. Fear is

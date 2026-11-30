@@ -113,6 +113,16 @@ def test_project_rituals_cover_every_circle() -> None:
         DamageComponent(8, 6, 0, "energy"),
         True,
     )
+    # Inexistir, p. 134: Knowledge, Will partial, 2d12 on a passed save; discente +5 PE.
+    erase, erase_discente = (
+        spell for spell in rituals.rituals if spell.ritual_id == "nonexistence"
+    )
+    assert (erase.element, erase.save, erase.pass_damage) == (
+        "knowledge",
+        "will",
+        DamageComponent(2, 12, 0, "knowledge"),
+    )
+    assert (erase_discente.cost, erase_discente.damage.average) == (15, 112.5)
 
 
 def test_a_form_adds_its_cost_and_takes_the_circle_it_requires() -> None:
