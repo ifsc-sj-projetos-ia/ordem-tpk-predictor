@@ -61,6 +61,19 @@ def test_boundary_sampling_is_optional() -> None:
     assert parse_sampling_settings(section, load_config("rules.yaml")).boundary is None
 
 
+def test_repo_config_perturbs_stat_blocks() -> None:
+    settings = parse_sampling_settings(sampling_section(), load_config("rules.yaml"))
+    assert settings.perturbation is not None
+    assert settings.perturbation.hit_points_factor == (0.6, 1.6)
+    assert settings.perturbation.attack_count_shift == 1
+
+
+def test_stat_perturbation_is_optional() -> None:
+    section = sampling_section()
+    section.pop("stat_perturbation")
+    assert parse_sampling_settings(section, load_config("rules.yaml")).perturbation is None
+
+
 def test_repo_item_limits_follow_the_rank_table() -> None:
     settings = parse_sampling_settings(sampling_section(), load_config("rules.yaml"))
     assert settings.item_limits_by_nex == ITEM_LIMITS_BY_NEX
@@ -110,6 +123,9 @@ def test_character_rules_follow_rules_yaml() -> None:
     assert rules.increase_at_nex == (20, 50, 80, 95)
 
 
+PERTURBATION = load_config("encounters.yaml")["sampling"]["stat_perturbation"]
+
+
 @pytest.mark.parametrize(
     ("overrides", "message"),
     [
@@ -139,6 +155,11 @@ def test_character_rules_follow_rules_yaml() -> None:
             },
             "max_abs_log_rounds_ratio must be > 0",
         ),
+        (
+            {"stat_perturbation": PERTURBATION | {"defense_shift": -1}},
+            "defense_shift must be an int >= 0",
+        ),
+        ({"stat_perturbation": PERTURBATION | {"damage_factor": [2, 1]}}, r"got \[2, 1\]"),
     ],
 )
 def test_invalid_sampling_settings_are_rejected(overrides: dict[str, Any], message: str) -> None:

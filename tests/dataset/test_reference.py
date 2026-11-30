@@ -11,6 +11,7 @@ from ordem_tpk.dataset.schema import (
     REFERENCE_LABEL_COLUMNS,
     REFERENCE_METADATA_COLUMNS,
 )
+from ordem_tpk.dataset.settings import StatPerturbation
 from tests.tiny_catalog import tiny_catalog, tiny_settings
 
 
@@ -49,3 +50,11 @@ def test_reference_set_is_identical_for_any_worker_count() -> None:
 def test_reference_needs_at_least_one_simulation() -> None:
     with pytest.raises(ValueError, match="got 0"):
         generate_reference_rows(job(), 3, 0, workers=1)
+
+
+def test_reference_keeps_the_printed_stat_blocks() -> None:
+    always = StatPerturbation(1.0, (0.6, 1.6), 3, 3, (0.7, 1.5), 1)
+    varied = GenerationJob(tiny_catalog(), tiny_settings(perturbation=always), 21)
+    assert generate_reference_rows(varied, 4, 5, workers=1) == generate_reference_rows(
+        job(), 4, 5, workers=1
+    )

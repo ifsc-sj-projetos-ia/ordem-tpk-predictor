@@ -17,7 +17,7 @@ from ordem_tpk.dataset.generate import (
 )
 from ordem_tpk.dataset.sampling import EncounterSpec, sample_encounter
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS, LABEL_COLUMNS, METADATA_COLUMNS
-from ordem_tpk.dataset.settings import BoundarySampling
+from ordem_tpk.dataset.settings import BoundarySampling, StatPerturbation
 from ordem_tpk.rules.being import Status
 from tests.tiny_catalog import tiny_catalog, tiny_settings
 
@@ -122,3 +122,10 @@ def test_boundary_sampling_gives_up_after_bounded_draws() -> None:
     settings = tiny_settings(boundary=BoundarySampling(1e-9, 0.0))
     with pytest.raises(ValueError, match=f"no encounter in {MAX_BOUNDARY_ATTEMPTS} draws"):
         draw_encounter(Random(1), GenerationJob(tiny_catalog(), settings, 0))
+
+
+def test_training_rows_use_the_varied_stat_blocks() -> None:
+    always = StatPerturbation(1.0, (1.6, 1.6), 0, 0, (1.0, 1.0), 0)
+    varied = GenerationJob(tiny_catalog(), tiny_settings(perturbation=always), 11)
+    printed_hp = encounter_row(job(), 0)["threat_hit_points_total"]
+    assert encounter_row(varied, 0)["threat_hit_points_total"] > printed_hp

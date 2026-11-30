@@ -12,13 +12,14 @@ import os
 from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from itertools import repeat
 from multiprocessing import get_context
 from random import Random
 
 from ordem_tpk.catalog.model import Catalog
+from ordem_tpk.dataset.perturbation import perturb_catalog
 from ordem_tpk.dataset.sampling import EncounterSpec, sample_encounter
 from ordem_tpk.dataset.settings import BoundarySampling, SamplingSettings
 from ordem_tpk.model.features import PartyMember, ThreatMember, encounter_features
@@ -45,7 +46,8 @@ class GenerationJob:
 
 @dataclass(frozen=True)
 class DrawnEncounter:
-    """An accepted encounter, the catalog holding its stat blocks, and its features."""
+    """An accepted encounter, the catalog holding its (maybe varied) stat blocks, and its
+    features."""
 
     catalog: Catalog
     spec: EncounterSpec
@@ -119,14 +121,14 @@ def accepts_balance(
 
 
 def draw_encounter(rng: Random, job: GenerationJob) -> DrawnEncounter:
-    """Sample and accept by balance, redrawing until one is kept.
+    """Sample, vary the stat blocks and accept by balance, redrawing until one is kept.
 
     ``draw_encounter(Random(5), job).features["threat_count"]``
     """
     settings = job.settings
     for _ in range(MAX_BOUNDARY_ATTEMPTS):
         spec = sample_encounter(rng, job.catalog, settings)
-        catalog = job.catalog
+        catalog = perturb_catalog(rng, job.catalog, spec.threat_ids, settings.perturbation)
         features = encounter_features(*build_encounter(catalog, spec))
         if accepts_balance(rng, features, settings.boundary):
             return DrawnEncounter(catalog, spec, features)
@@ -194,11 +196,13 @@ def generate_reference_rows(
     """K encounters x M simulations: one row per encounter with p_tpk_mc and p_any_death_mc.
 
     Use a ``base_seed`` other than the training set's, so reference encounters are new draws.
+    Stat blocks stay as printed: the reference measures the model on real threats.
     ``generate_reference_rows(GenerationJob(catalog, settings, base_seed=2), 200, 1000)``
     """
     if simulations < 1:
         raise ValueError(f"simulations must be an int >= 1, got {simulations!r}")
-    return run_indexed(partial(reference_row, job, simulations), n_encounters, workers)
+    printed = replace(job, settings=replace(job.settings, perturbation=None))
+    return run_indexed(partial(reference_row, printed, simulations), n_encounters, workers)
 
 
 def run_indexed(

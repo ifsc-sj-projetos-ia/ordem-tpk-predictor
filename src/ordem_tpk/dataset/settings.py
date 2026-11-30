@@ -52,6 +52,23 @@ class BoundarySampling:
 
 
 @dataclass(frozen=True)
+class StatPerturbation:
+    """Domain randomization of threat stat blocks, for training data only (docs/adr/0009).
+
+    With ``probability`` an encounter's threats get new stats: HP and damage scaled by a
+    factor drawn from their range, Defense, attack bonus and attacks per action shifted by
+    an integer in [-shift, shift].
+    """
+
+    probability: float
+    hit_points_factor: tuple[float, float]
+    defense_shift: int
+    attack_bonus_shift: int
+    damage_factor: tuple[float, float]
+    attack_count_shift: int
+
+
+@dataclass(frozen=True)
 class SamplingSettings:
     """Everything the encounter sampler draws from besides the catalog."""
 
@@ -76,6 +93,7 @@ class SamplingSettings:
     protection_probability: Mapping[str, float]
     character_rules: CharacterRules
     boundary: BoundarySampling | None = None
+    perturbation: StatPerturbation | None = None
     # The attribute a class focuses instead of Strength or Agility (docs/adr/0009).
     focus_attribute_by_class: Mapping[str, str] = field(default_factory=dict)
 
@@ -131,6 +149,7 @@ def parse_sampling_settings(
         protection_probability=_class_probabilities(sampling["protection_probability"]),
         character_rules=parse_character_rules(rules),
         boundary=_optional(sampling, "boundary_sampling", _boundary_sampling),
+        perturbation=_optional(sampling, "stat_perturbation", _stat_perturbation),
         focus_attribute_by_class={
             str(class_name): str(attribute)
             for class_name, attribute in sampling.get("focus_attribute_by_class", {}).items()
@@ -147,6 +166,24 @@ def _boundary_sampling(raw: Mapping[str, Any]) -> BoundarySampling:
     if band <= 0:
         raise ValueError(f"max_abs_log_rounds_ratio must be > 0, got {raw!r}")
     return BoundarySampling(band, _probability(raw["outside_acceptance_probability"]))
+
+
+def _stat_perturbation(raw: Mapping[str, Any]) -> StatPerturbation:
+    return StatPerturbation(
+        probability=_probability(raw["probability"]),
+        hit_points_factor=_ratio_range(raw["hit_points_factor"]),
+        defense_shift=_at_least_zero(raw, "defense_shift"),
+        attack_bonus_shift=_at_least_zero(raw, "attack_bonus_shift"),
+        damage_factor=_ratio_range(raw["damage_factor"]),
+        attack_count_shift=_at_least_zero(raw, "attack_count_shift"),
+    )
+
+
+def _at_least_zero(section: Mapping[str, Any], key: str) -> int:
+    value = int(section[key])
+    if value < 0:
+        raise ValueError(f"{key} must be an int >= 0, got {section[key]!r}")
+    return value
 
 
 def _party_size_weights(raw: Mapping[Any, Any]) -> dict[int, float]:
@@ -183,9 +220,7 @@ def _step_at[T](steps: NexSteps[T], nex: float) -> T | None:
 def _ratio_range(raw: Any) -> tuple[float, float]:
     low, high = (float(bound) for bound in raw)
     if not 0 < low <= high:
-        raise ValueError(
-            f"challenge ratio range must be [low, high] with 0 < low <= high, got {raw!r}"
-        )
+        raise ValueError(f"range must be [low, high] with 0 < low <= high, got {raw!r}")
     return low, high
 
 

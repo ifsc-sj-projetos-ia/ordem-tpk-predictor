@@ -73,6 +73,15 @@ sampling:
   boundary_sampling:
     max_abs_log_rounds_ratio: 1.5
     outside_acceptance_probability: 0.2
+  # Domain randomization of threat stat blocks, training set only (docs/adr/0009): the model
+  # learns the outcome from stat blocks, not from the VD label.
+  stat_perturbation:
+    probability: 0.4
+    hit_points_factor: [0.6, 1.6]
+    defense_shift: 3
+    attack_bonus_shift: 3
+    damage_factor: [0.7, 1.5]
+    attack_count_shift: 1
   # Upper bound on threats per encounter, to keep simulation time bounded.
   max_threats: 12
   # Chance an agent lowers one attribute to 0 for an extra point (rulebook p. 14).
