@@ -1,0 +1,258 @@
+{
+  "before": {
+    "shipped": {
+      "reference_old_sampler": {
+        "n": 300,
+        "mae": 0.05800773845628271,
+        "n_saturated": 204,
+        "mae_saturated": 0.013294974802267292,
+        "n_mid": 96,
+        "mae_mid": 0.15302236122106547,
+        "n_mid_band": 64,
+        "mae_mid_band": 0.1652675236751955,
+        "mae_mid_band_ci_low": 0.1277830594883825,
+        "mae_mid_band_ci_high": 0.20884637674588857,
+        "noise_floor": 0.044866920000000005,
+        "excess_brier": 0.017104612732184738
+      },
+      "reference": {
+        "n": 300,
+        "mae": 0.0730526014414317,
+        "n_saturated": 183,
+        "mae_saturated": 0.039779876738467425,
+        "n_mid": 117,
+        "mae_mid": 0.1250945554640169,
+        "n_mid_band": 78,
+        "mae_mid_band": 0.1466695268940691,
+        "mae_mid_band_ci_low": 0.12209149622311961,
+        "mae_mid_band_ci_high": 0.17264189130110832,
+        "noise_floor": 0.053349973333333335,
+        "excess_brier": 0.01756992574543283
+      },
+      "high_vd": {
+        "n": 200,
+        "mae": 0.019946902755688268,
+        "n_saturated": 195,
+        "mae_saturated": 0.008576600811230326,
+        "n_mid": 5,
+        "mae_mid": 0.4633886785895481,
+        "n_mid_band": 3,
+        "mae_mid_band": 0.35945711866762703,
+        "mae_mid_band_ci_low": 0.22396296296296292,
+        "mae_mid_band_ci_high": 0.526,
+        "noise_floor": 0.004139915,
+        "excess_brier": 0.007438657891995541
+      },
+      "high_vd_boundary": {
+        "n": 1000,
+        "mae": 0.038131714617767785,
+        "n_saturated": 952,
+        "mae_saturated": 0.025628052748152514,
+        "n_mid": 48,
+        "mae_mid": 0.2861210083651373,
+        "n_mid_band": 26,
+        "mae_mid_band": 0.26539095696125387,
+        "mae_mid_band_ci_low": 0.20157589173708437,
+        "mae_mid_band_ci_high": 0.33142816164517713,
+        "noise_floor": 0.005867039,
+        "excess_brier": 0.013010353616211069
+      },
+      "test": {
+        "brier": 0.051261245763667515,
+        "log_loss": 0.16611134673840333,
+        "roc_auc": 0.9662450670509888
+      }
+    },
+    "raw": {
+      "reference_old_sampler": {
+        "n": 300,
+        "mae": 0.057518964265818394,
+        "n_saturated": 204,
+        "mae_saturated": 0.012626691403266594,
+        "n_mid": 96,
+        "mae_mid": 0.152915044098741,
+        "n_mid_band": 64,
+        "mae_mid_band": 0.16823247183658702,
+        "mae_mid_band_ci_low": 0.12899470355279938,
+        "mae_mid_band_ci_high": 0.2137353478191446,
+        "noise_floor": 0.044866920000000005,
+        "excess_brier": 0.017959035727362103
+      },
+      "reference": {
+        "n": 300,
+        "mae": 0.06958438824942444,
+        "n_saturated": 183,
+        "mae_saturated": 0.03760613768606642,
+        "n_mid": 117,
+        "mae_mid": 0.11960165195108693,
+        "n_mid_band": 78,
+        "mae_mid_band": 0.14383220034519795,
+        "mae_mid_band_ci_low": 0.11847658551886078,
+        "mae_mid_band_ci_high": 0.17184806385172602,
+        "noise_floor": 0.053349973333333335,
+        "excess_brier": 0.0171275242531407
+      },
+      "high_vd": {
+        "n": 200,
+        "mae": 0.019550541563272697,
+        "n_saturated": 195,
+        "mae_saturated": 0.008113556583244507,
+        "n_mid": 5,
+        "mae_mid": 0.4655929557843722,
+        "n_mid_band": 3,
+        "mae_mid_band": 0.36378071588562033,
+        "mae_mid_band_ci_low": 0.23051674190697824,
+        "mae_mid_band_ci_high": 0.526,
+        "noise_floor": 0.004139915,
+        "excess_brier": 0.007295669717589706
+      },
+      "high_vd_boundary": {
+        "n": 1000,
+        "mae": 0.036586217669320575,
+        "n_saturated": 952,
+        "mae_saturated": 0.023591290581471133,
+        "n_mid": 48,
+        "mae_mid": 0.2943189382450012,
+        "n_mid_band": 26,
+        "mae_mid_band": 0.2784357496709029,
+        "mae_mid_band_ci_low": 0.2144478754450745,
+        "mae_mid_band_ci_high": 0.34899259746357275,
+        "noise_floor": 0.005867039,
+        "excess_brier": 0.012875026385254743
+      },
+      "test": {
+        "brier": 0.05126198385141338,
+        "log_loss": 0.1660342884702026,
+        "roc_auc": 0.9672451196853378
+      }
+    }
+  },
+  "after": {
+    "shipped": {
+      "reference_old_sampler": {
+        "n": 300,
+        "mae": 0.05569163205433308,
+        "n_saturated": 204,
+        "mae_saturated": 0.01578080145593146,
+        "n_mid": 96,
+        "mae_mid": 0.14050214707593653,
+        "n_mid_band": 64,
+        "mae_mid_band": 0.1437386954783895,
+        "mae_mid_band_ci_low": 0.10940251032947079,
+        "mae_mid_band_ci_high": 0.1842348470387606,
+        "noise_floor": 0.044866920000000005,
+        "excess_brier": 0.015487186895815231
+      },
+      "reference": {
+        "n": 300,
+        "mae": 0.06751875820871893,
+        "n_saturated": 183,
+        "mae_saturated": 0.028127806432088686,
+        "n_mid": 117,
+        "mae_mid": 0.12913024688498678,
+        "n_mid_band": 78,
+        "mae_mid_band": 0.15944467096239262,
+        "mae_mid_band_ci_low": 0.12947004041233048,
+        "mae_mid_band_ci_high": 0.19019161911447183,
+        "noise_floor": 0.053349973333333335,
+        "excess_brier": 0.016840363480325516
+      },
+      "high_vd": {
+        "n": 200,
+        "mae": 0.015414563972208853,
+        "n_saturated": 195,
+        "mae_saturated": 0.005978887041057346,
+        "n_mid": 5,
+        "mae_mid": 0.38340596428711765,
+        "n_mid_band": 3,
+        "mae_mid_band": 0.32837187505904925,
+        "mae_mid_band_ci_low": 0.2258639036669039,
+        "mae_mid_band_ci_high": 0.5223769362538773,
+        "noise_floor": 0.004139915,
+        "excess_brier": 0.005946681839108122
+      },
+      "high_vd_boundary": {
+        "n": 1000,
+        "mae": 0.016244108004770736,
+        "n_saturated": 952,
+        "mae_saturated": 0.008015928786435915,
+        "n_mid": 48,
+        "mae_mid": 0.17943632916841137,
+        "n_mid_band": 26,
+        "mae_mid_band": 0.25310137978024516,
+        "mae_mid_band_ci_low": 0.18243203029379554,
+        "mae_mid_band_ci_high": 0.3263946904152589,
+        "noise_floor": 0.005867039,
+        "excess_brier": 0.003410214343079962
+      },
+      "test": {
+        "brier": 0.08014888603533678,
+        "log_loss": 0.2585863471521239,
+        "roc_auc": 0.9591676519380279
+      }
+    },
+    "raw": {
+      "reference_old_sampler": {
+        "n": 300,
+        "mae": 0.05569163205433308,
+        "n_saturated": 204,
+        "mae_saturated": 0.01578080145593146,
+        "n_mid": 96,
+        "mae_mid": 0.14050214707593653,
+        "n_mid_band": 64,
+        "mae_mid_band": 0.1437386954783895,
+        "mae_mid_band_ci_low": 0.10940251032947079,
+        "mae_mid_band_ci_high": 0.1842348470387606,
+        "noise_floor": 0.044866920000000005,
+        "excess_brier": 0.015487186895815231
+      },
+      "reference": {
+        "n": 300,
+        "mae": 0.06751875820871893,
+        "n_saturated": 183,
+        "mae_saturated": 0.028127806432088686,
+        "n_mid": 117,
+        "mae_mid": 0.12913024688498678,
+        "n_mid_band": 78,
+        "mae_mid_band": 0.15944467096239262,
+        "mae_mid_band_ci_low": 0.12947004041233048,
+        "mae_mid_band_ci_high": 0.19019161911447183,
+        "noise_floor": 0.053349973333333335,
+        "excess_brier": 0.016840363480325516
+      },
+      "high_vd": {
+        "n": 200,
+        "mae": 0.015414563972208853,
+        "n_saturated": 195,
+        "mae_saturated": 0.005978887041057346,
+        "n_mid": 5,
+        "mae_mid": 0.38340596428711765,
+        "n_mid_band": 3,
+        "mae_mid_band": 0.32837187505904925,
+        "mae_mid_band_ci_low": 0.2258639036669039,
+        "mae_mid_band_ci_high": 0.5223769362538773,
+        "noise_floor": 0.004139915,
+        "excess_brier": 0.005946681839108122
+      },
+      "high_vd_boundary": {
+        "n": 1000,
+        "mae": 0.016244108004770736,
+        "n_saturated": 952,
+        "mae_saturated": 0.008015928786435915,
+        "n_mid": 48,
+        "mae_mid": 0.17943632916841137,
+        "n_mid_band": 26,
+        "mae_mid_band": 0.25310137978024516,
+        "mae_mid_band_ci_low": 0.18243203029379554,
+        "mae_mid_band_ci_high": 0.3263946904152589,
+        "noise_floor": 0.005867039,
+        "excess_brier": 0.003410214343079962
+      },
+      "test": {
+        "brier": 0.08014888603533678,
+        "log_loss": 0.2585863471521239,
+        "roc_auc": 0.9591676519380279
+      }
+    }
+  }
+}
