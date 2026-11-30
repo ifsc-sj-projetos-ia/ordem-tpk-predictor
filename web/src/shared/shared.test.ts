@@ -98,7 +98,7 @@ describe("FEATURE_SHORT", () => {
   ];
 
   it("names every feature once, in three words at most", () => {
-    const names = FEATURE_COLUMNS.map((feature) => FEATURE_SHORT[feature]);
+    const names = FEATURE_COLUMNS.map((feature) => FEATURE_SHORT[feature] ?? "");
     expect(names.every(Boolean)).toBe(true);
     expect(new Set(names).size).toBe(FEATURE_COLUMNS.length);
     expect(names.filter((name) => name.split(" ").length > 3)).toEqual([]);
