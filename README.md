@@ -27,64 +27,85 @@ Os dados são **simulados**, não coletados. Resumo (detalhes, vieses e usos pro
   (`livro/creatures.yaml`, nunca versionado) ou, na versão pública, de ameaças genéricas por VD
   derivadas delas (`configs/generic_threats.yaml`, ADR 0004).
 - **Sorteio**: party de 1 a 5 agentes, NEX 5% a 99%, fichas legais pelas regras de criação,
-  1 a 12 ameaças cuja soma de VD segue uma razão VD/NEX sorteada numa faixa por NEX (ADR 0005).
-  Nove ameaças que um combate só de ataques não representa ficam de fora (ADR 0003).
+  1 a 12 ameaças de VD 10 a 400. O encontro fica quando está perto da fronteira de decisão pela
+  física do combate (rodadas para cada lado derrubar o outro), com 12% de caudas; em 40% dos
+  encontros as fichas das ameaças variam em torno das impressas, para o modelo aprender pela
+  ficha e não pelo VD (ADR 0009). As 17 ameaças que um combate só de ataques não representa
+  ficam de fora (ADRs 0003 e 0007).
 - **Variáveis**: 20 features conhecidas antes do combate (party, ameaças e features cruzadas
   como dano esperado por rodada e rodadas para cada lado derrubar o outro). Rótulos: `tpk` e
   `any_agent_death`, eventos 0/1 de um combate.
-- **Tratamento**: 50.000 combates, taxa de TPK de 0,36 a 0,46 por faixa de NEX (balanceada no
-  sorteio, sem pesos). Split treino/teste 80/20 **por encontro** (linhas com o mesmo vetor de
+- **Tratamento**: 50.000 combates, taxa de TPK de 0,54 (0,22 em NEX 5–10%, 0,39 a 0,61 de NEX
+  15% em diante), balanceada no sorteio, sem pesos. Split treino/teste 80/20 **por encontro** (linhas com o mesmo vetor de
   features ficam do mesmo lado), estratificado pelo rótulo. Um conjunto de referência separado
   (300 encontros × 500 simulações) dá a probabilidade "verdadeira" do simulador.
 
 ## Modelo e resultados
 
-Quatro modelos, o mesmo split e o mesmo teste (9.973 encontros nunca vistos). O modelo final é
-um gradient boosting com restrições monotônicas (mais dano das ameaças nunca diminui o risco)
-e calibração isotônica, com hiperparâmetros escolhidos por validação cruzada agrupada.
+Quatro modelos, o mesmo split e o mesmo teste (10.001 encontros nunca vistos). O modelo final é
+um gradient boosting com restrições monotônicas (mais dano das ameaças nunca diminui o risco),
+hiperparâmetros escolhidos por validação cruzada agrupada e as probabilidades do próprio
+boosting, limitadas a [0,005; 0,995].
 
 **TPK**
 
 | Modelo | ROC-AUC | PR-AUC | Brier | MAE vs Monte Carlo |
 |---|---|---|---|---|
-| Regra do livro (só a razão VD/NEX, p. 177) | 0,788 | 0,649 | 0,203 | 0,372 |
-| Regressão logística | 0,970 | 0,958 | 0,067 | 0,048 |
-| Random forest | 0,970 | 0,957 | 0,067 | 0,057 |
-| **Boosting calibrado (final)** | **0,972** | **0,958** | **0,066** | **0,048** |
+| Regra do livro (só a razão VD/NEX, p. 177) | 0,828 | 0,832 | 0,167 | 0,263 |
+| Regressão logística | 0,953 | 0,959 | 0,086 | 0,074 |
+| Random forest | 0,957 | 0,963 | 0,082 | 0,075 |
+| **Boosting (final)** | **0,959** | **0,966** | **0,080** | **0,068** |
 
 **Pelo menos uma morte**
 
 | Modelo | ROC-AUC | PR-AUC | Brier | MAE vs Monte Carlo |
 |---|---|---|---|---|
-| Regra do livro | 0,776 | 0,764 | 0,205 | 0,362 |
-| Regressão logística | 0,973 | 0,980 | 0,065 | 0,039 |
-| Random forest | 0,972 | 0,979 | 0,066 | 0,043 |
-| **Boosting calibrado (final)** | **0,974** | **0,979** | **0,064** | **0,036** |
+| Regra do livro | 0,825 | 0,898 | 0,148 | 0,225 |
+| Regressão logística | 0,950 | 0,976 | 0,082 | 0,067 |
+| Random forest | 0,953 | 0,978 | 0,080 | 0,061 |
+| **Boosting (final)** | **0,956** | **0,979** | **0,078** | **0,055** |
 
 MAE vs Monte Carlo é o erro médio absoluto entre a probabilidade prevista e a estimada com 500
-simulações em cada encontro de referência. Leitura honesta:
+simulações em cada um de 300 encontros de referência. Estes números não se comparam com os de
+versões anteriores: o sorteio agora concentra os encontros perto da fronteira, onde errar é
+mais fácil (ADR 0009). A comparação justa, antes e depois, nos mesmos conjuntos Monte Carlo
+([reports/experiments/evaluation.md](reports/experiments/evaluation.md)):
+
+| Conjunto Monte Carlo | Antes (sorteio por faixas) | Depois (fronteira + fichas variadas) |
+|---|---|---|
+| Referência do sorteio antigo (300) | 0,058 | 0,056 |
+| Referência do sorteio novo (300) | 0,073 | 0,068 |
+| Só os do meio (0,1 ≤ p ≤ 0,9), referência nova | 0,147 [0,122; 0,173] | 0,159 [0,129; 0,190] |
+| VD 180–400, como sorteados (200; 195 saturados) | 0,020 | 0,015 |
+| VD 180–400 perto da fronteira (1.000) | 0,038 | 0,016 |
+| … só os 48 não saturados | 0,286 | 0,179 |
+
+Leitura honesta:
 
 - O aprendizado de máquina vence a regra do livro com folga: o erro médio contra o simulador
-  cai de 37 para 5 pontos percentuais.
-- A regressão logística fica quase empatada com o boosting. O sinal está nas features
-  engenheiradas (dano esperado por rodada, rodadas para cada lado derrubar o outro), não na
-  complexidade do modelo; o
-  boosting empata no erro contra o Monte Carlo em TPK, ganha um pouco em morte e garante as
-  direções monotônicas.
+  cai de 26 para 7 pontos percentuais.
+- A regressão logística fica perto do boosting (MAE 0,074 contra 0,068) e é a que melhor
+  extrapola: treinada só com VD ≤ 80, erra 0,017 nas ameaças de VD 180–400, contra 0,069 do
+  boosting e 0,127 da random forest (E1). O boosting fica como final pelo menor erro dentro da
+  região de treino, pelas restrições monotônicas e pelo SHAP exato.
+- O ganho do novo sorteio está nas ameaças de VD alto, que agora estão no treino: o erro cai
+  pela metade ali. Nos encontros do meio da referência os dois modelos empatam (os intervalos
+  se sobrepõem); ali o erro ainda é de 15 pontos, e é o limite atual das features.
 - O modelo imita o simulador. Nada aqui mostra quanto um encontro mata numa mesa real.
 
-Curva de aprendizado, ablação de features e estabilidade entre sementes
-([reports/experiments/summary.md](reports/experiments/summary.md), `make experiments`):
+Experimentos ([reports/experiments/summary.md](reports/experiments/summary.md) e
+[generalization.md](reports/experiments/generalization.md), `make experiments generalization`):
 
-- **Curva de aprendizado**: a logística chega a ROC-AUC 0,968 com só 1.000 combates; o boosting
-  precisa de 5.000 para chegar perto e empata com ela em MAE (0,049) a partir de 25.000.
-- **Ablação**: só a razão do livro dá MAE 0,296 mesmo no boosting; somar PV e Defesa leva a
-  0,132 e somar o dano esperado por rodada leva a 0,065. Sem as duas features de rodadas, o
-  boosting quase não perde (0,052), mas a logística vai de 0,048 a 0,059: ela depende das
-  features engenheiradas, o boosting consegue recombiná-las.
-- **Estabilidade**: em 3 sementes (split, dobras e modelo novos) o boosting varia ±0,001 em
-  todas as métricas, e as 5 features mais importantes no SHAP são as mesmas, na mesma ordem
-  (correlação de Spearman média 0,973 entre as ordens completas).
+- **Sem as features de VD** (soma, máximo e razão VD/NEX), o boosting piora de 0,068 para 0,075
+  de MAE: elas ficam.
+- **Calibração isotônica** não mudou nada (MAE 0,069 com, 0,068 sem; Brier igual) e saiu: o
+  SHAP agora decompõe exatamente a probabilidade mostrada.
+- **Ameaças nunca vistas** (E1a, seis ameaças de VD 20 a 340 tiradas do treino): o boosting e a
+  logística não perdem nada nos encontros com elas na referência (0,067 e 0,079); nas de VD alto
+  perto da fronteira o boosting vai de 0,014 a 0,026, a logística fica em 0,012.
+- **Orçamento de simulação** (E2): o modelo (MAE 0,068) fica entre 1 simulação (0,106) e 5
+  (0,055), o equivalente a umas 3 simulações novas, em ~6 ms com SHAP. Uma simulação custa
+  ~0,3 ms, então o Monte Carlo de 1.000 simulações (~0,3 s) segue sendo a confirmação.
 
 O relatório completo está em [docs/relatorio.md](docs/relatorio.md).
 
@@ -134,22 +155,24 @@ as mesmas métricas. Resultado esperado (catálogo genérico, escala pequena, en
 não são os da tabela acima):
 
 ```text
-b5968289ff7b1ee5439812091eeca552ea5643d52a911ad74e1867e52c211740 data/raw/small.parquet
-8d134545d422a6a3cf6a8d456ce27acd4836cba649c93763f738847e7bfc123c data/reference/small.parquet
+28176dd6a8bb934727662c9f62512e159b62d6ea1fe6e8cb18f366bb4b875a4d data/raw/small.parquet
+a58c535419b547bd82ae3c06cf381c0d7f13652531a6c1dbc2a29543a0b3fc5b data/reference/small.parquet
 
 label           model                ROC-AUC  PR-AUC   Brier log loss MAE vs MC
-tpk             rulebook               0.828   0.759   0.184    0.558     0.340
-tpk             logistic               0.977   0.975   0.059    0.195     0.047
-tpk             random_forest          0.976   0.972   0.062    0.205     0.062
-tpk             boosting_calibrated    0.976   0.970   0.061    0.199     0.050
-any_agent_death rulebook               0.810   0.834   0.177    0.550     0.313
-any_agent_death logistic               0.970   0.981   0.067    0.215     0.040
-any_agent_death random_forest          0.966   0.978   0.068    0.229     0.049
-any_agent_death boosting_calibrated    0.968   0.979   0.069    0.225     0.046
+tpk             rulebook               0.882   0.906   0.133    0.418     0.222
+tpk             logistic               0.960   0.969   0.075    0.251     0.064
+tpk             random_forest          0.964   0.975   0.073    0.239     0.070
+tpk             boosting_calibrated    0.966   0.975   0.070    0.230     0.063
+any_agent_death rulebook               0.854   0.927   0.133    0.417     0.200
+any_agent_death logistic               0.946   0.973   0.081    0.265     0.054
+any_agent_death random_forest          0.947   0.978   0.083    0.263     0.056
+any_agent_death boosting_calibrated    0.947   0.977   0.083    0.267     0.048
 ```
 
-Para os números da tabela acima: `make data reference train` com o catálogo real (local) e
-`make experiments` para o registro de experimentos.
+Para os números da tabela acima: `make data reference train` com o catálogo real (local),
+`make high-vd evaluation` para os conjuntos de VD alto e `make experiments generalization` para o
+registro de experimentos. A chave `boosting_calibrated` das tabelas é o boosting final; o nome
+ficou pelo contrato da API.
 
 ## Demo
 
@@ -183,14 +206,14 @@ Métricas do modelo genérico (50.000 combates, 300 encontros de referência × 
 
 ```text
 label           model                ROC-AUC  PR-AUC   Brier log loss MAE vs MC
-tpk             rulebook               0.838   0.754   0.183    0.568     0.332
-tpk             logistic               0.976   0.974   0.062    0.198     0.045
-tpk             random_forest          0.976   0.973   0.061    0.197     0.048
-tpk             boosting_calibrated    0.977   0.974   0.060    0.192     0.042
-any_agent_death rulebook               0.815   0.829   0.178    0.562     0.314
-any_agent_death logistic               0.973   0.984   0.064    0.205     0.031
-any_agent_death random_forest          0.972   0.983   0.065    0.209     0.040
-any_agent_death boosting_calibrated    0.973   0.983   0.064    0.204     0.029
+tpk             rulebook               0.865   0.890   0.142    0.443     0.222
+tpk             logistic               0.958   0.968   0.077    0.255     0.072
+tpk             random_forest          0.964   0.976   0.073    0.238     0.062
+tpk             boosting_calibrated    0.967   0.978   0.071    0.229     0.055
+any_agent_death rulebook               0.835   0.919   0.132    0.421     0.189
+any_agent_death logistic               0.950   0.978   0.075    0.246     0.053
+any_agent_death random_forest          0.958   0.984   0.071    0.229     0.048
+any_agent_death boosting_calibrated    0.961   0.985   0.068    0.220     0.041
 ```
 
 ### API e interface React
@@ -253,12 +276,14 @@ falhar, as funções de `ordem_tpk.demo` rodam direto numa célula do notebook.
 
 - **O número é do simulador.** O modelo foi validado contra o mesmo simulador que gerou os
   dados; não houve validação com mesas reais.
-- **Mecânicas que faltam.** Sem rituais, poderes de classe, Sanidade, posicionamento, fuga e
-  reações, o risco tende a sair alto demais contra ameaças físicas e baixo demais contra
-  ameaças que ferem com ritual ou dano mental. Quanto maior o NEX, mais isso pesa: o agente
-  simulado de NEX alto não tem os poderes e rituais que fazem a força dele numa mesa, então o
-  P(TPK) em NEX alto é pessimista.
-- **Fora do treino.** O modelo só viu NEX 5% a 99%, 1 a 5 agentes e as 28 ameaças sorteáveis.
+- **Mecânicas que faltam.** O simulador tem um recorte dos poderes e um ritual de dano por
+  círculo (ADR 0008), mas não tem trilhas, cura, Sanidade, posicionamento, fuga e reações: o
+  risco tende a sair alto demais contra ameaças físicas e baixo demais contra ameaças que ferem
+  com dano mental ou habilidades não modeladas.
+- **Ameaças aproximadas.** As 22 ameaças de VD 180 a 400 estão no treino, mas as habilidades
+  especiais delas (regeneração, auras, ações extras) o simulador só aproxima
+  (`approximated_threats`, ADR 0009).
+- **Fora do treino.** O modelo só viu NEX 5% a 99%, 1 a 5 agentes e as 50 ameaças sorteáveis.
   Fora disso, confie no Monte Carlo, não na previsão.
 - **Apoio, não veredito.** O número não substitui a conversa da mesa nem o combinado da sessão
   zero sobre letalidade. Use para proteger a party, não para garantir mortes.
