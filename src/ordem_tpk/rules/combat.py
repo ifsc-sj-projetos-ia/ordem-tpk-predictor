@@ -7,6 +7,7 @@ from random import Random
 from ordem_tpk.rules.attack import resolve_attack
 from ordem_tpk.rules.being import Being, Side, Status
 from ordem_tpk.rules.dice import roll_test
+from ordem_tpk.rules.rituals import cast_ritual, tick_sustained
 from ordem_tpk.rules.tactics import plan_turn
 from ordem_tpk.rules.wounds import begin_turn
 
@@ -93,6 +94,7 @@ def run_combat(
 def _play_round(rng: Random, order: Sequence[Being], choose_target: TargetPolicy) -> bool:
     """Play every turn of one round; True as soon as one side has nobody standing."""
     for being in order:
+        tick_sustained(rng, being)
         if begin_turn(being):
             _take_attack_action(rng, being, order, choose_target)
         if _side_down(order, Side.PARTY) or _side_down(order, Side.THREATS):
@@ -105,9 +107,18 @@ def _take_attack_action(
 ) -> None:
     enemies = [being for being in order if being.side is not attacker.side and being.is_active]
     target = choose_target(attacker, enemies, rng)
-    plan = plan_turn(attacker, target)
+    allies = [being for being in order if being.side is attacker.side and being is not attacker]
+    plan = plan_turn(
+        attacker,
+        target,
+        allies_standing=any(ally.is_active for ally in allies),
+        sustaining=any(enemy.sustained and enemy.sustained.caster is attacker for enemy in enemies),
+    )
     attacker.effort_points -= plan.effort_cost
-    resolve_attack(rng, plan.attack, target)
+    if plan.ritual is None:
+        resolve_attack(rng, plan.attack, target)
+        return
+    cast_ritual(rng, attacker, plan.ritual, enemies if plan.ritual.area else [target])
 
 
 def _side_down(beings: Sequence[Being], side: Side) -> bool:

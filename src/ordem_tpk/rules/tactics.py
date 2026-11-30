@@ -1,5 +1,13 @@
 """How a being spends its turn and its PE (docs/adr/0008).
 
+Ritual policy (occultists, rulebook p. 119-132): with PE for it, cast the highest-circle
+damage ritual unlocked (ties by expected damage) instead of attacking, skipping
+- a ritual the target takes no damage from;
+- a ritual that hits allies (Deflagração de Energia) while any ally still stands, since the
+  simulator has no positions to keep allies out of the area;
+- a sustained ritual while the caster already sustains one (one at a time, p. 120).
+A ritual's base cost is its minimum, which the PE limit always allows (p. 23).
+
 Ataque Especial policy (rulebook p. 24), one step per attack, paid from the turn's PE:
 - a likely miss (hit chance below ``LIKELY_HIT``) gets the cheapest step that makes the hit
   likely, on the attack test; when no step can, the PE is kept for a target it can hit;
@@ -10,25 +18,33 @@ from dataclasses import dataclass, replace
 
 from ordem_tpk.rules.attack import best_attack, expected_damage, hit_probability
 from ordem_tpk.rules.being import Attack, Being
-from ordem_tpk.rules.powers import AttackBoost
+from ordem_tpk.rules.powers import AttackBoost, DamageRitual
+from ordem_tpk.rules.rituals import expected_ritual_damage
 
 LIKELY_HIT = 0.5
 
 
 @dataclass(frozen=True)
 class TurnPlan:
-    """The attack a being makes this turn and the PE it pays for it."""
+    """What a being does this turn: cast ``ritual`` if set, else make ``attack``; and the PE
+    it pays for it."""
 
     attack: Attack
     effort_cost: int = 0
+    ritual: DamageRitual | None = None
 
 
-def plan_turn(attacker: Being, target: Being) -> TurnPlan:
-    """The best attack against ``target``, boosted by Ataque Especial per the policy above.
+def plan_turn(
+    attacker: Being, target: Being, *, allies_standing: bool = True, sustaining: bool = False
+) -> TurnPlan:
+    """A ritual or the best attack against ``target``, per the policies above.
 
     ``plan_turn(combatant, zombie).effort_cost`` -> 2 when +5 turns a miss into a hit.
     """
     attack = best_attack(attacker, target)
+    ritual = choose_ritual(attacker, target, allies_standing, sustaining)
+    if ritual is not None:
+        return TurnPlan(attack, ritual.cost, ritual)
     steps = affordable_steps(attacker)
     if not steps:
         return TurnPlan(attack)
@@ -40,6 +56,28 @@ def plan_turn(attacker: Being, target: Being) -> TurnPlan:
         return TurnPlan(attack)
     step = min(reaching, key=lambda option: option.cost)
     return TurnPlan(_with_test_bonus(attack, step.bonus), step.cost)
+
+
+def choose_ritual(
+    caster: Being, target: Being, allies_standing: bool, sustaining: bool
+) -> DamageRitual | None:
+    """The ritual the policy above casts at ``target``, or None to attack instead.
+
+    ``choose_ritual(occultist, zombie, allies_standing=True, sustaining=False).circle``
+    """
+    dc = caster.powers.ritual_dc
+    usable = [
+        ritual
+        for ritual in caster.powers.rituals
+        if ritual.cost <= caster.effort_points
+        and not (ritual.hits_allies and allies_standing)
+        and not (ritual.sustained and sustaining)
+    ]
+    ranked = [
+        (ritual.circle, expected_ritual_damage(ritual, dc, target), ritual) for ritual in usable
+    ]
+    hurting = [entry for entry in ranked if entry[1] > 0]
+    return max(hurting, key=lambda entry: entry[:2])[2] if hurting else None
 
 
 def affordable_steps(being: Being) -> list[AttackBoost]:
@@ -55,12 +93,17 @@ def affordable_steps(being: Being) -> list[AttackBoost]:
     return [step for step in steps if step.cost <= min(cap, being.effort_points)]
 
 
-def expected_turn_damage(attacker: Being, target: Being) -> float:
-    """Expected damage of the turn ``plan_turn`` picks, with the attacker's current PE.
+def expected_turn_damage(attacker: Being, target: Being, allies_standing: bool = True) -> float:
+    """Expected damage on ``target`` of the turn ``plan_turn`` picks, with the attacker's
+    current PE.
 
+    shortcut: counts only the first strike on ``target``; an area ritual's other targets and
+    a sustained ritual's later strikes are left out. Upgrade if the features need them.
     ``expected_turn_damage(combatant, zombie) > expected_damage(sword, zombie.defense, ...)``
     """
-    plan = plan_turn(attacker, target)
+    plan = plan_turn(attacker, target, allies_standing=allies_standing)
+    if plan.ritual is not None:
+        return expected_ritual_damage(plan.ritual, attacker.powers.ritual_dc, target)
     return expected_damage(plan.attack, target.defense, target.defenses)
 
 

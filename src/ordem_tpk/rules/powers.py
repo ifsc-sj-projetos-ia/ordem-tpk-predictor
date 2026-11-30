@@ -1,4 +1,4 @@
-"""Class powers that grow with NEX: effort points and the combatant's Ataque Especial.
+"""Class powers that grow with NEX: effort points, Ataque Especial and damage rituals.
 
 The class-wide numbers come from configs/rules.yaml and configs/powers.yaml (docs/adr/0008);
 ``agent_powers`` resolves them for one agent at one NEX.
@@ -6,6 +6,10 @@ The class-wide numbers come from configs/rules.yaml and configs/powers.yaml (doc
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+
+from ordem_tpk.rules.damage import DamageComponent
+
+EFFORT_LIMIT_TERM = "effort_limit"
 
 
 @dataclass(frozen=True)
@@ -19,6 +23,29 @@ class AttackBoost:
 
 
 @dataclass(frozen=True)
+class DamageRitual:
+    """A direct-damage ritual in its base form (rulebook p. 119-132, docs/adr/0008).
+
+    The rolled damage is multiplied by ``times``; each target rolls ``save`` against the
+    caster's ritual DC and takes half (``half_on_save``) or nothing on a success.
+    """
+
+    ritual_id: str
+    circle: int
+    from_nex: int
+    cost: int
+    damage: DamageComponent
+    save: str
+    times: int = 1
+    half_on_save: bool = True
+    # Hits every enemy instead of one target (targets: all_in_area).
+    area: bool = False
+    hits_allies: bool = False
+    # Strikes again on each target turn while the caster pays 1 PE (rulebook p. 120, 132).
+    sustained: bool = False
+
+
+@dataclass(frozen=True)
 class ClassPowers:
     """A class's power progression, before any NEX is chosen; the default has no powers."""
 
@@ -27,6 +54,10 @@ class ClassPowers:
     special_attack: tuple[AttackBoost, ...] = ()
     # (from_nex, PE limit per turn) in ascending NEX (rulebook p. 23).
     effort_limits: tuple[tuple[int, int], ...] = ()
+    rituals: tuple[DamageRitual, ...] = ()
+    ritual_dc_base: int = 0
+    # Each term is "effort_limit" or an attribute name (rulebook p. 78, 121).
+    ritual_dc_terms: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -36,6 +67,8 @@ class Powers:
     max_effort_points: int = 0
     effort_limit: int = 0
     special_attack: tuple[AttackBoost, ...] = ()
+    rituals: tuple[DamageRitual, ...] = ()
+    ritual_dc: int = 0
 
 
 def effort_limit_at(limits: Sequence[tuple[int, int]], nex: int) -> int:
@@ -52,7 +85,8 @@ def agent_powers(
     powers: ClassPowers, nex: int, levels_after_first: int, attributes: Mapping[str, int]
 ) -> Powers:
     """The powers of an agent at ``nex``: PE = initial + Presence, then per level + Presence
-    (rulebook p. 25, 29, 33), and the Ataque Especial steps already reached.
+    (rulebook p. 25, 29, 33), the Ataque Especial steps and rituals already reached, and the
+    ritual DC, base plus its terms (p. 78, 121).
 
     >>> agent_powers(ClassPowers(2, 2), 10, 1, {"presence": 1}).max_effort_points
     6
@@ -60,8 +94,23 @@ def agent_powers(
     presence = attributes["presence"]
     effort = powers.effort_initial + presence
     effort += levels_after_first * (powers.effort_per_level + presence)
+    limit = effort_limit_at(powers.effort_limits, nex)
+    dc_terms = (_dc_term(term, limit, attributes) for term in powers.ritual_dc_terms)
     return Powers(
         max_effort_points=effort,
-        effort_limit=effort_limit_at(powers.effort_limits, nex),
+        effort_limit=limit,
         special_attack=tuple(step for step in powers.special_attack if nex >= step.from_nex),
+        rituals=tuple(ritual for ritual in powers.rituals if nex >= ritual.from_nex),
+        ritual_dc=powers.ritual_dc_base + sum(dc_terms),
     )
+
+
+def _dc_term(term: str, limit: int, attributes: Mapping[str, int]) -> int:
+    if term == EFFORT_LIMIT_TERM:
+        return limit
+    if term not in attributes:
+        raise ValueError(
+            f"ritual DC term {term!r} is unknown; expected {EFFORT_LIMIT_TERM!r} or one of "
+            f"{sorted(attributes)}"
+        )
+    return attributes[term]

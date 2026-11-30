@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
-from ordem_tpk.rules.powers import Powers
+from ordem_tpk.rules.powers import DamageRitual, Powers
 
 
 class Side(Enum):
@@ -43,6 +43,16 @@ class Attack:
     multiplier: int = 2
 
 
+@dataclass(frozen=True)
+class SustainedRitual:
+    """A sustained ritual still hurting its target (rulebook p. 120): who keeps it up, and
+    how many saves in a row the target has passed (two end it, p. 132)."""
+
+    caster: "Being"
+    ritual: DamageRitual
+    passes: int = 0
+
+
 @dataclass
 class Being:
     """A combatant's stats plus its mutable wound state during one simulated combat.
@@ -69,6 +79,7 @@ class Being:
     effort_points: int = field(init=False)
     status: Status = field(init=False, default=Status.ACTIVE)
     dying_turns: int = field(init=False, default=0)
+    sustained: SustainedRitual | None = field(init=False, default=None)
 
     def __post_init__(self) -> None:
         if self.max_hit_points <= 0:

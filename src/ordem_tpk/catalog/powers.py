@@ -11,6 +11,7 @@ from ordem_tpk.catalog.fields import (
     require_mapping,
     require_str,
 )
+from ordem_tpk.catalog.rituals import RitualRules, parse_ritual_rules
 from ordem_tpk.rules.agents import (
     MODIFICATION_TARGETS,
     ClassRules,
@@ -19,6 +20,8 @@ from ordem_tpk.rules.agents import (
 )
 
 PROTECTION_NAMES = frozenset({"light", "heavy", "shield"})
+# Only the occultist casts rituals in the simulator (docs/adr/0008).
+RITUAL_CASTER = "occultist"
 
 
 @dataclass(frozen=True)
@@ -30,19 +33,32 @@ class PowersSection:
     protection_modifications: Mapping[str, ProtectionModification] = field(default_factory=dict)
     # (from_nex, PE limit per turn) in ascending NEX (rulebook p. 23).
     effort_limits: tuple[tuple[int, int], ...] = ()
+    rituals: RitualRules = field(default_factory=RitualRules)
 
 
 def with_powers(class_rules: ClassRules, powers: PowersSection) -> ClassRules:
-    """``class_rules`` with the powers.yaml numbers every class shares, such as the PE limit.
+    """``class_rules`` with its powers.yaml numbers: the PE limit for every class, the damage
+    rituals and their DC for the occultist (docs/adr/0008).
 
     ``with_powers(combatant, parse_powers(doc)).powers.effort_limits[0] == (5, 1)``
     """
     class_powers = replace(class_rules.powers, effort_limits=powers.effort_limits)
+    if class_rules.name == RITUAL_CASTER:
+        rituals = powers.rituals
+        class_powers = replace(
+            class_powers,
+            rituals=rituals.rituals,
+            ritual_dc_base=rituals.dc_base,
+            ritual_dc_terms=rituals.dc_terms,
+        )
     return replace(class_rules, powers=class_powers)
 
 
 def parse_powers(doc: object) -> PowersSection:
     """Read the powers document; ``protection_modifications`` may be absent.
+
+    ``expert`` (Perito) is not read: the book bars it from attack tests (p. 28) and agents
+    roll no saves against threats here, so it would change nothing in combat (ADR 0008).
 
     ``parse_powers(yaml.safe_load(powers_text)).weapon_modifications["accurate"].attack_bonus``
     """
@@ -55,6 +71,7 @@ def parse_powers(doc: object) -> PowersSection:
             powers.get("protection_modifications", []), parse_protection_modification
         ),
         effort_limits=_effort_limits(require_key(powers, "effort_limit_per_turn", "powers")),
+        rituals=parse_ritual_rules(powers),
     )
 
 

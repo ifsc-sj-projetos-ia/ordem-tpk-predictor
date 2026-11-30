@@ -52,13 +52,89 @@ def weapon_mod(**overrides: Any) -> dict[str, Any]:
     return entry | overrides
 
 
+def ritual(**overrides: Any) -> dict[str, Any]:
+    entry = {
+        "circle": 1,
+        "from_nex": 5,
+        "id": "zap",
+        "cost": 1,
+        "action": "standard",
+        "damage": {"dice": 2, "sides": 6, "bonus": 1, "times": 1},
+        "damage_type": "electricity",
+        "targets": 1,
+        "area_hits_allies": False,
+        "save": "reflexes",
+        "save_effect": "half",
+        "range": "short",
+        "sustained": False,
+    }
+    return entry | overrides
+
+
 def powers_doc(**overrides: Any) -> dict[str, Any]:
     """A minimal made-up powers document; real numbers stay in configs/powers.yaml."""
     doc = {
         "weapon_modifications": [weapon_mod()],
         "effort_limit_per_turn": [{"from_nex": 5, "limit": 1}, {"from_nex": 15, "limit": 3}],
+        "ritual_circle_by_nex": [{"from_nex": 5, "circle": 1}, {"from_nex": 20, "circle": 2}],
+        "ritual_cost_by_circle": {1: 1, 2: 4},
+        "rituals": [
+            ritual(),
+            ritual(
+                id="blast",
+                circle=2,
+                from_nex=20,
+                cost=4,
+                targets="all_in_area",
+                area_hits_allies=True,
+                save_effect="none",
+                sustained=True,
+            ),
+        ],  # fmt: skip
+        "ritual_dc": {"base": 10, "add": ["effort_limit", "presence"]},
     }
     return doc | overrides
+
+
+def test_project_rituals_follow_their_circles() -> None:
+    rituals = parse_powers(read("powers.yaml")).rituals
+    assert [spell.circle for spell in rituals.rituals] == [1, 2, 3, 4]
+    assert (rituals.dc_base, rituals.dc_terms) == (10, ("effort_limit", "presence"))
+    burst = rituals.rituals[3]
+    assert (burst.times, burst.area, burst.hits_allies, burst.sustained) == (10, True, True, False)
+
+
+def test_only_the_occultist_gets_rituals() -> None:
+    catalog = build_catalog(
+        read("rules.yaml"), read("generic_threats.yaml"), read("encounters.yaml"), powers_doc()
+    )
+    occultist = catalog.classes["occultist"].powers
+    assert [spell.ritual_id for spell in occultist.rituals] == ["zap", "blast"]
+    assert occultist.ritual_dc_terms == ("effort_limit", "presence")
+    assert catalog.classes["combatant"].powers.rituals == ()
+    zap, blast = occultist.rituals
+    assert (zap.damage.bonus, zap.save, zap.half_on_save, zap.area) == (1, "reflexes", True, False)
+    assert (blast.half_on_save, blast.area, blast.hits_allies, blast.sustained) == (
+        False,
+        True,
+        True,
+        True,
+    )
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        (ritual(cost=2), r"has from_nex 5 and cost 2; expected \(5, 1\) for circle 1"),
+        (ritual(targets=3), "targets is 3; expected 1 or 'all_in_area'"),
+        (ritual(save="luck"), "save is 'luck'; expected one of"),
+        (ritual(action="swift"), "action is 'swift'"),
+        (ritual(sustained="yes"), "sustained must be true or false, got 'yes'"),
+    ],
+)
+def test_malformed_ritual_names_the_value(entry: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        parse_powers(powers_doc(rituals=[entry]))
 
 
 def test_protection_modifications_are_optional() -> None:

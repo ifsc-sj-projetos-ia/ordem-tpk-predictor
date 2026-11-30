@@ -46,6 +46,7 @@ commit em que é usado pela primeira vez.
 | Perito | `expert` | Poder do especialista: PE por um dado extra num teste de perícia escolhida, nunca Luta ou Pontaria |
 | Ritual | `ritual` | Efeito paranormal conjurado com PE; acerta sem teste de ataque, o alvo faz teste de resistência |
 | Círculo | `circle` | Nível de um ritual (1º a 4º); o NEX do ocultista libera cada círculo e fixa o custo em PE |
+| Área (de ritual) | `area` (`all_in_area`) | Ritual que atinge todos os inimigos; o que atinge aliados (`hits_allies`) só é conjurado sem aliado de pé |
 | Sustentado | `sustained` | Ritual que se mantém pagando 1 PE no início de cada turno do conjurador |
 
 ## Combate
