@@ -134,3 +134,11 @@ Mecânicas que o simulador não modela; a demo as lista no aviso fixo (RF01.e).
 | Resposta principal | `monte_carlo_leads` | Qual número a tela destaca: o modelo, ou a simulação quando o modelo não serve |
 | Veredito (tranquilo, tenso, perigoso, mortal) | `verdict` | Palavra e cor da faixa de P(TPK): <5%, 5–15%, 15–35%, >35% (RF01.b) |
 | "x em 100 combates" | `natural_frequency` | Probabilidade dita como frequência (RF01.a) |
+
+## Registro de runs
+
+| Termo | Nome no código | Significado |
+|---|---|---|
+| Run | `run` | Uma execução registrada no MLflow: geração de dataset, treino ou experimento |
+| Run filho | child run | Run aberto dentro de outro: um por modelo no treino, um por experimento |
+| Versão do simulador | `simulator_version` | SHA-256 de `configs/` e `src/ordem_tpk/rules`; muda quando uma regra muda |

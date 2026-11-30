@@ -84,6 +84,7 @@ omit = [
     "src/ordem_tpk/model/artifact_files.py",
     "src/ordem_tpk/model/report_figures.py",
     "src/ordem_tpk/sheets/files.py",
+    "src/ordem_tpk/tracking_mlflow.py",
 ]
 
 [[tool.mypy.overrides]]
