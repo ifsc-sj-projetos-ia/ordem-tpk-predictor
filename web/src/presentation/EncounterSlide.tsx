@@ -114,7 +114,7 @@ export function EncounterSlide({
   );
 }
 
-const card = "grid content-start gap-2 border border-accent/40 bg-black/40 px-6 py-4";
+const card = "grid content-start gap-2 border border-accent/40 bg-panel/70 px-6 py-4";
 
 /** One part per step: hidden parts keep their room, so nothing jumps; opacity and a short rise. */
 function Reveal({
