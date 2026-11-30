@@ -72,6 +72,15 @@ commit em que é usado pela primeira vez.
 | RD (resistência a dano) | `resistance` | Reduz o dano de um tipo |
 | Arma de disparo/fogo | `firing` | Não soma Força ao dano |
 | Arremesso | `thrown` | Soma Força ao dano |
+| Surpreendido | `surprise` (`surprised`) | Lado que não percebeu o inimigo: desprevenido e sem turno na 1ª rodada; sem bloqueio nem esquiva |
+| Desprevenido | `flat_footed` | –5 na Defesa e –1 dado em Reflexos |
+| Indefeso | `helpless` | Desprevenido com –10 na Defesa no lugar de –5 |
+| Inconsciente | `unconscious` | Indefeso, sem ações nem reações; cura de 1+ PV encerra |
+| Machucado | `hurt` | Com metade dos PV ou menos; alguns poderes de trilha dependem disso |
+| Reação defensiva | `defensive_reaction` | Bloqueio, contra-ataque ou esquiva: uma por rodada, exige a perícia treinada |
+| Bloqueio | `block` | Reação contra ataque corpo a corpo: RD igual ao bônus de Fortitude |
+| Contra-ataque | `counterattack` | Reação a um ataque corpo a corpo que errou: um ataque contra o atacante |
+| Esquiva | `dodge` | Reação contra ataque: soma o bônus de Reflexos na Defesa |
 
 ## Tipos de dano e elementos
 
@@ -89,7 +98,6 @@ Mecânicas que o simulador não modela; a demo as lista no aviso fixo (RF01.e).
 |---|---|---|
 | Poder de classe, trilha | `class_power` | Habilidades que a classe e a trilha ganham com o NEX; só as de `configs/powers.yaml` entram (ADR 0008) |
 | Posicionamento, cobertura, fuga | `positioning` | Onde cada ser está na cena; a simulação não tem mapa |
-| Reação defensiva (esquiva, bloqueio) | `defensive_reaction` | Reação que reduz um ataque recebido |
 | Habilidade especial (de criatura) | `special_ability` | Poder da ficha da criatura além dos ataques |
 
 ## Demo

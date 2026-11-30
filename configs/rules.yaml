@@ -1,8 +1,8 @@
 # Combat rules for Ordem Paranormal RPG, 1st edition (rulebook v1.3).
 # Every number cites its BOOK page (PDF page - 10) and was checked against the page image.
-# Scope: attacks, Defense, damage, criticals, HP, dying, plus the powers, rituals and item
-# modifications of configs/powers.yaml (docs/adr/0008). Sanity, positioning and the other
-# class powers are out of scope; see "deferred" at the bottom.
+# Scope: attacks, Defense, damage, criticals, HP, dying, surprise and defensive reactions,
+# plus the powers, rituals and item modifications of configs/powers.yaml (docs/adr/0008).
+# Positioning and the other class powers are out of scope; see "deferred" at the bottom.
 
 tests:
   # Roll one d20 per attribute point, keep the highest, add the skill grade bonus.  # p. 9
@@ -94,6 +94,53 @@ initiative:  # p. 83
 turn:  # p. 84
   actions: [standard, move]  # one attack (Agredir) per standard action
 
+# Surprise: a side that has not noticed its enemies when combat starts is surprised.  # p. 83
+# Who noticed whom is the GM's call (Perception vs Stealth); the simulator takes it as an
+# encounter input (surprised side: none, agents or threats), default none.
+surprise:
+  # Everyone rolls initiative; the surprised act only from round 2.  # p. 83, p. 84
+  first_round_with_turn: 2
+  # Surprised = flat-footed and cannot take actions.  # p. 311
+  conditions: [flat_footed]
+  can_act: false
+  # Block, dodge (and counterattack) are the exception to "react even when you cannot act".  # p. 85
+  defensive_reactions: false
+  # Other reactions stay allowed (p. 85); surprise ends when the being's round-2 turn starts.
+
+# Conditions the reactions, surprise and trail powers reference.  # p. 310-311
+conditions:
+  # -5 Defense and -1 die on Reflexes tests.  # p. 310 (also Tabela 4.4, p. 89)
+  flat_footed: {defense: -5, reflexes_dice: -1}
+  # Flat-footed plus -10 Defense instead of -5, auto-fails Reflexes.  # p. 311
+  helpless: {defense: -10, reflexes_auto_fail: true}
+  # Helpless; no actions, no reactions. Healing 1+ HP ends it.  # p. 311, p. 88
+  unconscious: {helpless: true, can_act: false, reactions: false}
+  # At half max HP or less; no penalty by itself, trail powers key on it.  # p. 88, p. 311
+  hurt: {hit_points_fraction_at_most: 0.5}
+
+# Defensive reactions: one of the three per round, by the defender.  # p. 88
+# Block and dodge are declared BEFORE the attacker rolls; counterattack after a melee miss.
+# skill_bonus = the flat bonus of that skill test (grade bonus plus flat modifiers), not dice.
+# Not usable while surprised (see surprise) or unconscious (see conditions).
+defensive_reactions:
+  per_round: 1
+  block:  # bloqueio
+    requires_trained: fortitude
+    trigger: targeted_by_melee_attack
+    declare: before_attack_roll
+    effect: {damage_resistance: skill_bonus, skill: fortitude, applies_to: this_attack}
+  counterattack:  # contra-ataque
+    requires_trained: melee
+    trigger: melee_attack_missed_you
+    declare: after_attack_roll
+    effect: {attack: one_normal_attack, target: the_attacker}
+  dodge:  # esquiva
+    requires_trained: reflexes
+    trigger: targeted_by_attack  # melee or ranged
+    declare: before_attack_roll
+    effect: {defense_bonus: skill_bonus, skill: reflexes, applies_to: this_attack}
+# Any other reaction (trail powers) has no per-round cap unless the power says so.  # p. 85
+
 wounds:  # p. 88
   # At 0 HP: unconscious and dying. Starting 3 turns dying in the same scene = death.
   dying_turns_to_death: 3
@@ -167,8 +214,6 @@ encounter_balance:
 
 # Rules read but deferred past the level-1 simulator.
 deferred:
-  - defensive_reactions  # block, counterattack, dodge (p. 88)
-  - special_situations   # flanking, cover, prone (p. 89)
+  - special_situations   # flanking, cover, prone (p. 89); no map, docs/adr/0009
   - sanity               # mental damage, disturbing presence; damage rituals are modeled
   - tracks_and_other_class_powers  # docs/adr/0008 lists the modeled ones
-  - surprise             # p. 83
