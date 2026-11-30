@@ -191,6 +191,12 @@ describe("ResultBar", () => {
     expect(screen.queryByRole("button", { name: /Simular/ })).not.toBeInTheDocument();
   });
 
+  it("drops an interval that rounds to the number itself", () => {
+    const none = { ...SIMULATED, p_tpk: { value: 0, low: 0, high: 0.004 } };
+    bar({ status: "done", simulation: none });
+    expect(screen.getAllByText("0%")).toHaveLength(1);
+  });
+
   it("says it is running while the simulation runs", () => {
     bar({ status: "running" });
     expect(screen.getByText("simulando 1.000…")).toBeInTheDocument();

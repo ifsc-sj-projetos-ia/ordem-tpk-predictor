@@ -124,8 +124,10 @@ export function SimulationFigure({
 }) {
   if (state.status === "done") {
     const { p_tpk: p, n } = state.simulation;
-    const interval =
+    // An interval that rounds to one value ("0%") would only repeat the number beside it.
+    const range =
       p.low !== undefined && p.high !== undefined ? formatInterval(p.low, p.high) : undefined;
+    const interval = range?.includes("–") ? range : undefined;
     return (
       <Figure
         label="Simulação"
