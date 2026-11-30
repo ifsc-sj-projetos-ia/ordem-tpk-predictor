@@ -1,0 +1,6 @@
+/* The tasteskill kit (assets/, unchanged copies) inside a cascade layer placed after Tailwind's
+   preflight and before its utilities: the kit's system (hero frame, .wrap, .nav, .btn, focus
+   ring) beats the reset, and Tailwind utilities on a component beat the kit.
+   This file loads before the app's CSS, so this first @layer statement fixes the order. */
+@layer theme, base, kit, components, utilities;
+@import url("/assets/system.css") layer(kit);

@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- tasteskill deal (plan line 2): kind software; brand palette from the brief (near-black
+     #0E0E10, bone #EDEBE6, one blood red #C8102E; light: paper, ink, #B00020) through
+     start.mjs brand, because the brief fixes the Ordem identity colours; pairing epilogue
+     (Epilogue + JetBrains Mono, bundled); radius sharp; buttons solid; mark: an original
+     diamond sigil. App screen, so no dealt hero layout, close or footer. -->
+<html
+  lang="pt-BR"
+  data-type="software"
+  data-radius="sharp"
+  data-buttons="solid"
+  data-motion
+  data-theme="dark"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Ordem · TPK: calculadora de risco para mestres de Ordem Paranormal</title>
+    <meta
+      name="description"
+      content="Monte o grupo e as ameaças e veja na hora a chance de TPK, a de uma morte e o veredito do livro."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="Ordem · TPK: calculadora de risco para mestres de Ordem Paranormal"
+    />
+    <meta
+      property="og:description"
+      content="A chance de TPK de um combate de Ordem Paranormal, na hora."
+    />
+    <meta property="og:image" content="/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0e0e10" />
+    <meta name="site-kind" content="software" />
+    <meta name="page-type" content="software" />
+    <!-- the kit's system.css in a cascade layer under the Tailwind utilities -->
+    <link rel="stylesheet" href="/kit-layers.css" />
+    <!-- the kit's hover and press layer, linked as the kit expects; it styles only kit classes -->
+    <link rel="stylesheet" href="/assets/motion/motion.css" />
+    <script>
+      try {
+        // ?tema=claro forces the light theme (screenshots, a bright room); else the stored choice
+        if (/[?&]tema=claro/.test(location.search) || localStorage.getItem("ordem-tpk-theme") === "light")
+          document.documentElement.dataset.theme = "light";
+      } catch (e) {}
+    </script>
+    <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+    <script type="module" crossorigin src="/assets/main-C3zByGgr.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/main-CuuR9Stu.css">
+  </head>
+  <body>
+    <header class="nav"></header>
+    <main id="top"></main>
+    <script type="module" src="/assets/system.js"></script>
+    <script type="module" src="/assets/motion/motion.js"></script>
+  </body>
+</html>
