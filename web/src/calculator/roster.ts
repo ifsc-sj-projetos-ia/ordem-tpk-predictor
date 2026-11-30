@@ -3,10 +3,11 @@ import type { AgentSheet, CatalogThreat, ClassId, Presets } from "../api/types";
 // The pure parts of the two select grids: filtering the threat roster, moving through a grid
 // with the arrow keys, and the ready agents taken from the presets.
 
+// Bands with no gap between them, splitting the catalog's 50 threats about in thirds.
 export const VD_BANDS = [
-  { id: "low", label: "VD ≤20", has: (vd: number) => vd <= 20 },
-  { id: "mid", label: "VD 40–60", has: (vd: number) => vd >= 40 && vd <= 60 },
-  { id: "high", label: "VD 80+", has: (vd: number) => vd >= 80 },
+  { id: "low", label: "VD ≤40", has: (vd: number) => vd <= 40 },
+  { id: "mid", label: "VD 60–200", has: (vd: number) => vd > 40 && vd <= 200 },
+  { id: "high", label: "VD 220+", has: (vd: number) => vd > 200 },
 ] as const;
 
 /** Threats without an element (people, animals) filter under this id. */

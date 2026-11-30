@@ -54,8 +54,8 @@ describe("rosters", () => {
   it("filters threats by VD band and element", () => {
     const ids = (band: string, element: string) =>
       filterThreats(MOCK_CATALOG.threats, { band, element }).map((t) => t.challenge_value);
-    expect(ids("low", "")).toEqual([10, 20]);
-    expect(ids("high", "blood")).toEqual([100]);
+    expect(ids("low", "")).toEqual([10, 20, 40]);
+    expect(ids("mid", "blood")).toEqual([100]);
     expect(ids("", "")).toHaveLength(MOCK_CATALOG.threats.length);
     expect(ids("", "none")).toEqual([]);
   });
