@@ -31,7 +31,7 @@ def staged_positive_probability(
 ) -> list[tuple[int, float]]:
     """``(trees, probability)`` of the first row of ``row`` at each of ``stage_marks``.
 
-    One ``staged_predict_proba`` pass costs about 20 ms for 300 trees on one row (WSL2,
+    One ``staged_predict_proba`` pass costs 4 to 20 ms for 300 trees on one row (WSL2,
     2026-11-30), cheap enough to ride along every prediction.
     ``staged_positive_probability(booster, row, 32)[-1][1] == booster.predict_proba(row)[0, 1]``
     """

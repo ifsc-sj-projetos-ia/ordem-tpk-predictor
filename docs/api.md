@@ -248,7 +248,7 @@ modelo numa única chamada, sem SHAP.
 - `/predict` → `model.trajectory`: `[{"trees": 1, "p_tpk": 0.26}, …, {"trees": 300, "p_tpk": 0.047}]`,
   a P(TPK) do boosting depois das primeiras `trees` árvores (`staged_predict_proba`), em até 32
   pontos espaçados do 1º ao último; o último ponto é o modelo inteiro e vale `p_tpk`. Mesmos
-  limites de `p_tpk`. A interface usa para mostrar o modelo somando árvores. Custa ~20 ms por
+  limites de `p_tpk`. A interface usa para mostrar o modelo somando árvores. Custa de 4 a 20 ms por
   pedido; se falhar, o campo não vem e o resto da resposta fica igual.
 - Sem modelo, `model` continua só `{"available": false}`: nenhum desses campos vem (nem como `null`).
 - `/simulate` → `rounds_histogram`: `[{"rounds": 3, "count": 212}]` e `downed_histogram`:
