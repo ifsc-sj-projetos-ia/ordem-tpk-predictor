@@ -63,11 +63,29 @@ class FixedPredictor:
         factors = [("challenge_value_max", 1.2), ("party_size", -0.3), ("nex_min", 0.1)]
         return FixedEstimate(self.p_tpk, min(1.0, self.p_tpk + 0.1), factors)
 
+    def predict_many(self, encounters: Sequence[Mapping[str, float]]) -> list[tuple[float, float]]:
+        return [(self.p_tpk, min(1.0, self.p_tpk + 0.1))] * len(encounters)
+
+
+class CrowdPredictor(FixedPredictor):
+    """Risk grows with the threat count; counts its batch calls, so a test sees one per sweep."""
+
+    def __init__(self) -> None:
+        super().__init__(0.0)
+        self.batches = 0
+
+    def predict_many(self, encounters: Sequence[Mapping[str, float]]) -> list[tuple[float, float]]:
+        self.batches += 1
+        return [(row["threat_count"] / 20, row["threat_count"] / 10) for row in encounters]
+
 
 class BrokenPredictor:
     """Loads, then fails on every encounter, like a model pickled by other library versions."""
 
     def predict(self, features: Mapping[str, float]) -> FixedEstimate:
+        raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
+
+    def predict_many(self, encounters: Sequence[Mapping[str, float]]) -> list[tuple[float, float]]:
         raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
 
 

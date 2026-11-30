@@ -69,6 +69,17 @@ class SimulationRequest(Encounter):
     seed: int = DEFAULT_SEED
 
 
+class Vary(Body):
+    # threat_count needs id and max (checked with the rules, for a Portuguese problem each).
+    kind: Literal["threat_count", "nex"]
+    id: str | None = None
+    max: int | None = Field(default=None, ge=1)
+
+
+class SweepRequest(Encounter):
+    vary: Vary
+
+
 class SuggestRequest(Body):
     class_name: str = Field(alias="class")
     nex: int
@@ -130,6 +141,19 @@ class Prediction(BaseModel):
     book: Book | None = None
     model: ModelAnswer | None = None
     in_training_range: bool | None = None
+    notices: list[Notice] = Field(default_factory=list)
+
+
+class SweepPoint(BaseModel):
+    x: int
+    # Absent when the model is missing or failed; see the sweep's notices.
+    p_tpk: float | None = None
+    p_any_death: float | None = None
+    in_training_range: bool
+
+
+class Sweep(BaseModel):
+    points: list[SweepPoint]
     notices: list[Notice] = Field(default_factory=list)
 
 

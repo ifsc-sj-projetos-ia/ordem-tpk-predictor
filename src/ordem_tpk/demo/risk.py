@@ -34,6 +34,10 @@ class RiskPredictor(Protocol):
 
     def predict(self, features: Mapping[str, float]) -> RiskEstimate: ...
 
+    def predict_many(
+        self, encounters: Sequence[Mapping[str, float]]
+    ) -> Sequence[tuple[float, float]]: ...
+
 
 @dataclass(frozen=True)
 class PredictorStatus:

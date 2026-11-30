@@ -30,6 +30,7 @@ ERROR_MESSAGES: Mapping[str, str] = {
     "too_short": "Precisa de pelo menos {min_length} item(ns).",
     "greater_than_equal": "Deve ser pelo menos {ge}.",
     "less_than_equal": "Deve ser no máximo {le}.",
+    "literal_error": "Deve ser um de {expected}.",
     "json_invalid": "O corpo da requisição não é um JSON válido.",
 }
 UNKNOWN_ERROR = "Valor inválido."
@@ -63,7 +64,13 @@ def translate_error(error: Mapping[str, Any]) -> Problem:
     template = ERROR_MESSAGES.get(str(error.get("type")), UNKNOWN_ERROR)
     return Problem(
         field=field_path(error.get("loc", ())),
-        message=template.format(**error.get("ctx", {})),
+        # Pydantic joins a literal's options with an English "or" ("'nex' or 'age'").
+        message=template.format(
+            **{
+                name: str(value).replace(" or ", " ou ")
+                for name, value in error.get("ctx", {}).items()
+            }
+        ),
     )
 
 

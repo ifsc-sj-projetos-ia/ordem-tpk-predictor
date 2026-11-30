@@ -14,7 +14,7 @@ from starlette.exceptions import HTTPException
 from starlette.responses import Response
 from starlette.types import Scope
 
-from ordem_tpk.api import answers, model_report, schemas, views
+from ordem_tpk.api import answers, encounter_sweep, model_report, schemas, views
 from ordem_tpk.api.context import ApiContext
 from ordem_tpk.api.problems import ProblemsError, problems_handler, request_validation_handler
 from ordem_tpk.api.sheets import encounter_problems, encounter_spec, suggested_sheet
@@ -93,6 +93,12 @@ def predict(body: schemas.Encounter, context: Context) -> schemas.Prediction:
 def simulate(body: schemas.SimulationRequest, context: Context) -> schemas.Simulation:
     spec = encounter_spec(context.demo, body)
     return answers.simulate(context, spec, body.n, body.seed)
+
+
+@router.post("/encounter/sweep", response_model_exclude_none=True)
+def sweep(body: schemas.SweepRequest, context: Context) -> schemas.Sweep:
+    spec = encounter_spec(context.demo, body)
+    return encounter_sweep.sweep(context, spec, body.vary)
 
 
 @router.get("/presentation", response_model_exclude_none=True)

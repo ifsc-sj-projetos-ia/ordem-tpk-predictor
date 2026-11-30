@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
@@ -20,11 +20,17 @@ class FakePredictor:
     def predict(self, features: Mapping[str, float]) -> Prediction:
         return Prediction(0.25, 0.5, [("challenge_to_nex_ratio", 1.2)])
 
+    def predict_many(self, encounters: Sequence[Mapping[str, float]]) -> list[tuple[float, float]]:
+        return [(0.25, 0.5)] * len(encounters)
+
 
 class BrokenPredictor:
     """Loads fine but fails at predict time, like a model built by other library versions."""
 
     def predict(self, features: Mapping[str, float]) -> Prediction:
+        raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
+
+    def predict_many(self, encounters: Sequence[Mapping[str, float]]) -> list[tuple[float, float]]:
         raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
 
 
