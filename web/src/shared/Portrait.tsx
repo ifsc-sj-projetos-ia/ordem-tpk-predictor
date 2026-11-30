@@ -142,8 +142,12 @@ function Silhouette({ cls }: { cls: ClassId }) {
 
 const frame = "relative aspect-square overflow-hidden bg-void";
 
+// The two pencil sketches on white paper; inverted, they turn into pale lines on the dark grid
+// like the rest. shortcut: ids listed by hand, measure the art if more light ones arrive.
+const LIGHT_ART = new Set(["drowned_woman", "energy_disturbed"]);
+
 /** The image itself, or nothing: lazy, decoded off the main thread, filling the square. */
-function Art({ src }: { src?: string }) {
+function Art({ src, className }: { src?: string; className?: string }) {
   if (!src) return null;
   return (
     <img
@@ -153,7 +157,7 @@ function Art({ src }: { src?: string }) {
       decoding="async"
       width={512}
       height={512}
-      className="absolute inset-0 size-full object-cover"
+      className={cn("absolute inset-0 size-full object-cover", className)}
     />
   );
 }
@@ -178,7 +182,10 @@ export function ThreatPortrait({
       }}
     >
       {!portrait && <Sigil id={id} color={color} />}
-      <Art src={portrait} />
+      <Art
+        src={portrait}
+        className={cn(LIGHT_ART.has(id) && "opacity-80 invert-[.92] hue-rotate-180")}
+      />
     </span>
   );
 }
