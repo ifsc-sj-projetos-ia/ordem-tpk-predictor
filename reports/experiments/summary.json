@@ -6,11 +6,11 @@
       "seed": 0,
       "train_rows": 1000,
       "model": "boosting_calibrated",
-      "roc_auc": 0.9117907371998144,
-      "pr_auc": 0.7934578621552585,
-      "brier": 0.1016741264311062,
-      "log_loss": 0.3189362568951863,
-      "reference_mae": 0.11851805558418706
+      "roc_auc": 0.9130198738894834,
+      "pr_auc": 0.7907524909955046,
+      "brier": 0.1028250441377725,
+      "log_loss": 0.3218455040287366,
+      "reference_mae": 0.11626463111453404
     },
     {
       "experiment": "learning_curve",
@@ -18,11 +18,11 @@
       "seed": 0,
       "train_rows": 1000,
       "model": "logistic",
-      "roc_auc": 0.9062772697650203,
-      "pr_auc": 0.7842555933199528,
-      "brier": 0.10385980901487246,
-      "log_loss": 0.33491696807238314,
-      "reference_mae": 0.1265634231770824
+      "roc_auc": 0.8965712219322785,
+      "pr_auc": 0.767688415205868,
+      "brier": 0.1081457981453132,
+      "log_loss": 0.34502400555698415,
+      "reference_mae": 0.1349319909713856
     },
     {
       "experiment": "learning_curve",
@@ -30,11 +30,11 @@
       "seed": 0,
       "train_rows": 5000,
       "model": "boosting_calibrated",
-      "roc_auc": 0.9322910946024743,
-      "pr_auc": 0.8330068717160234,
-      "brier": 0.08941818787288995,
-      "log_loss": 0.2824600903214419,
-      "reference_mae": 0.08770087662386916
+      "roc_auc": 0.9279208259274382,
+      "pr_auc": 0.8227151123158835,
+      "brier": 0.09301998296537069,
+      "log_loss": 0.29161332884541374,
+      "reference_mae": 0.0990825865469776
     },
     {
       "experiment": "learning_curve",
@@ -42,11 +42,11 @@
       "seed": 0,
       "train_rows": 5000,
       "model": "logistic",
-      "roc_auc": 0.9241042584307019,
-      "pr_auc": 0.8085608520472962,
-      "brier": 0.09494124328364725,
-      "log_loss": 0.29994055763033506,
-      "reference_mae": 0.11457707109201284
+      "roc_auc": 0.9179908151839432,
+      "pr_auc": 0.7963770674458498,
+      "brier": 0.09872641824298335,
+      "log_loss": 0.3125456971022171,
+      "reference_mae": 0.11943846486557778
     },
     {
       "experiment": "learning_curve",
@@ -54,11 +54,11 @@
       "seed": 0,
       "train_rows": 10000,
       "model": "boosting_calibrated",
-      "roc_auc": 0.9357923184214586,
-      "pr_auc": 0.8449720199459382,
-      "brier": 0.08698166513672542,
-      "log_loss": 0.2743855369063538,
-      "reference_mae": 0.08212174604889402
+      "roc_auc": 0.9308725554241831,
+      "pr_auc": 0.8340403639665922,
+      "brier": 0.09065704239222673,
+      "log_loss": 0.28483741233590065,
+      "reference_mae": 0.0877384701554313
     },
     {
       "experiment": "learning_curve",
@@ -66,11 +66,11 @@
       "seed": 0,
       "train_rows": 10000,
       "model": "logistic",
-      "roc_auc": 0.9235399051698984,
-      "pr_auc": 0.8136135286536947,
-      "brier": 0.09440493796376492,
-      "log_loss": 0.3014890494024952,
-      "reference_mae": 0.11531356815610067
+      "roc_auc": 0.9195482857370387,
+      "pr_auc": 0.7980503727709167,
+      "brier": 0.09769608515990169,
+      "log_loss": 0.30934814989691534,
+      "reference_mae": 0.11585107147688807
     },
     {
       "experiment": "learning_curve",
@@ -78,11 +78,11 @@
       "seed": 0,
       "train_rows": 25000,
       "model": "boosting_calibrated",
-      "roc_auc": 0.9385882191928469,
-      "pr_auc": 0.8508997295485958,
-      "brier": 0.08519050312426941,
-      "log_loss": 0.2686609255813416,
-      "reference_mae": 0.0798649560492761
+      "roc_auc": 0.934116563451652,
+      "pr_auc": 0.8408377510811037,
+      "brier": 0.08851977277580683,
+      "log_loss": 0.27838438178267094,
+      "reference_mae": 0.08466663025071108
     },
     {
       "experiment": "learning_curve",
@@ -90,11 +90,11 @@
       "seed": 0,
       "train_rows": 25000,
       "model": "logistic",
-      "roc_auc": 0.9252796388054845,
-      "pr_auc": 0.8145669536539436,
-      "brier": 0.09379654176545857,
-      "log_loss": 0.2988421957246195,
-      "reference_mae": 0.11608312379450224
+      "roc_auc": 0.9198315290579702,
+      "pr_auc": 0.8030976678354569,
+      "brier": 0.09708290394401048,
+      "log_loss": 0.3080477965570145,
+      "reference_mae": 0.11442695940704257
     },
     {
       "experiment": "learning_curve",
@@ -102,11 +102,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "boosting_calibrated",
-      "roc_auc": 0.9391579984207802,
-      "pr_auc": 0.8530593425980846,
-      "brier": 0.08460244919454692,
-      "log_loss": 0.267071614692528,
-      "reference_mae": 0.07682581705487403
+      "roc_auc": 0.9362272304833691,
+      "pr_auc": 0.8455147786638246,
+      "brier": 0.08706621611373046,
+      "log_loss": 0.2739945952827251,
+      "reference_mae": 0.0775369701632465
     },
     {
       "experiment": "learning_curve",
@@ -114,11 +114,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "logistic",
-      "roc_auc": 0.925568848121438,
-      "pr_auc": 0.8146302953544674,
-      "brier": 0.0936433812768414,
-      "log_loss": 0.2981690219854905,
-      "reference_mae": 0.11563491374310078
+      "roc_auc": 0.9198776506521426,
+      "pr_auc": 0.8032245085919876,
+      "brier": 0.09704253578244663,
+      "log_loss": 0.30753630489205724,
+      "reference_mae": 0.11519523623187124
     }
   ],
   "ablation": [
@@ -128,11 +128,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "boosting_calibrated",
-      "roc_auc": 0.7844385738640856,
-      "pr_auc": 0.4955152256606154,
-      "brier": 0.15438315611930364,
-      "log_loss": 0.4619044938585749,
-      "reference_mae": 0.2404417609647335
+      "roc_auc": 0.7875343364237253,
+      "pr_auc": 0.49765558520321734,
+      "brier": 0.15389623907214173,
+      "log_loss": 0.46092906408492473,
+      "reference_mae": 0.2399403577851647
     },
     {
       "experiment": "ablation",
@@ -140,11 +140,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "logistic",
-      "roc_auc": 0.7842377604009865,
-      "pr_auc": 0.4978805159040646,
-      "brier": 0.1547388804736884,
-      "log_loss": 0.46420579003655793,
-      "reference_mae": 0.24058776179713556
+      "roc_auc": 0.7871087360182755,
+      "pr_auc": 0.5009167420318046,
+      "brier": 0.15449679826221685,
+      "log_loss": 0.463537082345644,
+      "reference_mae": 0.23988728796024078
     },
     {
       "experiment": "ablation",
@@ -152,11 +152,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "boosting_calibrated",
-      "roc_auc": 0.87895626096289,
-      "pr_auc": 0.723346419136562,
-      "brier": 0.11799499580349482,
-      "log_loss": 0.36644518716799257,
-      "reference_mae": 0.15127155886087731
+      "roc_auc": 0.8755671958007707,
+      "pr_auc": 0.712867878360015,
+      "brier": 0.11998102866260156,
+      "log_loss": 0.3731135371502709,
+      "reference_mae": 0.15581605203843574
     },
     {
       "experiment": "ablation",
@@ -164,11 +164,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "logistic",
-      "roc_auc": 0.8673647884549748,
-      "pr_auc": 0.6941471908611301,
-      "brier": 0.1230423840979096,
-      "log_loss": 0.38400515631176335,
-      "reference_mae": 0.16846695346592702
+      "roc_auc": 0.8632211069224626,
+      "pr_auc": 0.6789229005569182,
+      "brier": 0.12579160885696147,
+      "log_loss": 0.39273931005776075,
+      "reference_mae": 0.17210101329001307
     },
     {
       "experiment": "ablation",
@@ -176,11 +176,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "boosting_calibrated",
-      "roc_auc": 0.9124429068412544,
-      "pr_auc": 0.7946540628875292,
-      "brier": 0.10095642012983246,
-      "log_loss": 0.3163482868670737,
-      "reference_mae": 0.12643838003383154
+      "roc_auc": 0.9088554038644221,
+      "pr_auc": 0.7805324210411083,
+      "brier": 0.1040837691282838,
+      "log_loss": 0.3236829620728153,
+      "reference_mae": 0.12321059227392928
     },
     {
       "experiment": "ablation",
@@ -188,11 +188,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "logistic",
-      "roc_auc": 0.8947517780709907,
-      "pr_auc": 0.7593771090500181,
-      "brier": 0.10894893094790159,
-      "log_loss": 0.346602492889765,
-      "reference_mae": 0.146210551012786
+      "roc_auc": 0.890157588767259,
+      "pr_auc": 0.7406934664840458,
+      "brier": 0.11263392646973416,
+      "log_loss": 0.3579269350543258,
+      "reference_mae": 0.14791693348681506
     },
     {
       "experiment": "ablation",
@@ -200,11 +200,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "boosting_calibrated",
-      "roc_auc": 0.9128209334444024,
-      "pr_auc": 0.8026556665321692,
-      "brier": 0.09987208667999092,
-      "log_loss": 0.3137347514145653,
-      "reference_mae": 0.11023763990608756
+      "roc_auc": 0.9108354018010325,
+      "pr_auc": 0.7957088359875065,
+      "brier": 0.1014659019114225,
+      "log_loss": 0.3188593266837852,
+      "reference_mae": 0.11128212688454193
     },
     {
       "experiment": "ablation",
@@ -212,11 +212,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "logistic",
-      "roc_auc": 0.8795923107408179,
-      "pr_auc": 0.7195117238855492,
-      "brier": 0.11753363803483494,
-      "log_loss": 0.37031825982598815,
-      "reference_mae": 0.15457273809561922
+      "roc_auc": 0.8739009350181409,
+      "pr_auc": 0.7053042819556602,
+      "brier": 0.12042178520974399,
+      "log_loss": 0.38113178574402234,
+      "reference_mae": 0.15676270981585486
     },
     {
       "experiment": "ablation",
@@ -224,11 +224,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "boosting_calibrated",
-      "roc_auc": 0.9346561314403135,
-      "pr_auc": 0.8440547225907324,
-      "brier": 0.0877911407909075,
-      "log_loss": 0.2764251518198,
-      "reference_mae": 0.08135005782469956
+      "roc_auc": 0.9306521383294822,
+      "pr_auc": 0.8323528023998952,
+      "brier": 0.09070307029740056,
+      "log_loss": 0.28584232968761514,
+      "reference_mae": 0.08297066391333448
     },
     {
       "experiment": "ablation",
@@ -236,11 +236,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "logistic",
-      "roc_auc": 0.9173617304220438,
-      "pr_auc": 0.7969486892527206,
-      "brier": 0.09805605836558344,
-      "log_loss": 0.31261122768382993,
-      "reference_mae": 0.12222335461602526
+      "roc_auc": 0.9108062474903655,
+      "pr_auc": 0.7809429551930722,
+      "brier": 0.10173953383713012,
+      "log_loss": 0.32592847333345437,
+      "reference_mae": 0.12340563544026097
     },
     {
       "experiment": "ablation",
@@ -248,11 +248,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "boosting_calibrated",
-      "roc_auc": 0.9287542595817443,
-      "pr_auc": 0.831478689800231,
-      "brier": 0.09085084589772996,
-      "log_loss": 0.28762068959182435,
-      "reference_mae": 0.09453685228137179
+      "roc_auc": 0.9270019135733856,
+      "pr_auc": 0.824479923838377,
+      "brier": 0.09322341640068532,
+      "log_loss": 0.29156746309517817,
+      "reference_mae": 0.0942608253984407
     },
     {
       "experiment": "ablation",
@@ -260,11 +260,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "logistic",
-      "roc_auc": 0.9154433613055108,
-      "pr_auc": 0.7965638384466514,
-      "brier": 0.09906111060095452,
-      "log_loss": 0.31509736577960623,
-      "reference_mae": 0.12414508487917059
+      "roc_auc": 0.9107727331656705,
+      "pr_auc": 0.7819911271734384,
+      "brier": 0.10260442424070611,
+      "log_loss": 0.32292184952171377,
+      "reference_mae": 0.12453078608951039
     },
     {
       "experiment": "ablation",
@@ -272,11 +272,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "boosting_calibrated",
-      "roc_auc": 0.9391579984207802,
-      "pr_auc": 0.8530593425980846,
-      "brier": 0.08460244919454692,
-      "log_loss": 0.267071614692528,
-      "reference_mae": 0.07682581705487403
+      "roc_auc": 0.9362272304833691,
+      "pr_auc": 0.8455147786638246,
+      "brier": 0.08706621611373046,
+      "log_loss": 0.2739945952827251,
+      "reference_mae": 0.0775369701632465
     },
     {
       "experiment": "ablation",
@@ -284,11 +284,11 @@
       "seed": 0,
       "train_rows": 40000,
       "model": "logistic",
-      "roc_auc": 0.925568848121438,
-      "pr_auc": 0.8146302953544674,
-      "brier": 0.0936433812768414,
-      "log_loss": 0.2981690219854905,
-      "reference_mae": 0.11563491374310078
+      "roc_auc": 0.9198776506521426,
+      "pr_auc": 0.8032245085919876,
+      "brier": 0.09704253578244663,
+      "log_loss": 0.30753630489205724,
+      "reference_mae": 0.11519523623187124
     }
   ],
   "stability": {
@@ -299,11 +299,11 @@
         "seed": 0,
         "train_rows": 40000,
         "model": "boosting_calibrated",
-        "roc_auc": 0.9391579984207802,
-        "pr_auc": 0.8530593425980846,
-        "brier": 0.08460244919454692,
-        "log_loss": 0.267071614692528,
-        "reference_mae": 0.07682581705487403
+        "roc_auc": 0.9362272304833691,
+        "pr_auc": 0.8455147786638246,
+        "brier": 0.08706621611373046,
+        "log_loss": 0.2739945952827251,
+        "reference_mae": 0.0775369701632465
       },
       {
         "experiment": "stability",
@@ -311,11 +311,11 @@
         "seed": 0,
         "train_rows": 40000,
         "model": "logistic",
-        "roc_auc": 0.925568848121438,
-        "pr_auc": 0.8146302953544674,
-        "brier": 0.0936433812768414,
-        "log_loss": 0.2981690219854905,
-        "reference_mae": 0.11563491374310078
+        "roc_auc": 0.9198776506521426,
+        "pr_auc": 0.8032245085919876,
+        "brier": 0.09704253578244663,
+        "log_loss": 0.30753630489205724,
+        "reference_mae": 0.11519523623187124
       },
       {
         "experiment": "stability",
@@ -323,11 +323,11 @@
         "seed": 1,
         "train_rows": 40000,
         "model": "boosting_calibrated",
-        "roc_auc": 0.9406713164571007,
-        "pr_auc": 0.8547731371012431,
-        "brier": 0.08320280890660715,
-        "log_loss": 0.2646555979574421,
-        "reference_mae": 0.07628171162964911
+        "roc_auc": 0.942527240632221,
+        "pr_auc": 0.8586229073285728,
+        "brier": 0.08284581906687292,
+        "log_loss": 0.2613761331937484,
+        "reference_mae": 0.07863668467722391
       },
       {
         "experiment": "stability",
@@ -335,11 +335,11 @@
         "seed": 1,
         "train_rows": 40000,
         "model": "logistic",
-        "roc_auc": 0.9235115637105208,
-        "pr_auc": 0.8120156798188245,
-        "brier": 0.0948154153567022,
-        "log_loss": 0.30062534248133216,
-        "reference_mae": 0.115122546721945
+        "roc_auc": 0.9277657565128629,
+        "pr_auc": 0.8207113451380353,
+        "brier": 0.09222888297472237,
+        "log_loss": 0.2981682440101532,
+        "reference_mae": 0.1151516966165228
       },
       {
         "experiment": "stability",
@@ -347,11 +347,11 @@
         "seed": 2,
         "train_rows": 40000,
         "model": "boosting_calibrated",
-        "roc_auc": 0.9398628951467929,
-        "pr_auc": 0.8525896468807077,
-        "brier": 0.08473613780987413,
-        "log_loss": 0.2658417803888989,
-        "reference_mae": 0.07564847077018214
+        "roc_auc": 0.9378152736649481,
+        "pr_auc": 0.8496510206404712,
+        "brier": 0.08575217324312652,
+        "log_loss": 0.27091683054104326,
+        "reference_mae": 0.07790170687513667
       },
       {
         "experiment": "stability",
@@ -359,151 +359,151 @@
         "seed": 2,
         "train_rows": 40000,
         "model": "logistic",
-        "roc_auc": 0.9259295188019908,
-        "pr_auc": 0.8182297432672812,
-        "brier": 0.09359355775224307,
-        "log_loss": 0.2943195155417276,
-        "reference_mae": 0.11444801653322106
+        "roc_auc": 0.9237977235053504,
+        "pr_auc": 0.8156124281141779,
+        "brier": 0.09455838139093775,
+        "log_loss": 0.29936007556807964,
+        "reference_mae": 0.1157012226734604
       }
     ],
     "spread": {
       "boosting_calibrated": {
         "roc_auc": {
-          "mean": 0.939897403341558,
-          "std": 0.0006182911835010427
+          "mean": 0.9388565815935127,
+          "std": 0.0026752910895175615
         },
         "pr_auc": {
-          "mean": 0.8534740421933451,
-          "std": 0.0009383990627749742
+          "mean": 0.8512629022109562,
+          "std": 0.005471403288666772
         },
         "brier": {
-          "mean": 0.08418046530367607,
-          "std": 0.000693458570987651
+          "mean": 0.08522140280790996,
+          "std": 0.001763372857047146
         },
         "log_loss": {
-          "mean": 0.2658563310129563,
-          "std": 0.0009863883638638927
+          "mean": 0.2687625196725056,
+          "std": 0.005371975915896617
         },
         "reference_mae": {
-          "mean": 0.07625199981823509,
-          "std": 0.0004811085548484711
+          "mean": 0.07802512057186903,
+          "std": 0.0004573592377034391
         }
       },
       "logistic": {
         "roc_auc": {
-          "mean": 0.9250033102113165,
-          "std": 0.001065051345219214
+          "mean": 0.9238137102234519,
+          "std": 0.003220325573483656
         },
         "pr_auc": {
-          "mean": 0.8149585728135244,
-          "std": 0.002547478583875294
+          "mean": 0.8131827606147336,
+          "std": 0.007342789034848627
         },
         "brier": {
-          "mean": 0.0940174514619289,
-          "std": 0.0005646121848503285
+          "mean": 0.09460993338270225,
+          "std": 0.0019655035901296964
         },
         "log_loss": {
-          "mean": 0.29770462666951675,
-          "std": 0.002595202060878815
+          "mean": 0.30168820815676334,
+          "std": 0.004163755691250678
         },
         "reference_mae": {
-          "mean": 0.11506849233275562,
-          "std": 0.0004860539438155962
+          "mean": 0.11534938517395148,
+          "std": 0.00024942085461015633
         }
       }
     },
     "importance_by_seed": {
       "0": {
-        "rounds_for_threats_to_drop_party": 1.448216128344646,
-        "rounds_for_party_to_drop_threats": 0.6495457503127976,
-        "challenge_value_max": 0.5831498038938943,
-        "threat_defense_max": 0.39285945356009305,
-        "party_trail_damage_per_round_min": 0.39235036826929254,
-        "challenge_to_nex_ratio": 0.31583469751492405,
-        "party_tactics": 0.2815220835862259,
-        "party_defense_mean": 0.22711430264475657,
-        "nex_mean": 0.21227419317633417,
-        "n_combatant": 0.19729212489060535,
-        "party_surprised": 0.18421160882769935,
-        "gm_tactics": 0.17381678863273434,
-        "party_damage_per_round_min": 0.1542146271528085,
-        "party_hit_points_min": 0.1533773287158909,
-        "threats_surprised": 0.14367472241917517,
-        "threat_damage_per_round": 0.12954577502389905,
-        "party_hit_points_total": 0.12144494460763319,
-        "party_first_aid_chance": 0.11404842372744384,
-        "reaction_damage_saved_per_round_min": 0.0880593803038215,
-        "nex_sum": 0.08468573227260773,
-        "threat_hit_points_total": 0.06789048915021206,
-        "party_size": 0.048474979059343906,
-        "n_specialist": 0.03749177518080553,
-        "party_healing_per_scene": 0.034656752682469386,
-        "n_occultist": 0.031164318487011865,
-        "nex_min": 0.007601992578366018,
-        "challenge_value_sum": 0.004122179027131627,
-        "threat_count": 0.0036216221413259433
+        "rounds_for_threats_to_drop_party": 1.4613275352372848,
+        "rounds_for_party_to_drop_threats": 0.6929361725256749,
+        "challenge_value_max": 0.5220785732548836,
+        "party_trail_damage_per_round_min": 0.3474754605622129,
+        "party_tactics": 0.3461561157808685,
+        "threat_defense_max": 0.34334090181713184,
+        "challenge_to_nex_ratio": 0.30893287984711093,
+        "gm_tactics": 0.19467752278076408,
+        "party_defense_mean": 0.19461880282875257,
+        "n_combatant": 0.1864226145547099,
+        "party_surprised": 0.1838145049230071,
+        "nex_mean": 0.1830897843770017,
+        "threats_surprised": 0.15732535665043493,
+        "party_hit_points_min": 0.14080965997914288,
+        "party_damage_per_round_min": 0.12421318219096772,
+        "reaction_damage_saved_per_round_min": 0.12358627989783033,
+        "threat_hit_points_total": 0.10324884358323541,
+        "party_first_aid_chance": 0.09456592211969723,
+        "party_hit_points_total": 0.09310463223455478,
+        "nex_sum": 0.0925094952987815,
+        "threat_damage_per_round": 0.09129276314987216,
+        "party_size": 0.05807116733035783,
+        "n_specialist": 0.041370049311677294,
+        "party_healing_per_scene": 0.029208551779194323,
+        "n_occultist": 0.0186022287814673,
+        "nex_min": 0.01734466986211791,
+        "threat_count": 0.007835817255792852,
+        "challenge_value_sum": 0.002729439096013452
       },
       "1": {
-        "rounds_for_threats_to_drop_party": 1.4982471283109702,
-        "rounds_for_party_to_drop_threats": 0.6529989895690709,
-        "challenge_value_max": 0.550211955635458,
-        "party_trail_damage_per_round_min": 0.3733629473629192,
-        "threat_defense_max": 0.370534381895197,
-        "challenge_to_nex_ratio": 0.30866439424196335,
-        "party_tactics": 0.2785540064338726,
-        "party_defense_mean": 0.24137356109375596,
-        "nex_mean": 0.1972362846078077,
-        "party_surprised": 0.17841142995039852,
-        "gm_tactics": 0.17506871683780204,
-        "n_combatant": 0.1681462641752207,
-        "threats_surprised": 0.14821033784322582,
-        "party_hit_points_min": 0.14102911849669716,
-        "threat_damage_per_round": 0.1290012595355613,
-        "party_damage_per_round_min": 0.1210287481789581,
-        "party_first_aid_chance": 0.10274152107787683,
-        "nex_sum": 0.09752606646714379,
-        "party_hit_points_total": 0.09356250349617334,
-        "reaction_damage_saved_per_round_min": 0.08869109740086234,
-        "threat_hit_points_total": 0.07363781339249678,
-        "n_specialist": 0.0427710182116383,
-        "party_size": 0.03684101626871832,
-        "party_healing_per_scene": 0.03127227867886835,
-        "n_occultist": 0.02321239365587896,
-        "nex_min": 0.016358427484145465,
-        "challenge_value_sum": 0.010911298664127884,
-        "threat_count": 0.00224018625733591
+        "rounds_for_threats_to_drop_party": 1.4806845582733483,
+        "rounds_for_party_to_drop_threats": 0.6501730515724593,
+        "challenge_value_max": 0.5153542393922037,
+        "party_trail_damage_per_round_min": 0.36359222093244875,
+        "threat_defense_max": 0.35031731275778205,
+        "challenge_to_nex_ratio": 0.3316374214438063,
+        "party_tactics": 0.3057092037562555,
+        "party_defense_mean": 0.2101691806581723,
+        "gm_tactics": 0.18895679721477812,
+        "party_surprised": 0.18637326977519433,
+        "nex_mean": 0.1661093772556304,
+        "n_combatant": 0.15781604989758322,
+        "threats_surprised": 0.15367894374054716,
+        "party_damage_per_round_min": 0.13695519692199196,
+        "party_hit_points_min": 0.13090427570579508,
+        "reaction_damage_saved_per_round_min": 0.11772950979661131,
+        "party_first_aid_chance": 0.10702345210991582,
+        "threat_damage_per_round": 0.09884823896053499,
+        "threat_hit_points_total": 0.08976784639277291,
+        "party_hit_points_total": 0.08040921548945149,
+        "nex_sum": 0.07511365772884543,
+        "party_size": 0.06211313047194417,
+        "n_specialist": 0.04040666460947555,
+        "nex_min": 0.03374233333353456,
+        "party_healing_per_scene": 0.020889024605842736,
+        "n_occultist": 0.018234611787704517,
+        "threat_count": 0.008754269813015447,
+        "challenge_value_sum": 0.004051025408153672
       },
       "2": {
-        "rounds_for_threats_to_drop_party": 1.449804334193298,
-        "rounds_for_party_to_drop_threats": 0.6746948113492999,
-        "challenge_value_max": 0.6136777257804722,
-        "threat_defense_max": 0.3631070802920884,
-        "party_trail_damage_per_round_min": 0.34426406995410924,
-        "party_tactics": 0.29372646969300187,
-        "challenge_to_nex_ratio": 0.2923602975499127,
-        "party_defense_mean": 0.25798889593170105,
-        "nex_mean": 0.20912478993710623,
-        "gm_tactics": 0.19768309400358866,
-        "n_combatant": 0.19660336005281961,
-        "party_surprised": 0.19243084854576928,
-        "threats_surprised": 0.1530372799055151,
-        "threat_damage_per_round": 0.12790344011307692,
-        "party_first_aid_chance": 0.12786197182226683,
-        "party_damage_per_round_min": 0.12502197434610968,
-        "party_hit_points_min": 0.12040423933761189,
-        "nex_sum": 0.10424020164440378,
-        "party_hit_points_total": 0.09498668287184228,
-        "reaction_damage_saved_per_round_min": 0.08806741690497157,
-        "threat_hit_points_total": 0.07282483257903663,
-        "n_specialist": 0.04367195259213085,
-        "party_healing_per_scene": 0.038556672818958006,
-        "party_size": 0.026625720201506692,
-        "n_occultist": 0.02574411795461436,
-        "nex_min": 0.016320559107816816,
-        "threat_count": 0.004165278609861447,
-        "challenge_value_sum": 0.0034035086667148903
+        "rounds_for_threats_to_drop_party": 1.446305241542402,
+        "rounds_for_party_to_drop_threats": 0.6883526763650594,
+        "challenge_value_max": 0.520973432004187,
+        "threat_defense_max": 0.36909126351519683,
+        "party_trail_damage_per_round_min": 0.3546581490940429,
+        "challenge_to_nex_ratio": 0.3214300514888348,
+        "party_tactics": 0.2958178230964143,
+        "party_defense_mean": 0.21942663601916998,
+        "party_surprised": 0.18285718122397754,
+        "nex_mean": 0.18155562875319373,
+        "gm_tactics": 0.1724288240302565,
+        "threats_surprised": 0.15551189696070028,
+        "n_combatant": 0.15434914673464065,
+        "reaction_damage_saved_per_round_min": 0.14058932083546888,
+        "party_damage_per_round_min": 0.12477304426459057,
+        "party_hit_points_min": 0.11528693396091833,
+        "threat_damage_per_round": 0.10444597497928987,
+        "party_first_aid_chance": 0.10073114050594749,
+        "party_hit_points_total": 0.09326501489892194,
+        "nex_sum": 0.09272639485610412,
+        "threat_hit_points_total": 0.08669474472644342,
+        "party_size": 0.05545502836450214,
+        "n_specialist": 0.04907254302608689,
+        "party_healing_per_scene": 0.02973024432309502,
+        "n_occultist": 0.016047150073802224,
+        "nex_min": 0.013959344098990158,
+        "threat_count": 0.00724475156471331,
+        "challenge_value_sum": 0.0054963494182948235
       }
     },
-    "mean_rank_correlation": 0.9888706440430578
+    "mean_rank_correlation": 0.9866812625433314
   }
 }
