@@ -118,7 +118,7 @@ def test_encounter_needs_both_sides(agents: int, threats: int) -> None:
 
 
 def test_damage_per_round_counts_an_occultist_ritual() -> None:
-    zap = DamageRitual("zap", 1, 5, 1, DamageComponent(3, 6, 0, "electricity"), "fortitude")
+    zap = DamageRitual("zap", 1, 5, 1, DamageComponent(10, 6, 0, "electricity"), "fortitude")
     _, occultist = member(OCCULTIST, PISTOL, 10)
     occultist = replace(occultist, powers=Powers(5, 2, rituals=(zap,), ritual_dc=13))
     zombie = spawn_threat(ZOMBIE)

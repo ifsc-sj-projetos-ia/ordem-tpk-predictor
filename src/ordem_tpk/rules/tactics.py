@@ -1,8 +1,11 @@
 """How a being spends its turn and its PE (docs/adr/0008).
 
-Ritual policy (occultists, rulebook p. 119-132): with PE for it, cast the highest-circle
-damage ritual unlocked (ties by expected damage) instead of attacking, skipping
-- a ritual the target takes no damage from;
+Ritual policy (occultists, rulebook p. 119-132): with PE for it, cast the unlocked damage
+ritual with the most expected damage on the target (ties to the higher circle) instead of
+attacking. A sustained ritual counts ``SUSTAINED_STRIKES`` strikes: the cast plus the two
+ticks a target needs at least to pass two saves in a row (p. 132). Skipped:
+- a ritual expected to hurt the target less than the free weapon attack would (a
+  resistant or immune target, a strong save);
 - a ritual that hits allies (Deflagração de Energia) while any ally still stands, since the
   simulator has no positions to keep allies out of the area;
 - a sustained ritual while the caster already sustains one (one at a time, p. 120).
@@ -19,9 +22,10 @@ from dataclasses import dataclass, replace
 from ordem_tpk.rules.attack import best_attack, expected_damage, hit_probability
 from ordem_tpk.rules.being import Attack, Being
 from ordem_tpk.rules.powers import AttackBoost, DamageRitual
-from ordem_tpk.rules.rituals import expected_ritual_damage
+from ordem_tpk.rules.rituals import PASSES_TO_END, expected_ritual_damage
 
 LIKELY_HIT = 0.5
+SUSTAINED_STRIKES = 1 + PASSES_TO_END
 
 
 @dataclass(frozen=True)
@@ -42,7 +46,8 @@ def plan_turn(
     ``plan_turn(combatant, zombie).effort_cost`` -> 2 when +5 turns a miss into a hit.
     """
     attack = best_attack(attacker, target)
-    ritual = choose_ritual(attacker, target, allies_standing, sustaining)
+    weapon_damage = expected_damage(attack, target.defense, target.defenses)
+    ritual = choose_ritual(attacker, target, allies_standing, sustaining, weapon_damage)
     if ritual is not None:
         return TurnPlan(attack, ritual.cost, ritual)
     steps = affordable_steps(attacker)
@@ -59,9 +64,10 @@ def plan_turn(
 
 
 def choose_ritual(
-    caster: Being, target: Being, allies_standing: bool, sustaining: bool
+    caster: Being, target: Being, allies_standing: bool, sustaining: bool, floor: float = 0.0
 ) -> DamageRitual | None:
-    """The ritual the policy above casts at ``target``, or None to attack instead.
+    """The ritual the policy above casts at ``target``, or None to attack instead; a ritual
+    must beat ``floor``, the expected damage of the weapon attack.
 
     ``choose_ritual(occultist, zombie, allies_standing=True, sustaining=False).circle``
     """
@@ -73,11 +79,14 @@ def choose_ritual(
         and not (ritual.hits_allies and allies_standing)
         and not (ritual.sustained and sustaining)
     ]
-    ranked = [
-        (ritual.circle, expected_ritual_damage(ritual, dc, target), ritual) for ritual in usable
-    ]
-    hurting = [entry for entry in ranked if entry[1] > 0]
+    ranked = [(_ritual_value(ritual, dc, target), ritual.circle, ritual) for ritual in usable]
+    hurting = [entry for entry in ranked if entry[0] > floor]
     return max(hurting, key=lambda entry: entry[:2])[2] if hurting else None
+
+
+def _ritual_value(ritual: DamageRitual, dc: int, target: Being) -> float:
+    strikes = SUSTAINED_STRIKES if ritual.sustained else 1
+    return strikes * expected_ritual_damage(ritual, dc, target)
 
 
 def affordable_steps(being: Being) -> list[AttackBoost]:

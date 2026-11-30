@@ -110,7 +110,8 @@ def test_tick_without_sustained_ritual_does_nothing() -> None:
     assert target.hit_points == 500
 
 
-def test_policy_casts_the_highest_circle_it_can_pay() -> None:
+def test_policy_casts_the_most_damaging_ritual_it_can_pay() -> None:
+    # Boil strikes for 17.6 but counts three strikes (52.7), above flay's 26.3.
     assert choose_ritual(occultist(), make_being(), True, False) is BOIL
     assert choose_ritual(occultist(effort=5), make_being(), True, False) is FLAY
     assert choose_ritual(occultist(effort=0), make_being(), True, False) is None
@@ -120,6 +121,16 @@ def test_policy_skips_sustaining_twice_and_immune_targets() -> None:
     assert choose_ritual(occultist(), make_being(), True, True) is FLAY
     immune = make_being(defenses=DamageDefenses(immunities=frozenset({"blood"})))
     assert choose_ritual(occultist(), immune, True, False) is ZAP
+
+
+def test_policy_attacks_when_the_weapon_beats_every_ritual() -> None:
+    # A 1d20 save passes DC 20 on a 20 only: zap 6.8, flay 26.3; a 20-damage weapon leaves
+    # only flay (boil is out while sustaining), a 30-damage one none.
+    assert choose_ritual(occultist(), make_being(), True, True, 20.0) is FLAY
+    assert choose_ritual(occultist(), make_being(), True, True, 30.0) is None
+    club = Attack("club", 1, CheckBonus(5, 50), (DamageComponent(1, 1, 99, "impact"),))
+    brute = replace(occultist(), attacks=(club,))
+    assert plan_turn(brute, make_being()).ritual is None
 
 
 def test_area_ritual_that_hits_allies_waits_for_no_ally_standing() -> None:
