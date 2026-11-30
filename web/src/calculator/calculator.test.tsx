@@ -340,20 +340,22 @@ describe("Calculator", () => {
   it("switches the big agent from the party row and adds a custom agent", async () => {
     renderCalculator();
     await screen.findByText(/^alguma morte/);
-    expect(screen.getByRole("button", { name: /^Editar ficha de Agente 1:/ })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Escolher Agente 3" }));
-    expect(screen.getByRole("button", { name: /^Editar ficha de Agente 3:/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Escolher Agente 3" })).toHaveAttribute(
+    expect(
+      screen.getByRole("button", { name: /^Editar ficha de Joui Jouki:/ }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Escolher Dante" }));
+    expect(screen.getByRole("button", { name: /^Editar ficha de Dante:/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Escolher Dante" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     fireEvent.click(screen.getByRole("button", { name: "Adicionar agente" }));
     const roster = await screen.findByRole("dialog", { name: "Agentes" });
-    expect(await within(roster).findByRole("button", { name: "Agente 2" })).toBeDisabled();
+    expect(await within(roster).findByRole("button", { name: "Arthur Cervero" })).toBeDisabled();
     fireEvent.click(within(roster).getByRole("button", { name: "Agente personalizado" }));
-    expect(await screen.findByText("Ficha de Agente 5")).toBeInTheDocument();
+    expect(await screen.findByText("Ficha de Agente 1")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /^Editar ficha de Agente 5:/, hidden: true }),
+      screen.getByRole("button", { name: /^Editar ficha de Agente 1:/, hidden: true }),
     ).toBeInTheDocument();
   });
 
@@ -361,17 +363,17 @@ describe("Calculator", () => {
     renderCalculator();
     await screen.findByText(/^alguma morte/);
     expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Remover Agente 1" }));
-    expect(screen.queryByRole("button", { name: "Escolher Agente 1" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remover Joui Jouki" }));
+    expect(screen.queryByRole("button", { name: "Escolher Joui Jouki" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
-    expect(screen.getByRole("button", { name: "Escolher Agente 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Escolher Joui Jouki" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
   });
 
   it("simulates on its own and sums up who falls, how long and what hurts", async () => {
     renderCalculator();
     expect(await screen.findByText("1.000 combates", {}, { timeout: 3000 })).toBeInTheDocument();
-    expect(screen.getByText(/^Agente 1: cai em/)).toBeInTheDocument();
+    expect(screen.getByText(/^Joui Jouki: cai em/)).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Duração" })).toHaveTextContent(/rodadas/);
     expect(screen.getByRole("region", { name: "Mais perigosa" })).toHaveTextContent("%");
   });
@@ -391,9 +393,9 @@ describe("Calculator", () => {
   it("edits a sheet in the drawer and shows the problem next to the field", async () => {
     renderCalculator();
     await screen.findByText(/^alguma morte/);
-    fireEvent.click(screen.getByRole("button", { name: /^Editar ficha de Agente 1/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Editar ficha de Joui Jouki/ }));
     const drawer = await screen.findByRole("dialog", { hidden: true });
-    expect(within(drawer).getByText("Ficha de Agente 1")).toBeInTheDocument();
+    expect(within(drawer).getByText("Ficha de Joui Jouki")).toBeInTheDocument();
     const strength = within(drawer).getByRole("spinbutton", { name: "Força", hidden: true });
     fireEvent.keyDown(strength, { key: "ArrowUp" });
     expect(
@@ -480,7 +482,7 @@ describe("O Anfitrião", () => {
   it("puts the starting encounter back after a draw", async () => {
     const user = userEvent.setup();
     const api = new MockTpkApi(undefined, async () => undefined);
-    // a fixed draw: a random one can repeat the starting names (Agente 1, 2…)
+    // a fixed draw: a random one can repeat the starting names
     api.randomEncounter = async () => ({
       party: [suggestedSheet("occultist", 20, "Sorteado")],
       threats: [],

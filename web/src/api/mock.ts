@@ -54,8 +54,42 @@ const realSleep: Sleep = (ms, signal) =>
     });
   });
 
-const party = (cls: ClassId[], nex: number): AgentSheet[] =>
-  cls.map((c, i) => suggestedSheet(c, nex, `Agente ${i + 1}`));
+const canon = (name: string, cls: ClassId, id: string) => ({
+  name,
+  cls,
+  portrait: `/art/agents/${id}.webp`,
+});
+
+// Five agents per class from configs/presets/parties.yaml, so a party of the largest size (5)
+// always finds a distinct canon agent for each sheet.
+const CANON = [
+  canon("Joui Jouki", "combatant", "joui_jouki"),
+  canon('Cesar "Kaiser" Cohen', "combatant", "cesar_cohen"),
+  canon("Lírio Tellini", "combatant", "lirio_tellini"),
+  canon("Boris Lukic", "combatant", "boris_lukic"),
+  canon("Thiago Fritz", "combatant", "thiago_fritz"),
+  canon("Arthur Cervero", "specialist", "arthur_cervero"),
+  canon("Elizabeth Webber", "specialist", "elizabeth_webber"),
+  canon("Rubens Naluti", "specialist", "rubens_naluti"),
+  canon("Carina Leone", "specialist", "carina_leone"),
+  canon("Erin Parker", "specialist", "erin_parker"),
+  canon("Dante", "occultist", "dante"),
+  canon("Damir Lukic", "occultist", "damir_lukic"),
+  canon('Alexandre "Xande"', "occultist", "alexandre"),
+  canon('Guilherme "Guizo" Santos', "occultist", "guilherme_santos"),
+  canon("Daniel Hartmann", "occultist", "daniel_hartmann"),
+];
+
+/** Suggested sheets of `classes`, each named after a distinct canon agent of its class. */
+const party = (classes: ClassId[], nex: number, random: () => number = () => 0): AgentSheet[] => {
+  const free = [...CANON];
+  return classes.map((cls) => {
+    const fitting = free.filter((agent) => agent.cls === cls);
+    const agent = fitting[Math.floor(random() * fitting.length)]!;
+    free.splice(free.indexOf(agent), 1);
+    return { ...suggestedSheet(cls, nex, agent.name), portrait: agent.portrait };
+  });
+};
 
 const FULL_PARTY: ClassId[] = ["combatant", "specialist", "occultist", "combatant"];
 
@@ -154,8 +188,12 @@ export class MockTpkApi implements TpkApi {
     const drawn =
       request.keep_party && request.party
         ? request.party
-        : Array.from({ length: fewest + Math.floor(random() * (most - fewest + 1)) }, (_, i) =>
-            suggestedSheet(pick(CLASS_ORDER), nex, `Agente ${i + 1}`),
+        : party(
+            Array.from({ length: fewest + Math.floor(random() * (most - fewest + 1)) }, () =>
+              pick(CLASS_ORDER),
+            ),
+            nex,
+            random,
           );
     const pictured = all.filter((threat) => threat.portrait);
     const pool = pictured.length ? pictured : all;
@@ -187,7 +225,7 @@ export class MockTpkApi implements TpkApi {
           id: "veteran_35",
           label: "Grupo veterano, NEX 35",
           nex: 35,
-          party: party(FULL_PARTY, 35),
+          party: party(FULL_PARTY, 35, () => 0.99),
         },
       ],
       scenarios: [

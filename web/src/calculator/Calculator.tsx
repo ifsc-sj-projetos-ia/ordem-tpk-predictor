@@ -64,7 +64,7 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
   const remembered = useRememberedEncounter(api, catalog);
   const [current, setCurrent] = useState(0);
   // Bumped by every draw and reset: remounting the party replays its entrance, so a new party
-  // visibly arrives even when the names (Agente 1, 2…) repeat.
+  // visibly arrives even when the names repeat.
   const [draws, setDraws] = useState(0);
   const [editing, setEditing] = useState<number | null>(null);
   const [choosing, setChoosing] = useState(false);
