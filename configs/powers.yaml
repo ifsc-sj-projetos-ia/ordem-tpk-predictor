@@ -1,0 +1,103 @@
+# How agents get stronger with NEX: PE per turn, class powers, item modifications, rituals.
+# Every number cites its BOOK page (PDF page - 10) and was checked against the page image.
+# Combatant special_attack lives in configs/rules.yaml; this file does not repeat it.
+
+# Max PE spent per turn (Tabela 1.2).  # p. 23
+# One ability at its minimum cost is always allowed, even above the limit.  # p. 23
+# A variable-cost ability cannot spend more than the limit in a single use.  # p. 78
+effort_limit_per_turn:
+  - {from_nex: 5, limit: 1}
+  - {from_nex: 10, limit: 2}
+  - {from_nex: 15, limit: 3}
+  - {from_nex: 20, limit: 4}
+  - {from_nex: 25, limit: 5}
+  - {from_nex: 30, limit: 6}
+  - {from_nex: 35, limit: 7}
+  - {from_nex: 40, limit: 8}
+  - {from_nex: 45, limit: 9}
+  - {from_nex: 50, limit: 10}
+  - {from_nex: 55, limit: 11}
+  - {from_nex: 60, limit: 12}
+  - {from_nex: 65, limit: 13}
+  - {from_nex: 70, limit: 14}
+  - {from_nex: 75, limit: 15}
+  - {from_nex: 80, limit: 16}
+  - {from_nex: 85, limit: 17}
+  - {from_nex: 90, limit: 18}
+  - {from_nex: 95, limit: 19}
+  - {from_nex: 99, limit: 20}
+
+# Specialist "Perito": spend PE for one extra die on a test of a chosen trained skill.
+# The book forbids Luta and Pontaria as Perito skills, so it never boosts attack tests.  # p. 28
+expert:
+  excluded_skills: [melee, ranged]  # p. 28
+  steps:  # Tabela 1.4, p. 29
+    - {from_nex: 5, cost: 2, dice: 1, sides: 6}
+    - {from_nex: 25, cost: 3, dice: 1, sides: 8}
+    - {from_nex: 55, cost: 4, dice: 1, sides: 10}
+    - {from_nex: 85, cost: 5, dice: 1, sides: 12}
+
+# Combatant power "Protecao Pesada": heavy protection proficiency, prerequisite NEX 30%.  # p. 25
+heavy_protection:
+  combatant_from_nex: 30
+
+# Weapon modifications that change attack, damage or criticals (Tabela 3.5).  # p. 60-61
+# Each one raises the item category by I; the same mod does not stack.  # p. 60
+# applies_to: melee/firing = the rules.yaml weapon kinds; firearm = kind firing with type
+# ballistic; bullets = ammunition of firearms with short or long bullets (not shotgun shells),
+# where category_increase raises the ammunition item, not the weapon.  # p. 60
+# threat_range_bonus widens the threat range: the lowest critical d20 drops by that much.
+# extra_weapon_dice: more dice of the weapon's own type (they multiply on a critical).
+# extra_damage: separate dice added to the damage (they do not multiply, rules.yaml p. 82).
+weapon_modifications:
+  - {id: accurate, attack_bonus: 2, damage_bonus: 0, threat_range_bonus: 0, multiplier_bonus: 0, extra_weapon_dice: 0, extra_damage: null, applies_to: [melee, firing], category_increase: 1}  # certeira, p. 60-61
+  - {id: cruel, attack_bonus: 0, damage_bonus: 2, threat_range_bonus: 0, multiplier_bonus: 0, extra_weapon_dice: 0, extra_damage: null, applies_to: [melee, firing], category_increase: 1}  # cruel, p. 60-61
+  - {id: dangerous, attack_bonus: 0, damage_bonus: 0, threat_range_bonus: 2, multiplier_bonus: 0, extra_weapon_dice: 0, extra_damage: null, applies_to: [melee, firing], category_increase: 1}  # perigosa, p. 60-61
+  - {id: long_barrel, attack_bonus: 2, damage_bonus: 0, threat_range_bonus: 0, multiplier_bonus: 0, extra_weapon_dice: 0, extra_damage: null, applies_to: [firearm], category_increase: 1}  # alongada, p. 60-61
+  - {id: heavy_caliber, attack_bonus: 0, damage_bonus: 0, threat_range_bonus: 0, multiplier_bonus: 0, extra_weapon_dice: 1, extra_damage: null, applies_to: [firearm], category_increase: 1}  # calibre grosso, p. 60-61
+  - {id: laser_sight, attack_bonus: 0, damage_bonus: 0, threat_range_bonus: 2, multiplier_bonus: 0, extra_weapon_dice: 0, extra_damage: null, applies_to: [firearm], category_increase: 1}  # mira laser, p. 60-61
+  - {id: hollow_point, attack_bonus: 0, damage_bonus: 0, threat_range_bonus: 0, multiplier_bonus: 1, extra_weapon_dice: 0, extra_damage: null, applies_to: [bullets], category_increase: 1}  # dum dum, p. 60-61
+  - {id: explosive, attack_bonus: 0, damage_bonus: 0, threat_range_bonus: 0, multiplier_bonus: 0, extra_weapon_dice: 0, extra_damage: {dice: 2, sides: 6}, applies_to: [bullets], category_increase: 1}  # explosiva, p. 60-61
+
+# Protection modifications that change Defense or damage resistance (Tabela 3.7).  # p. 62
+# rules.yaml lists only the base protections, so "reforcada" is new here.
+protection_modifications:
+  - {id: reinforced, defense_bonus: 2, resistance_bonus: 0, applies_to: [light, heavy], category_increase: 1}  # reforcada, p. 62
+  # Sets resistance to 5; heavy protection has 2, so +3 on each of its types.
+  - {id: armored, defense_bonus: 0, resistance_bonus: 3, applies_to: [heavy], category_increase: 1}  # blindada, p. 62
+
+# Occultist rituals: circle unlocked by NEX (Tabela 1.5).  # p. 32-33
+ritual_circle_by_nex:
+  - {from_nex: 5, circle: 1}
+  - {from_nex: 25, circle: 2}
+  - {from_nex: 55, circle: 3}
+  - {from_nex: 85, circle: 4}
+
+# PE cost by circle (Tabela 5.2).  # p. 119
+ritual_cost_by_circle: {1: 1, 2: 3, 3: 6, 4: 10}
+
+# A damage ritual never rolls to hit: it lands and the target rolls the listed save.  # p. 121
+# half = a passed save halves the damage, applied before damage resistance.  # p. 121
+# Casting spends PE only in the simulator. The book also asks an Occultism test
+# (DC 20 + PE cost) or the caster loses SAN equal to the cost; not modeled.  # p. 121
+# Casting in light/heavy protection forces a Will test (DC 15/20 + PE cost) or the ritual
+# fails; occultists have no protection proficiency, so not modeled.  # p. 119
+# sustained: the caster pays 1 PE (free action) at the start of each own turn to keep it,
+# one sustained ritual at a time.  # p. 120
+# action: standard or full (ação completa).
+# One representative direct-damage ritual per circle, base form only.
+rituals:
+  - {circle: 1, from_nex: 5, id: electrocution, cost: 1, action: standard, damage: {dice: 3, sides: 6, bonus: 0, times: 1}, damage_type: electricity, targets: 1, area_hits_allies: false, save: fortitude, save_effect: half, range: short, sustained: false}  # eletrocussao, p. 131
+  # Damage is half slashing, half blood; the bleeding after it is not modeled.
+  - {circle: 2, from_nex: 25, id: flay, cost: 3, action: standard, damage: {dice: 6, sides: 8, bonus: 0, times: 1}, damage_type: blood, targets: 1, area_hits_allies: false, save: fortitude, save_effect: half, range: touch, sustained: false}  # descarnar, p. 129
+  # Damage on casting and again at the start of each target turn while sustained;
+  # ends after the target passes two saves in a row.
+  - {circle: 3, from_nex: 55, id: boil_blood, cost: 6, action: standard, damage: {dice: 4, sides: 8, bonus: 0, times: 1}, damage_type: blood, targets: 1, area_hits_allies: false, save: fortitude, save_effect: half, range: short, sustained: true}  # ferver sangue, p. 132
+  # 3d10 x 10 to every being in a 15 m burst around the caster (allies too, caster spared).
+  - {circle: 4, from_nex: 85, id: energy_burst, cost: 10, action: full, damage: {dice: 3, sides: 10, bonus: 0, times: 10}, damage_type: energy, targets: all_in_area, area_hits_allies: true, save: fortitude, save_effect: half, range: personal, sustained: false}  # deflagracao de energia, p. 129
+
+# Save DC against an agent's ability or ritual: 10 + PE limit + attribute;
+# rituals use Presence.  # p. 78, p. 121
+ritual_dc:
+  base: 10
+  add: [effort_limit, presence]

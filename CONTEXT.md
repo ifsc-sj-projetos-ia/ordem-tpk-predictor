@@ -42,6 +42,11 @@ commit em que é usado pela primeira vez.
 | Fortitude, Reflexos, Vontade | `fortitude`, `reflexes`, `will` | Perícias de resistência |
 | Patente | `rank` | Posição na Ordem; limita itens por categoria (`item_limits_by_nex`, ADR 0005) |
 | Ataque especial | `special_attack` | Poder do combatente: PE por +5 em ataque ou dano |
+| Limite de PE | `effort_limit` | Máximo de PE gasto por turno, fixado pelo NEX (`effort_limit_per_turn`) |
+| Perito | `expert` | Poder do especialista: PE por um dado extra num teste de perícia escolhida, nunca Luta ou Pontaria |
+| Ritual | `ritual` | Efeito paranormal conjurado com PE; acerta sem teste de ataque, o alvo faz teste de resistência |
+| Círculo | `circle` | Nível de um ritual (1º a 4º); o NEX do ocultista libera cada círculo e fixa o custo em PE |
+| Sustentado | `sustained` | Ritual que se mantém pagando 1 PE no início de cada turno do conjurador |
 
 ## Combate
 
@@ -55,6 +60,8 @@ commit em que é usado pela primeira vez.
 | Dano massivo | `massive_damage` | Dano ≥ metade dos PV de uma vez exige Fortitude |
 | Proteção | `protection` | Armadura: soma Defesa |
 | Proteção leve | `light` | Proteção de +5 Defesa, exige proficiência em proteção leve |
+| Modificação de arma | `weapon_modification` | Melhoria que sobe a categoria da arma em I (certeira, cruel, mira laser…) |
+| Modificação de proteção | `protection_modification` | Melhoria que sobe a categoria da proteção em I (reforçada, blindada) |
 | Proficiência | `proficiency` | Categoria de arma ou proteção que a classe usa sem penalidade |
 | Categoria (de item) | `category` | 0 a IV: quão raro e poderoso é um item; a patente limita quantos de cada |
 | Munição | `ammo` | Item à parte que a arma de disparo ou de fogo precisa (`ammo_category`); ocupa vaga no limite da patente |
@@ -77,8 +84,7 @@ Mecânicas que o simulador não modela; a demo as lista no aviso fixo (RF01.e).
 
 | Termo no livro | Nome no código | Significado |
 |---|---|---|
-| Ritual | `ritual` | Efeito paranormal conjurado com PE; nem agentes nem ameaças os usam na simulação |
-| Poder de classe, trilha | `class_power` | Habilidades que a classe e a trilha ganham com o NEX |
+| Poder de classe, trilha | `class_power` | Habilidades que a classe e a trilha ganham com o NEX; só as de `configs/powers.yaml` entram (ADR 0008) |
 | Posicionamento, cobertura, fuga | `positioning` | Onde cada ser está na cena; a simulação não tem mapa |
 | Reação defensiva (esquiva, bloqueio) | `defensive_reaction` | Reação que reduz um ataque recebido |
 | Habilidade especial (de criatura) | `special_ability` | Poder da ficha da criatura além dos ataques |
