@@ -17,16 +17,19 @@ p. 52, Tabela 3.1); categoria 0 é livre (regra do limite de itens, livro p. 53)
 a patente a pontos de prestígio (PP), não ao NEX. Supomos:
 
 - uma missão por nível de NEX (o grupo sobe de NEX a cada missão concluída, livro p. 170);
-- 10 PP por missão (caso resolvido, sem pistas extras, livro p. 53, Tabela 3.2).
+- 11 PP por missão: o caso resolvido (+10) e uma pista adicional (+2) a cada duas missões
+  (livro p. 53, Tabela 3.2).
 
-Cada pista adicional vale +2 PP (Tabela 3.2), então um grupo que acha pistas extras sobe de
-patente antes do que a tabela abaixo supõe; mortes de inocentes ou do grupo (–2 e –5 PP)
-atrasam. A suposição é a de um grupo que só resolve o caso.
+Mortes de inocentes ou do grupo (–2 e –5 PP) atrasam a patente; mais pistas adiantam.
 
-Assim o nível k de NEX (NEX 5% = nível 0) tem 10k PP: recruta até NEX 10%, operador a partir
-de 15% (20 PP), agente especial a partir de 30% (50 PP), oficial de operações a partir de 55%
-(100 PP). Agente de elite (200 PP) não é alcançado até NEX 99%. A tabela vai em
-`item_limits_by_nex`.
+Assim o nível k de NEX (NEX 5% = nível 0) tem 11k PP: recruta até NEX 10%, operador a partir
+de 15% (22 PP), agente especial a partir de 30% (55 PP), oficial de operações a partir de 55%
+(110 PP) e agente de elite em NEX 99% (209 PP). A tabela vai em `item_limits_by_nex`.
+
+Antes a suposição era de 10 PP por missão (só o caso resolvido). As quatro primeiras patentes
+caem nos mesmos NEX com 10 ou 11 PP; a diferença é que com 10 PP o NEX 99% fica em 190 PP e
+nunca chega a agente de elite (3/3/3/2 itens de I a IV), o que deixava sem efeito as maldições
+de categoria alta que o agente de NEX 99% leva numa mesa.
 
 O equipamento inteiro conta no limite: arma, munição e proteção. Armas de fogo e de disparo
 precisam de munição, que é um item à parte (o preço da arma não inclui munição, livro p. 55;
@@ -84,7 +87,7 @@ dataset de 50 mil combates a taxa de TPK por faixa de NEX médio ficou entre 0,3
 
 `max_threats` (12) não limita: com razões tão baixas a party de NEX alto atinge o orçamento
 com uma mediana de 3 ameaças, e quase nenhum encontro chega a 12. A patente já cobria NEX
-até 99% (oficial de operações a partir de 55%, acima).
+até 99% (oficial de operações a partir de 55% e elite em 99%, acima).
 
 Limitação: o simulador não tem poderes de classe, trilhas nem rituais, e é aí que um agente de
 NEX alto ganha a maior parte da força numa mesa real. As faixas de razão compensam isso só no

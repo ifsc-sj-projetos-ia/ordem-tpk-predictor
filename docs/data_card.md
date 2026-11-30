@@ -51,8 +51,9 @@ Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições 
    atributo de ataque, com as modificações que cabem na patente; proteção (pesada para o
    combatente a partir de NEX 30%) para 80% dos combatentes e 50% dos especialistas. Poderes,
    Ataque Especial e rituais de dano seguem a ADR 0008.
-4. **Patente a partir do NEX** (suposição, ADR 0005): uma missão por nível de NEX a 10 PP
-   cada. Isso limita os itens por categoria.
+4. **Patente a partir do NEX** (suposição, ADR 0005): uma missão por nível de NEX a 11 PP
+   cada, com agente de elite em NEX 99%. Isso limita os itens por categoria da arma, das
+   maldições e do acessório.
 5. **Orçamento de VD**: uma razão VD/NEX sorteada uniforme em [0,05; 1,5], para qualquer NEX.
 6. **Ameaças**: sorteadas com reposição entre as que cabem no orçamento restante, até 12. Ficam
    de fora as 17 ameaças que um combate só de ataques não representa (`excluded_threats`, ADRs

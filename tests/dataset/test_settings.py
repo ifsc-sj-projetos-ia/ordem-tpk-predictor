@@ -86,7 +86,13 @@ def test_item_limit_steps_are_sorted_by_nex() -> None:
 
 
 @pytest.mark.parametrize(
-    ("nex", "limits"), [(5, {1: 2}), (25, {1: 3, 2: 1}), (99, {1: 3, 2: 3, 3: 2, 4: 1})]
+    ("nex", "limits"),
+    [
+        (5, {1: 2}),
+        (25, {1: 3, 2: 1}),
+        (95, {1: 3, 2: 3, 3: 2, 4: 1}),
+        (99, {1: 3, 2: 3, 3: 3, 4: 2}),
+    ],
 )
 def test_item_limits_at_takes_the_highest_step_reached(nex: int, limits: dict[int, int]) -> None:
     assert item_limits_at(tiny_settings(), nex) == limits
