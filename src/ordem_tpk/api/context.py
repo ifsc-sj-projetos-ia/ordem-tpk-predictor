@@ -10,8 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import yaml
-
+from ordem_tpk.catalog.files import read_yaml
 from ordem_tpk.demo.files import load_demo_context
 from ordem_tpk.demo.risk import PredictorStatus, RiskPredictor, load_catalog_predictor
 from ordem_tpk.demo.sources import DemoContext, catalog_source
@@ -78,17 +77,13 @@ def load_api_context(repo_root: Path, load_model: Callable[[Path], RiskPredictor
         demo=demo,
         predictor=load_catalog_predictor(demo.source, load_model),
         region=load_training_region(repo_root),
-        threat_tags=threat_tags(_read_yaml(demo.source.threats_path)),
+        threat_tags=threat_tags(read_yaml(demo.source.threats_path)),
         parties=load_party_presets(repo_root),
         scenarios=load_scenario_presets(repo_root),
         script=parse_presentation_script(script_text, kind),
         metrics=_read_metrics(demo.source.reports_path / "metrics.json"),
         web_dist=repo_root / WEB_DIST,
     )
-
-
-def _read_yaml(path: Path) -> Any:
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
 def _read_metrics(path: Path) -> Any:

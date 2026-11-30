@@ -5,6 +5,7 @@ from typing import Any
 
 import yaml
 
+from ordem_tpk.catalog.files import read_yaml
 from ordem_tpk.sheets.presets import (
     PartyPreset,
     ScenarioPreset,
@@ -23,7 +24,7 @@ def load_party_presets(repo_root: Path) -> tuple[PartyPreset, ...]:
 
     ``load_party_presets(Path("."))[0].label``
     """
-    return parse_party_presets(_read_yaml(repo_root / PARTY_PRESETS))
+    return parse_party_presets(read_yaml(repo_root / PARTY_PRESETS))
 
 
 def load_scenario_presets(repo_root: Path) -> tuple[ScenarioPreset, ...]:
@@ -31,7 +32,7 @@ def load_scenario_presets(repo_root: Path) -> tuple[ScenarioPreset, ...]:
 
     ``load_scenario_presets(Path("."))[0].threats["generic"]``
     """
-    return parse_scenario_presets(_read_yaml(repo_root / SCENARIO_PRESETS))
+    return parse_scenario_presets(read_yaml(repo_root / SCENARIO_PRESETS))
 
 
 def load_training_region(repo_root: Path) -> dict[str, tuple[float, float]]:
@@ -39,7 +40,7 @@ def load_training_region(repo_root: Path) -> dict[str, tuple[float, float]]:
 
     ``load_training_region(Path("."))["threat_count"]``
     """
-    return parse_training_region(_read_yaml(repo_root / TRAINING_REGION))
+    return parse_training_region(read_yaml(repo_root / TRAINING_REGION))
 
 
 def load_training_maxima(repo_root: Path) -> dict[str, float]:
@@ -47,7 +48,7 @@ def load_training_maxima(repo_root: Path) -> dict[str, float]:
 
     ``load_training_maxima(Path("."))["threat_count"] == 10.0``
     """
-    return parse_training_maxima(_read_yaml(repo_root / TRAINING_REGION))
+    return parse_training_maxima(read_yaml(repo_root / TRAINING_REGION))
 
 
 def write_training_region(path: Path, document: dict[str, Any], header: str) -> None:
@@ -55,7 +56,3 @@ def write_training_region(path: Path, document: dict[str, Any], header: str) -> 
     path.parent.mkdir(parents=True, exist_ok=True)
     body = yaml.safe_dump(document, allow_unicode=True, sort_keys=False)
     path.write_text(header + body, encoding="utf-8")
-
-
-def _read_yaml(path: Path) -> Any:
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
