@@ -37,7 +37,14 @@ class Prediction:
 
     p_tpk: float
     p_any_death: float
-    top_factors: list[FeatureContribution]
+    # Every feature's SHAP contribution, largest magnitude first.
+    contributions: list[FeatureContribution]
+    top_k: int = DEFAULT_TOP_FACTORS
+
+    @property
+    def top_factors(self) -> list[FeatureContribution]:
+        """The ``top_k`` contributions that move this encounter's risk the most."""
+        return self.contributions[: self.top_k]
 
 
 def encounter_frame(features: Mapping[str, float]) -> pd.DataFrame:
@@ -118,13 +125,15 @@ class TpkPredictor:
         return Prediction(
             p_tpk=float(risk["tpk"][0]),
             p_any_death=float(risk["any_agent_death"][0]),
-            top_factors=self._top_factors(encounter),
+            contributions=self._contributions(encounter),
+            top_k=self.top_k,
         )
 
-    def _top_factors(self, encounter: pd.DataFrame) -> list[FeatureContribution]:
+    def _contributions(self, encounter: pd.DataFrame) -> list[FeatureContribution]:
         # SHAP walks the same booster; one OpenMP thread for the same reason as above.
+        # One SHAP pass yields every feature, so ranking all of them costs no more than k.
         with threadpool_limits(limits=1, user_api="openmp"):
-            return top_contributions(self.explainer, encounter, self.top_k)
+            return top_contributions(self.explainer, encounter, len(encounter.columns))
 
     def save(self, path: Path) -> None:
         """Write the predictor to a joblib file."""

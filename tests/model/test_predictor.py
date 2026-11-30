@@ -32,6 +32,15 @@ def test_prediction_names_top_factors(small_predictor: TpkPredictor) -> None:
     assert {name for name, _ in factors} <= set(FEATURE_COLUMNS)
 
 
+def test_prediction_ranks_every_feature_contribution(small_predictor: TpkPredictor) -> None:
+    prediction = small_predictor.predict(features_of(1))
+    names = [name for name, _ in prediction.contributions]
+    assert sorted(names) == sorted(FEATURE_COLUMNS)
+    magnitudes = [abs(value) for _, value in prediction.contributions]
+    assert magnitudes == sorted(magnitudes, reverse=True)
+    assert prediction.top_factors == prediction.contributions[: small_predictor.top_k]
+
+
 def test_harder_encounter_scores_higher_risk(small_predictor: TpkPredictor) -> None:
     easy = features_of(2) | {"challenge_to_nex_ratio": 0.3}
     hard = features_of(2) | {"challenge_to_nex_ratio": 1.8}
