@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from random import Random
 
 from ordem_tpk.rules.attack import best_attack, expected_damage, hit_probability, strike
-from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side, Status
+from ordem_tpk.rules.being import Attack, Being, Side, Status
 from ordem_tpk.rules.healing import CareRules
 from ordem_tpk.rules.policy import OPTIMAL_POLICY, DecisionPolicy
 from ordem_tpk.rules.rituals import save_check
@@ -186,8 +186,9 @@ class CombatReactions:
         self._first_turn = surprise.first_round_with_turn if surprise and late else 1
         self._round = 0
         self._used: Counter[int] = Counter()
-        # Surprised beings that have not had a turn yet, with their stats before flat-footed.
-        self._waiting: dict[int, tuple[int, CheckBonus]] = {}
+        # Surprised beings that have not had a turn yet, with the Defense and Reflexes dice
+        # flat-footed took from them; undone as a change, so a ritual landed meanwhile stays.
+        self._waiting: dict[int, tuple[int, int]] = {}
 
     def start(self, beings: Sequence[Being]) -> None:
         """Surprise ``beings`` of the surprised side: flat-footed until their first turn."""
@@ -195,9 +196,10 @@ class CombatReactions:
         if rules is None:
             return
         for being in (being for being in beings if being.side is self._surprised):
-            self._waiting[id(being)] = (being.defense, being.reflexes)
+            before = (being.defense, being.reflexes.dice)
             if rules.surprise.flat_footed:
                 make_flat_footed(being, rules.conditions.flat_footed)
+            self._waiting[id(being)] = (before[0] - being.defense, before[1] - being.reflexes.dice)
 
     def start_round(self, number: int) -> None:
         """Every being gets its reactions back at the start of round ``number``."""
@@ -206,12 +208,13 @@ class CombatReactions:
 
     def takes_turn(self, being: Being) -> bool:
         """False for a surprised being before its first turn; its first turn ends surprise."""
-        stats = self._waiting.get(id(being))
-        if stats is None:
+        if id(being) not in self._waiting:
             return True
         if self._round < self._first_turn:
             return False
-        being.defense, being.reflexes = self._waiting.pop(id(being))
+        defense, dice = self._waiting.pop(id(being))
+        being.defense += defense
+        being.reflexes = replace(being.reflexes, dice=being.reflexes.dice + dice)
         return True
 
     def resolve(self, rng: Random, attack: Attack, attacker: Being, target: Being) -> int:

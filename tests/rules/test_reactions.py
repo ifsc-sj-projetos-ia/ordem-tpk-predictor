@@ -159,6 +159,19 @@ def test_surprised_side_loses_round_one_and_is_flat_footed_until_its_turn() -> N
     assert not guard_free(reactions, agent)
 
 
+def test_ending_surprise_keeps_changes_made_while_flat_footed() -> None:
+    # Regression: the first turn restored the saved Defense and Reflexes, wiping a hex or
+    # buff that landed on the surprised being before it acted.
+    threat = being(Side.THREATS, save=CheckBonus(3, 0))
+    reactions = CombatReactions(REACTION_RULES, Side.THREATS)
+    reactions.start([threat])
+    threat.defense -= 2
+    threat.reflexes = replace(threat.reflexes, dice=threat.reflexes.dice - 1)
+    reactions.start_round(2)
+    assert reactions.takes_turn(threat)
+    assert (threat.defense, threat.reflexes) == (13, CheckBonus(2, 0))
+
+
 def guard_free(reactions: CombatReactions, agent: Being) -> bool:
     """True when an attack that always hits Defense 15 but never Defense 45 (a +30 dodge)
     lands: the agent did not dodge."""
