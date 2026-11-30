@@ -25,7 +25,7 @@ const points = (delta: number) => {
 // Label, track, then the step and the running chance in two fixed columns, so numbers line up.
 const row =
   "grid grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)_4.5rem_2.5rem] items-center gap-x-2 sm:grid-cols-[minmax(0,10.5rem)_minmax(0,1fr)_4.5rem_2.5rem]";
-const figure = "text-right font-mono whitespace-nowrap tabular-nums";
+const figure = "text-right whitespace-nowrap tabular-nums";
 
 /**
  * The model's number built step by step: each row moves the chance from where the last one left
@@ -56,7 +56,7 @@ export function Waterfall({ steps, final }: { steps: WaterfallStep[]; final: num
       </ol>
       <div className={row} aria-hidden="true">
         <span />
-        <span className="relative h-4 font-mono text-[11px] text-muted">
+        <span className="relative h-4 text-[12px] text-muted tabular-nums">
           {TICKS.map((p) => (
             <span key={p} className="absolute -translate-x-1/2" style={{ left: `${tickAt(p)}%` }}>
               {formatPercent(p)}
@@ -85,9 +85,7 @@ function StepRow({ step, index }: { step: WaterfallStep; index: number }) {
       <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
         <span className={cn(step.kind === "base" && "text-muted")}>{step.label}</span>
         {step.value !== undefined && (
-          <span className="font-mono text-label text-muted tabular-nums">
-            {decimal.format(step.value)}
-          </span>
+          <span className="text-label text-muted tabular-nums">{decimal.format(step.value)}</span>
         )}
       </span>
       <Track>

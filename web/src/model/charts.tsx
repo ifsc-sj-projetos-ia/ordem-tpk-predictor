@@ -100,7 +100,7 @@ function HiddenTable({
       <summary className="inline-flex min-h-11 cursor-pointer items-center hover:text-ink">
         números
       </summary>
-      <table className="w-full border-collapse font-mono">
+      <table className="w-full border-collapse tabular-nums">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
@@ -216,7 +216,7 @@ function EndLabel({
       textAnchor={up ? "start" : "end"}
       fill="var(--ink)"
       fontSize={FONT_SIZE}
-      fontFamily="var(--font-mono)"
+      fontFamily="var(--font-text)"
     >
       {signed(v)}
     </text>
@@ -599,7 +599,7 @@ export function ImportanceChart({
               dataKey="value"
               position="right"
               formatter={(value) => Number(value).toFixed(2).replace(".", ",")}
-              style={{ fill: "var(--ink)", fontSize: 14, fontFamily: "var(--font-mono)" }}
+              style={{ fill: "var(--ink)", fontSize: 14, fontFamily: "var(--font-text)" }}
             />
           </Bar>
         </BarChart>

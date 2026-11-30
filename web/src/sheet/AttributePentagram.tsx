@@ -86,9 +86,7 @@ export function AttributePentagram({ values, onChange, problems }: AttributePent
                 <span className="font-display text-[clamp(26px,8vw,34px)] leading-none font-bold">
                   {values[id]}
                 </span>
-                <span className="text-[9px] leading-tight tracking-[0.08em] text-muted uppercase">
-                  {attribute.label}
-                </span>
+                <span className="text-[10px] leading-tight text-muted">{attribute.label}</span>
                 <span className="text-label leading-none font-bold">{attribute.short}</span>
               </div>
               {active === id && (

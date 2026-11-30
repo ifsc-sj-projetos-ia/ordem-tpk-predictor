@@ -42,11 +42,12 @@ export function PartySide(props: PartySideProps) {
           props.onUndo && (
             <button
               type="button"
-              className="inline-flex h-6 cursor-pointer items-center gap-1 text-label text-muted transition-colors duration-150 hover:text-ink max-lg:h-11"
+              className="inline-grid size-6 cursor-pointer place-items-center text-muted transition-colors duration-150 hover:text-ink max-lg:size-11"
               onClick={props.onUndo}
+              aria-label="Desfazer"
+              title="Desfazer"
             >
-              <Undo2 className="size-3.5" aria-hidden="true" />
-              Desfazer
+              <Undo2 className="size-4" aria-hidden="true" />
             </button>
           )
         }
@@ -68,10 +69,10 @@ export function PartySide(props: PartySideProps) {
               className="scratched absolute inset-0 size-full"
             />
             <span className="absolute inset-x-0 bottom-0 grid gap-1 p-3 text-[#e9e2d2]">
-              <span className="font-display text-[clamp(18px,10cqi,30px)] leading-[0.95] font-black tracking-[-0.02em] text-balance uppercase">
+              <span className="font-display text-[clamp(22px,12cqi,36px)] leading-[0.95] font-semibold text-balance">
                 {agent.name}
               </span>
-              <span className="font-mono text-label text-[#e9e2d2]/80">
+              <span className="text-small text-[#ebe1d1]/80">
                 {className(agent)} · NEX {agent.nex}%
               </span>
             </span>
@@ -140,7 +141,7 @@ export function PartySide(props: PartySideProps) {
         <select
           value={sharedNex(party) ?? ""}
           onChange={(event) => props.onPartyNex(Number(event.target.value))}
-          className="h-9 cursor-pointer border border-line-strong bg-bg px-2 max-lg:h-11 font-mono text-small text-ink tabular-nums transition-colors duration-150 hover:border-danger"
+          className="figure h-9 cursor-pointer border-0 border-b border-line-strong bg-transparent px-1 text-body text-ink transition-colors duration-150 hover:border-danger max-lg:h-11"
         >
           {sharedNex(party) === null && <option value="">misto</option>}
           {catalog.nex_levels.map((level) => (

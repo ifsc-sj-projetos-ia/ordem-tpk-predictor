@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { Fragment } from "react";
+import { BookOpen, GraduationCap } from "lucide-react";
 import type { ModelMetric, TpkApi } from "../api/types";
 import { cn } from "../shared/cn";
 import { formatCount } from "../shared/format";
-import { micro, PanelBlock } from "../shared/ui";
+import { Hint, micro, PanelBlock } from "../shared/ui";
 import { bestModel, type MetricKey } from "./chartData";
 import { CalibrationChart, ImportanceChart, LearningCurveChart } from "./charts";
 
@@ -41,9 +41,9 @@ export function ModelReportView({ api }: { api: TpkApi }) {
   if (!data) return <p className="animate-pulse text-small text-muted">Carregando as métricas…</p>;
   return (
     <div className="@container grid gap-8">
-      <PanelBlock title="Contra o livro">
+      <PanelBlock icon={BookOpen} short="Contra o livro" title="Contra o livro">
         {data.trained_on && (
-          <p className="font-mono text-small text-muted tabular-nums">
+          <p className="text-small text-muted tabular-nums">
             {formatCount(data.trained_on.train_encounters)} combates de treino ·{" "}
             {formatCount(data.trained_on.test_encounters)} de teste
           </p>
@@ -51,7 +51,7 @@ export function ModelReportView({ api }: { api: TpkApi }) {
         {data.metrics && <MetricsTable metrics={data.metrics} />}
         {data.calibration && <CalibrationChart calibration={data.calibration} />}
       </PanelBlock>
-      <PanelBlock title="Aprendizado">
+      <PanelBlock icon={GraduationCap} short="Aprendizado" title="Aprendizado">
         <div className="grid gap-x-6 gap-y-8 @min-[34rem]:grid-cols-2">
           {data.importance && <ImportanceChart importance={data.importance} />}
           {data.learning_curve && <LearningCurveChart curve={data.learning_curve} />}
@@ -85,32 +85,27 @@ function MetricsTable({ metrics }: { metrics: ModelMetric[] }) {
         <tbody>
           {METRICS.map(({ key, name, plain }) => {
             const best = bestModel(metrics, key);
-            // The plain line gets a row of its own across the table, so it reads as one line
-            // instead of a narrow column of orphan words beside the numbers.
+            // What the measure means waits behind its info mark, so the table is only numbers.
             return (
-              <Fragment key={key}>
-                <tr className="align-baseline">
-                  <th scope="row" className="pt-3 pr-3 text-small font-semibold whitespace-nowrap">
+              <tr key={key} className="border-b border-line align-middle">
+                <th scope="row" className="py-2 pr-3 text-small font-semibold whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1">
                     {name}
-                  </th>
-                  {metrics.map((m) => (
-                    <td
-                      key={m.model}
-                      className={cn(
-                        "px-2 pt-3 text-right font-mono text-[18px] whitespace-nowrap tabular-nums",
-                        m.model === best ? "font-semibold text-ink" : "text-muted",
-                      )}
-                    >
-                      {metricText(key, m[key])}
-                    </td>
-                  ))}
-                </tr>
-                <tr className="border-b border-line">
-                  <td colSpan={metrics.length + 1} className="pt-1 pb-3 text-small text-muted">
-                    {plain}
+                    <Hint label={`${name}: o que mede`} text={plain} />
+                  </span>
+                </th>
+                {metrics.map((m) => (
+                  <td
+                    key={m.model}
+                    className={cn(
+                      "figure px-2 py-2 text-right text-[22px] whitespace-nowrap",
+                      m.model === best ? "text-ink" : "font-medium text-muted",
+                    )}
+                  >
+                    {metricText(key, m[key])}
                   </td>
-                </tr>
-              </Fragment>
+                ))}
+              </tr>
             );
           })}
         </tbody>

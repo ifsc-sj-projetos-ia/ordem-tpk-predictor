@@ -1,12 +1,22 @@
 import * as Tabs from "@radix-ui/react-tabs";
+import {
+  BookOpen,
+  Brain,
+  Dices,
+  Skull,
+  Swords,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import type { Catalog, Encounter, Prediction, TpkApi } from "../api/types";
 import { EncounterStats } from "../model/EncounterStats";
 import { ModelReportView } from "../model/ModelReport";
 import { cn } from "../shared/cn";
 import { formatCount, formatInterval, formatPercent } from "../shared/format";
+import { ChalkRing } from "../shared/Mark";
 import { verdictFor } from "../shared/risk";
-import { micro, verdictTextClass } from "../shared/ui";
+import { IconText, verdictTextClass } from "../shared/ui";
 import { SIMULATION_COUNT, type PredictionState, type SimulationState } from "./usePrediction";
 
 interface ResultsPanelProps {
@@ -31,7 +41,7 @@ export function ResultsPanel(props: ResultsPanelProps) {
       <h2 id="result-h" className="sr-only">
         Risco de TPK
       </h2>
-      <div className="grid grid-cols-2 border border-line bg-panel/70">
+      <div className="fibre grid grid-cols-2 border border-accent/40">
         <ModelFigure prediction={prediction} />
         <SimulationFigure state={simulation} enabled={valid} onSimulate={props.onSimulate} />
       </div>
@@ -42,7 +52,7 @@ export function ResultsPanel(props: ResultsPanelProps) {
 }
 
 const tabTrigger = cn(
-  "relative inline-flex h-11 cursor-pointer items-center px-4 text-label font-bold tracking-[0.14em] text-muted uppercase transition-colors duration-150 hover:text-ink",
+  "relative inline-flex h-11 cursor-pointer items-center gap-2 px-4 font-display text-card font-semibold text-muted transition-colors duration-150 hover:text-ink",
   "after:absolute after:inset-x-4 after:-bottom-px after:h-0.5 after:bg-transparent after:transition-colors",
   "data-[state=active]:text-ink data-[state=active]:after:bg-danger",
 );
@@ -54,9 +64,11 @@ function ResultTabs({ api, catalog, encounter, prediction, simulation }: Results
     <Tabs.Root defaultValue="why" className="flex min-h-0 flex-1 flex-col">
       <Tabs.List aria-label="Detalhes do resultado" className="flex border-b border-line">
         <Tabs.Trigger value="why" className={tabTrigger}>
+          <Swords className="size-4" strokeWidth={1.6} aria-hidden="true" />
           Combate
         </Tabs.Trigger>
         <Tabs.Trigger value="model" className={tabTrigger}>
+          <Brain className="size-4" strokeWidth={1.6} aria-hidden="true" />
           Modelo
         </Tabs.Trigger>
       </Tabs.List>
@@ -76,19 +88,36 @@ function ResultTabs({ api, catalog, encounter, prediction, simulation }: Results
   );
 }
 
-// The number row keeps one height in every state (a dash, the number, the button), so nothing
-// under it moves when the answer arrives.
-const numberRow = "flex h-[clamp(56px,4.6vw,80px)] items-center gap-3";
+// The number sits inside a chalk circle of one size in every state (a dash, the number, the
+// button), so nothing under it moves when the answer arrives.
+const ring =
+  "relative grid size-[clamp(104px,8vw,148px)] place-items-center text-danger/70 [@media(max-height:800px)]:size-[clamp(96px,7vw,120px)]";
 const bigNumber =
-  "font-mono text-[clamp(44px,4.1vw,72px)] leading-none font-semibold tracking-[-0.06em] tabular-nums transition-opacity duration-150";
+  "figure text-[clamp(36px,3.2vw,56px)] leading-none tracking-[-0.01em] transition-opacity duration-150";
 
-/** One of the two numbers: a micro label, a fixed-height number row and one line under it. */
-function Figure({ label, row, note }: { label: string; row: ReactNode; note: ReactNode }) {
+/** One of the two numbers: its icon and word, the number in its circle, one line under it. */
+function Figure({
+  icon: Icon,
+  label,
+  row,
+  note,
+}: {
+  icon: LucideIcon;
+  label: string;
+  row: ReactNode;
+  note: ReactNode;
+}) {
   return (
-    <div className="grid min-w-0 content-start gap-2 p-4 first:border-r first:border-line lg:p-5">
-      <p className={micro}>{label}</p>
-      <div className={numberRow}>{row}</div>
-      <p className="min-h-5 text-small text-muted" aria-live="polite">
+    <div className="grid min-w-0 content-start justify-items-center gap-2 px-3 py-3 first:border-r first:border-accent/30 lg:py-4">
+      <p className="flex items-center gap-1.5 font-display text-card leading-none font-semibold">
+        <Icon className="size-4 text-danger" strokeWidth={1.6} aria-hidden="true" />
+        {label}
+      </p>
+      <div className={ring}>
+        <ChalkRing />
+        {row}
+      </div>
+      <p className="flex min-h-6 items-center text-center text-small text-muted" aria-live="polite">
         {note}
       </p>
     </div>
@@ -111,6 +140,11 @@ function Percent({ value, busy }: { value?: number; busy?: boolean }) {
   );
 }
 
+/** A number led by its icon; the words stay for a screen reader. */
+function Counted({ icon, label, shown }: { icon: LucideIcon; label: string; shown: string }) {
+  return <IconText icon={icon} label={label} short={shown} className="figure text-body text-ink" />;
+}
+
 export function ModelFigure({ prediction }: { prediction: PredictionState }) {
   const shown = prediction.prediction;
   const model = shown?.valid ? shown.model : undefined;
@@ -118,9 +152,20 @@ export function ModelFigure({ prediction }: { prediction: PredictionState }) {
   const death = model?.p_any_death?.value;
   return (
     <Figure
+      icon={Brain}
       label="Modelo"
       row={<Percent value={tpk} busy={prediction.busy} />}
-      note={death === undefined ? emptyModel(prediction) : `alguma morte ${formatPercent(death)}`}
+      note={
+        death === undefined ? (
+          emptyModel(prediction)
+        ) : (
+          <Counted
+            icon={Skull}
+            label={`alguma morte ${formatPercent(death)}`}
+            shown={formatPercent(death)}
+          />
+        )
+      }
     />
   );
 }
@@ -142,14 +187,14 @@ export function SimulationFigure({
     const interval = range?.includes("–") ? range : undefined;
     return (
       <Figure
+        icon={Dices}
         label="Simulação"
         row={<Percent value={p.value} />}
         note={
-          <>
-            {interval && <span className="font-mono text-ink tabular-nums">{interval}</span>}
-            {interval && " em "}
-            <span>{formatCount(n)} combates</span>
-          </>
+          <span className="inline-flex items-center gap-3">
+            {interval && <span className="figure text-body text-ink">{interval}</span>}
+            <Counted icon={Dices} label={`${formatCount(n)} combates`} shown={formatCount(n)} />
+          </span>
         }
       />
     );
@@ -157,6 +202,7 @@ export function SimulationFigure({
   if (state.status === "running")
     return (
       <Figure
+        icon={Dices}
         label="Simulação"
         row={<span className={cn(bigNumber, "animate-pulse text-line-strong")}>…</span>}
         note={`simulando ${formatCount(SIMULATION_COUNT)}…`}
@@ -164,15 +210,19 @@ export function SimulationFigure({
     );
   return (
     <Figure
+      icon={Dices}
       label="Simulação"
       row={
         <button
           type="button"
-          className="btn btn--primary h-auto min-h-11 rounded-none px-4 py-2 text-small leading-tight font-bold whitespace-normal disabled:cursor-default disabled:opacity-50"
+          className="grid size-[74%] cursor-pointer place-content-center justify-items-center gap-1 rounded-full bg-accent font-display text-body font-semibold text-white transition-[filter,transform] duration-150 hover:enabled:brightness-125 active:enabled:scale-[.97] disabled:cursor-default disabled:opacity-40"
           onClick={onSimulate}
           disabled={!enabled}
+          aria-label={`Simular ${formatCount(SIMULATION_COUNT)} combates`}
+          title={`Simular ${formatCount(SIMULATION_COUNT)} combates`}
         >
-          Simular {formatCount(SIMULATION_COUNT)} combates
+          <Dices className="size-7" strokeWidth={1.4} aria-hidden="true" />
+          Simular
         </button>
       }
       note={
@@ -195,13 +245,21 @@ function ResultMeta({
   const book = prediction?.valid ? prediction.book : undefined;
   const notice = noticeFor(prediction, simulation);
   return (
-    <p className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-small">
+    <p className="flex min-h-7 flex-wrap items-center gap-x-4 gap-y-1 text-small">
       {book && (
-        <span className="border border-line-strong px-2 py-0.5 font-mono text-label whitespace-nowrap text-ink">
-          Livro: {book.label}
+        <IconText
+          icon={BookOpen}
+          label={`Livro: ${book.label}`}
+          short={book.label}
+          className="font-display text-card leading-none font-semibold whitespace-nowrap"
+        />
+      )}
+      {notice && (
+        <span className="inline-flex items-center gap-1.5 text-danger">
+          <TriangleAlert className="size-4 flex-none" aria-hidden="true" />
+          {notice}
         </span>
       )}
-      {notice && <span className="text-danger">{notice}</span>}
     </p>
   );
 }

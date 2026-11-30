@@ -1,5 +1,6 @@
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { useQuery } from "@tanstack/react-query";
+import { Dices, EyeOff, GitFork, Scale } from "lucide-react";
 import { useState } from "react";
 import type {
   Catalog,
@@ -57,10 +58,10 @@ export function EncounterStats({
   if (!encounter.threats.length) return null;
   return (
     <div className="@container grid gap-8">
-      <PanelBlock title="Como o modelo chegou nesse número">
+      <PanelBlock icon={Scale} short="Por quê" title="Como o modelo chegou nesse número">
         <Explanation model={answer?.model} />
       </PanelBlock>
-      <PanelBlock title="E se">
+      <PanelBlock icon={GitFork} short="E se" title="E se">
         <div className="grid gap-x-6 gap-y-8 @min-[34rem]:grid-cols-2">
           <ThreatSweep api={api} encounter={encounter} label={label} />
           <Sweep
@@ -73,7 +74,7 @@ export function EncounterStats({
           />
         </div>
       </PanelBlock>
-      <PanelBlock title="Simulação">
+      <PanelBlock icon={Dices} short="Simulação" title="Simulação">
         <SimulationCharts state={simulation} prediction={answer} />
         <NotSimulated />
       </PanelBlock>
@@ -138,7 +139,7 @@ function ThreatChoice({
         <ToggleGroup.Item
           key={id}
           value={id}
-          className="min-h-8 max-w-full cursor-pointer truncate rounded-sm border border-line-strong px-2 text-label text-ink transition-colors hover:border-ink data-[state=on]:border-ink data-[state=on]:bg-ink data-[state=on]:text-bg max-sm:min-h-11"
+          className="min-h-8 max-w-full cursor-pointer truncate rounded-full border border-line-strong px-3 text-small text-ink transition-colors hover:border-danger data-[state=on]:border-danger data-[state=on]:bg-accent data-[state=on]:text-white max-sm:min-h-11"
         >
           {label(id)}
         </ToggleGroup.Item>
@@ -230,8 +231,9 @@ function SimulationCharts({
 function NotSimulated() {
   return (
     <details className="text-small text-muted">
-      <summary className="inline-flex min-h-9 cursor-pointer items-center hover:text-ink">
-        O que a simulação deixa de fora
+      <summary className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 hover:text-ink">
+        <EyeOff className="size-4" strokeWidth={1.6} aria-hidden="true" />
+        Fora da simulação
       </summary>
       <ul className="grid list-disc gap-1 pt-1 pl-5 text-ink">
         {NOT_SIMULATED.map((item) => (

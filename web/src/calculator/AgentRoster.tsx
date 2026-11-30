@@ -2,7 +2,6 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useQuery } from "@tanstack/react-query";
 import { UserPlus, X } from "lucide-react";
 import type { TpkApi } from "../api/types";
-import { cn } from "../shared/cn";
 import { AgentPortrait } from "../shared/Portrait";
 import { iconButton } from "../shared/TopBar";
 import { readyAgents, type ReadyAgent } from "./roster";
@@ -35,7 +34,7 @@ export function AgentRoster({ api, taken, onPick, onCustom, onClose }: AgentRost
           aria-describedby={undefined}
         >
           <div className="flex items-center justify-between gap-4">
-            <Dialog.Title className="text-label font-black tracking-[0.24em] uppercase">
+            <Dialog.Title className="font-display text-h3 leading-none font-semibold">
               Agentes
             </Dialog.Title>
             <Dialog.Close className={iconButton} aria-label="Fechar">
@@ -48,7 +47,7 @@ export function AgentRoster({ api, taken, onPick, onCustom, onClose }: AgentRost
                 <span className="grid aspect-square place-items-center border-b border-dashed border-line-strong text-danger">
                   <UserPlus className="size-1/3" strokeWidth={1.25} aria-hidden="true" />
                 </span>
-                <span className="block px-2 py-1.5 text-label font-bold uppercase">
+                <span className="block px-2 py-1.5 font-display text-body leading-tight font-semibold">
                   Agente personalizado
                 </span>
               </button>
@@ -66,7 +65,7 @@ export function AgentRoster({ api, taken, onPick, onCustom, onClose }: AgentRost
                     portrait={agent.portrait}
                     className="scratched transition-transform duration-200 group-hover:scale-[1.03]"
                   />
-                  <span className={cn("block truncate px-2 py-1.5 text-label font-bold uppercase")}>
+                  <span className="block truncate px-2 py-1.5 font-display text-body leading-tight font-semibold">
                     {agent.name}
                   </span>
                 </button>

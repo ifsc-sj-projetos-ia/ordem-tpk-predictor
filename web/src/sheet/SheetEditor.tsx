@@ -1,12 +1,12 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { Info, UserRound, X } from "lucide-react";
+import { UserRound, X } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import type { AgentSheet, Catalog, ClassId, GradeId, Problem, TpkApi } from "../api/types";
 import { agentField, messagesAt } from "../calculator/problems";
 import { cn } from "../shared/cn";
 import { CLASS_ORDER, GRADE_LEVELS, GRADES } from "../shared/labels";
 import { iconButton } from "../shared/TopBar";
-import { FieldErrors, micro } from "../shared/ui";
+import { FieldErrors, Hint, micro } from "../shared/ui";
 import { AttributePentagram } from "./AttributePentagram";
 import { withClass, withProtection } from "./sheetEdits";
 import { attributeProblems } from "./sheetProblems";
@@ -63,7 +63,7 @@ export function SheetEditor(props: SheetEditorProps) {
                     type="text"
                     value={agent.name}
                     onChange={(event) => onChange({ ...agent, name: event.target.value })}
-                    className={cn(underline, "text-card")}
+                    className={cn(underline, "font-display text-h3")}
                   />
                 )}
               </Underlined>
@@ -93,7 +93,7 @@ export function SheetEditor(props: SheetEditorProps) {
                     value={agent.nex}
                     aria-invalid={invalid}
                     onChange={(event) => onChange({ ...agent, nex: Number(event.target.value) })}
-                    className={cn(underline, "font-mono")}
+                    className={cn(underline, "figure text-card")}
                   >
                     {catalog.nex_levels.map((nex) => (
                       <option key={nex} value={nex}>
@@ -248,34 +248,15 @@ function Underlined(props: {
 }
 
 function StatBar(props: { label: string; value: number; fill: string; unsimulated?: boolean }) {
-  const tipId = useId();
   return (
     <div className="grid gap-1">
       <div className="flex items-center justify-center gap-1.5">
-        <span className="text-small font-bold tracking-[0.12em] uppercase">{props.label}</span>
-        {props.unsimulated && (
-          <span className="group relative inline-flex">
-            <span
-              tabIndex={0}
-              aria-label={`${props.label}: não simulado`}
-              aria-describedby={tipId}
-              className="inline-grid size-5 cursor-help place-items-center rounded-full text-muted"
-            >
-              <Info className="size-3.5" aria-hidden="true" />
-            </span>
-            <span
-              id={tipId}
-              role="tooltip"
-              className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-sm border border-line-strong bg-panel px-2 py-1 text-label whitespace-nowrap text-ink group-focus-within:block group-hover:block"
-            >
-              não simulado
-            </span>
-          </span>
-        )}
+        <span className="font-display text-card leading-none font-semibold">{props.label}</span>
+        {props.unsimulated && <Hint label={`${props.label}: não simulado`} text="não simulado" />}
       </div>
       <div
         className={cn(
-          "grid h-9 place-items-center rounded-sm font-mono text-body font-bold text-white",
+          "figure grid h-9 place-items-center rounded-sm text-card text-white",
           props.fill,
         )}
         aria-label={`${props.label} ${props.value} de ${props.value}`}
@@ -304,7 +285,7 @@ function Defense({ value }: { value: number }) {
         </svg>
         <span className="relative font-display text-h3 font-bold">{value}</span>
       </div>
-      <span className="text-small font-bold tracking-[0.12em] uppercase">Defesa</span>
+      <span className="font-display text-card leading-none font-semibold">Defesa</span>
       <span className="text-label text-muted">10 + AGI + equip.</span>
     </div>
   );

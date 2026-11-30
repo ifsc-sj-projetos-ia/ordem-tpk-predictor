@@ -11,11 +11,9 @@ export function TopBar({ mocked }: { mocked: boolean }) {
         Pular para o conteúdo
       </a>
       <img src="/apple-touch-icon.png" alt="" width={24} height={24} className="size-6" />
-      <h1 className="flex min-w-0 items-baseline gap-3 font-text text-small leading-none tracking-normal whitespace-nowrap">
-        <span className="font-black tracking-[0.16em] uppercase">Ordem · TPK</span>
-        <span className="truncate font-normal text-muted max-sm:hidden">
-          previsão de TPK em Ordem Paranormal
-        </span>
+      <h1 className="min-w-0 font-display text-card leading-none font-semibold tracking-normal whitespace-nowrap">
+        Ordem · TPK
+        <span className="sr-only">: previsão de TPK em Ordem Paranormal</span>
       </h1>
       {mocked && (
         <span className="rounded-sm border border-dashed border-line-strong px-2 py-1 text-label leading-none whitespace-nowrap text-muted">

@@ -44,7 +44,7 @@ export function PickedThreats({ catalog, threats, problems, onRemove }: PickedTh
                     className="size-full"
                   />
                   <span
-                    className="absolute top-0 right-0 grid h-5 min-w-5 place-items-center bg-accent px-1 font-mono text-[12px] font-semibold text-white tabular-nums"
+                    className="figure absolute top-0.5 right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[14px] leading-none text-white"
                     aria-hidden="true"
                   >
                     {pick.count}
@@ -56,12 +56,6 @@ export function PickedThreats({ catalog, threats, problems, onRemove }: PickedTh
                     −
                   </span>
                 </button>
-                <span
-                  className="mt-0.5 line-clamp-2 text-[10px] leading-tight text-muted"
-                  aria-hidden="true"
-                >
-                  {threat?.label ?? pick.id}
-                </span>
               </li>
             );
           })}
