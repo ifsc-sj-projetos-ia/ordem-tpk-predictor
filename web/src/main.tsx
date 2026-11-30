@@ -5,6 +5,7 @@ import "@fontsource-variable/source-sans-3/wght.css";
 import { CalculatorPage } from "./calculator/Calculator";
 import "./index.css";
 import { mount } from "./mount";
+import { ScreenGuard } from "./shared/ScreenGuard";
 
 // One screen: the calculator, with the model's statistics in its results tabs.
 const queries = new QueryClient({
@@ -14,7 +15,9 @@ const queries = new QueryClient({
 mount(
   <StrictMode>
     <QueryClientProvider client={queries}>
-      <CalculatorPage />
+      <ScreenGuard>
+        <CalculatorPage />
+      </ScreenGuard>
     </QueryClientProvider>
   </StrictMode>,
 );
