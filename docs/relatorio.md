@@ -24,76 +24,130 @@ Não existe base de mesas reais com encontros e desfechos. Por isso o projeto te
 
 1. **Simulador** (`src/ordem_tpk/rules`): as regras de combate do livro em Python puro (ataque,
    crítico, dano, resistência, morrendo, dano massivo), com cada número em `configs/` citando a
-   página. Um sorteador gera parties legais e encontros com razão VD/NEX controlada por faixa
-   de NEX. Cada combate vira uma linha com 20 features calculadas antes da luta e os rótulos
+   página, com um recorte dos poderes de classe e rituais (ADR 0008). Um sorteador gera parties
+   legais e encontros perto da fronteira de decisão, julgada pela física do combate, com as
+   fichas das ameaças variadas em 40% deles (ADR 0009). Cada combate vira uma linha com 20 features calculadas antes da luta e os rótulos
    `tpk` e `any_agent_death`. O dataset tem 50.000 combates (detalhes no
    [data card](data_card.md)).
 2. **Surrogate** (`src/ordem_tpk/model`): um modelo que aprende a probabilidade que o simulador
    produziria e responde em milissegundos. O modelo final é um gradient boosting com
-   restrições monotônicas (mais dano das ameaças nunca baixa o risco) e calibração isotônica;
-   explicamos cada previsão com SHAP.
+   restrições monotônicas (mais dano das ameaças nunca baixa o risco), sem calibração por cima
+   (ver resultados); explicamos cada previsão com SHAP.
 
 Avaliação: split 80/20 por encontro (linhas com o mesmo vetor de features ficam do mesmo
 lado), estratificado pelo rótulo; hiperparâmetros por validação cruzada agrupada de 5 dobras.
 Além das métricas no teste, comparamos cada previsão com a probabilidade estimada por 500
-simulações em 300 encontros de referência nunca vistos (MAE vs Monte Carlo).
+simulações em 300 encontros de referência nunca vistos (MAE vs Monte Carlo) e por 1.000
+simulações em dois conjuntos de VD alto (ameaças de VD 180 a 400): 200 encontros como o
+sorteio os tira e 1.000 mantidos perto da fronteira.
 
 ## 3. Resultados
 
-Teste com 9.973 encontros, rótulo TPK (`reports/metrics.json`):
+Teste com 10.001 encontros, rótulo TPK (`reports/metrics.json`):
 
 | Modelo | ROC-AUC | PR-AUC | Brier | MAE vs MC |
 |---|---|---|---|---|
-| Regra do livro (logística só na razão VD/NEX) | 0,788 | 0,649 | 0,203 | 0,372 |
-| Regressão logística, todas as features | 0,970 | 0,958 | 0,067 | 0,048 |
-| Random forest | 0,970 | 0,957 | 0,067 | 0,057 |
-| Boosting calibrado (final) | 0,972 | 0,958 | 0,066 | 0,048 |
+| Regra do livro (logística só na razão VD/NEX) | 0,828 | 0,832 | 0,167 | 0,263 |
+| Regressão logística, todas as features | 0,953 | 0,959 | 0,086 | 0,074 |
+| Random forest | 0,957 | 0,963 | 0,082 | 0,075 |
+| Boosting (final) | 0,959 | 0,966 | 0,080 | 0,068 |
 
-Para P(morte) o quadro é o mesmo: regra do livro com MAE 0,362, modelo final com 0,036.
+Para P(morte): regra do livro com MAE 0,225, modelo final com 0,055.
 
-**O modelo vence a regra do livro por larga margem**: o erro médio contra o simulador cai de
-37 para 5 pontos percentuais, e a regra é mal calibrada (a curva de calibração em
-`docs/figures/calibration_curves.png` mostra a regra prevendo 20–25% onde o simulador dá 1–11%).
-Um encontro "equilibrado" pelo livro (razão perto de 1,0) tem 23% de TPK em NEX 5–10% e 88% em
-NEX 25–30% no simulador; a regra não enxerga essa diferença.
+**Por que os números pioraram em relação à versão anterior, e por que isso é bom.** Com os
+poderes de classe (ADR 0008) o sorteio antigo ficou fácil demais: taxa de TPK de 0,16, de 0,34
+em NEX baixo a 0,06 em NEX 90–99%, com 48% dos encontros longe da fronteira. Um teste cheio de
+encontros óbvios dá métricas altas. O sorteio novo (ADR 0009) põe a maior parte dos encontros
+onde o desfecho está em jogo (taxa de TPK 0,54), então o mesmo modelo erra mais no teste. A
+comparação justa é nos mesmos conjuntos Monte Carlo, antes e depois
+(`reports/experiments/evaluation.md`; "antes" é o modelo treinado com o sorteio antigo no
+simulador novo):
 
-**Achado honesto: a regressão logística é quase tão boa quanto o boosting.** A diferença em
-ROC-AUC é de 0,002 e em Brier de 0,001, e o erro contra o Monte Carlo empata em TPK (0,048);
-o boosting só ganha de forma visível em P(morte) (0,036 contra 0,039). O sinal está nas features engenheiradas que cruzam os dois
-lados: dano esperado por rodada e rodadas que cada lado leva para derrubar o outro (PV total ÷
-dano esperado por rodada), as duas primeiras no SHAP. O registro de experimentos (RF17)
-confirma e mostra onde o boosting ainda ajuda:
+| Conjunto Monte Carlo | n | Antes | Depois |
+|---|---|---|---|
+| Referência do sorteio antigo | 300 | 0,058 | 0,056 |
+| Referência do sorteio novo | 300 | 0,073 | 0,068 |
+| … saturados (p ≤ 0,02 ou ≥ 0,98) | 183 | 0,040 | 0,028 |
+| … meio (0,02 < p < 0,98) | 117 | 0,125 | 0,129 |
+| … faixa 0,1–0,9, IC 95% por bootstrap | 78 | 0,147 [0,122; 0,173] | 0,159 [0,129; 0,190] |
+| VD 180–400, como sorteados | 200 | 0,020 | 0,015 |
+| … saturados / meio | 195 / 5 | 0,009 / 0,463 | 0,006 / 0,383 |
+| VD 180–400 perto da fronteira | 1.000 | 0,038 | 0,016 |
+| … saturados / meio | 952 / 48 | 0,026 / 0,286 | 0,008 / 0,179 |
 
-- **Ablação** (MAE vs Monte Carlo do boosting / da logística): só a razão do livro, 0,296 /
-  0,371; + PV e Defesa, 0,132 / 0,144; + dano esperado por rodada, 0,065 / 0,077; só os
-  atributos crus de party e ameaças, sem nenhuma feature cruzada, 0,088 / 0,117; todas, 0,048 /
-  0,048. Tirar só as duas features de rodadas quase não muda o boosting (0,052), mas piora a
-  logística (0,059): o boosting recombina PV e dano sozinho, a logística precisa receber a conta
-  pronta.
-- **Curva de aprendizado**: com 1.000 combates a logística já tem ROC-AUC 0,968 e MAE 0,055; o
-  boosting tem 0,961 e 0,071. Ele chega perto em 5.000 e empata em MAE a partir de 25.000
-  (0,049 contra 0,049). Mais dados ajudam o boosting, quase não ajudam a logística.
-- **Estabilidade** (3 sementes, cada uma com split, dobras e modelo novos): o boosting varia
-  ±0,001 em todas as métricas (ROC-AUC 0,972, MAE 0,048); as 5 features mais importantes no SHAP
-  são as mesmas e na mesma ordem nas três, com correlação de Spearman média de 0,973 entre as
-  ordens completas. As explicações mostradas ao mestre não dependem da semente.
+- **Onde melhorou**: nas ameaças de VD alto, que agora estão no treino. O erro cai pela metade
+  (0,038 → 0,016) e, nos 48 encontros não saturados delas, de 0,286 para 0,179. O simulador já
+  lia a ficha, não o VD; faltava o sorteio mostrar essas fichas ao modelo.
+- **Onde não mudou**: no meio da referência os dois modelos empatam (intervalos sobrepostos);
+  o erro ali é de uns 15 pontos. É o limite das features atuais, não do sorteio.
+- **Quase todo encontro com ameaça de VD 180+ é TPK certo** no simulador (195 de 200 como
+  sorteados). O modelo acerta esses, mas o "meio" deles é raro e o erro ali é grande.
 
-Resumo completo em [reports/experiments/summary.md](../reports/experiments/summary.md).
+**Ruído do gabarito e Brier.** O piso de ruído, a média de p(1−p) na referência nova, é 0,053:
+nenhum modelo tem Brier abaixo disso num combate isolado. O Brier excedente (o que o modelo
+ainda pode tirar, média de (previsto − p)² na referência) é 0,0168 depois e 0,0176 antes; no VD
+alto perto da fronteira, 0,0034 depois e 0,0130 antes. No teste, Brier 0,080 e log loss 0,259
+contra um piso de ~0,053.
 
-Mantivemos o boosting como modelo final por três motivos: erro contra o Monte Carlo igual ou
-menor, as restrições monotônicas (que impedem previsões absurdas como "mais ameaças, menos
-risco") e as explicações SHAP exatas por árvore. A logística fica registrada como alternativa quase
-equivalente e mais simples.
+**Calibração isotônica saiu.** O boosting cru e o calibrado têm o mesmo Brier (0,0801 e 0,0802)
+e log loss (0,2586) no teste, e MAE 0,068 contra 0,069 na referência. A calibração não pagou o
+custo (cinco ajustes a mais no treino e uma função em degraus por cima), e sem ela o SHAP
+decompõe exatamente a probabilidade mostrada. As probabilidades expostas ficam limitadas a
+[0,005; 0,995]: com 500 simulações por encontro a referência não distingue nada mais raro.
+
+**As features de VD ficam.** Sem soma de VD, VD máximo e razão VD/NEX (mascaradas no treino), o
+boosting vai de 0,068 para 0,075 de MAE na referência e de 0,080 para 0,084 de Brier; no VD alto
+perto da fronteira, de 0,016 para 0,019. Mesmo com as fichas variadas, o VD ainda carrega
+informação que as outras features não têm (o perfil de ataques da ficha, por exemplo).
+
+**A regressão logística continua perto do boosting**, e extrapola melhor. Dentro da região de
+treino ela erra 0,074 contra 0,068 do boosting. Os experimentos de generalização
+(`reports/experiments/generalization.md`, E1):
+
+- **Ameaças nunca vistas** (feral_hog, jaguar, blood_lady, police_chief, blood_titan e kerberos,
+  VD 20 a 340, tiradas de todo o treino): nos encontros com elas, o boosting e a logística não
+  perdem nada na referência (0,067 e 0,079, contra 0,068 e 0,078 treinando com elas) nem no
+  teste (Brier 0,079 contra 0,078). Nas de VD alto perto da fronteira o boosting vai de 0,014 a
+  0,026 e a logística fica em 0,012; a random forest é a que mais perde (0,028 → 0,036).
+- **Treino só com VD ≤ 80**: nos encontros de VD 100–140 do teste o Brier sobe de 0,092 para
+  0,105 no boosting e de 0,099 para 0,119 na logística. No VD 180–400 perto da fronteira a
+  logística quase não sente (0,015 → 0,017), o boosting vai a 0,069 e a random forest a 0,127.
+  Árvores não extrapolam: fora do que viram, repetem a última folha.
+
+Por isso o sorteio importa mais que o modelo: o boosting é o melhor onde há dados e a
+logística é a mais segura onde não há. Mantivemos o boosting como final pelo menor erro na
+região de treino (que agora cobre o VD alto), pelas restrições monotônicas e pelo SHAP exato.
+
+**Quantas simulações vale o modelo (E2).** Na referência nova, o Monte Carlo com N simulações
+novas erra, contra o gabarito de 500: N = 1, 0,106; N = 5, 0,055; N = 10, 0,038; N = 30, 0,020;
+N = 100, 0,015. O modelo erra 0,068, o equivalente a umas 3 simulações, em ~6 ms com SHAP. Uma
+simulação custa ~0,3 ms nesta máquina, então o modelo não ganha do simulador em velocidade: o
+valor dele é a resposta suave, as explicações e as varreduras de muitos encontros de uma vez. O
+botão de 1.000 simulações (~0,3 s) segue sendo a confirmação.
+
+**Registro de experimentos** (RF17, `reports/experiments/summary.md`):
+
+- **Curva de aprendizado**: com 1.000 combates a logística e o boosting empatam (MAE 0,089 e
+  0,088); a partir de 5.000 o boosting passa à frente (0,070 contra 0,076) e chega a 0,067 com
+  25.000; a logística para em 0,073–0,074.
+- **Ablação** (MAE do boosting / da logística): só a razão do livro, 0,261 / 0,263; + PV e
+  Defesa, 0,157 / 0,167; + dano esperado por rodada, 0,083 / 0,096; só os atributos crus, 0,107
+  / 0,137; sem as duas features de rodadas, 0,068 / 0,083; todas, 0,067 / 0,074.
+- **Estabilidade** (3 sementes): o boosting varia ±0,001 em todas as métricas (MAE 0,067); as
+  cinco features mais importantes no SHAP são as mesmas nas três (rodadas para cada lado
+  derrubar o outro, VD máximo, dano do grupo por rodada e razão VD/NEX), com Spearman médio de
+  0,986 entre as ordens completas.
 
 ## 4. Análise ética
 
 **Viés dos dados.** Todo o dado é sintético e herda as escolhas do simulador e do sorteio. O
-simulador não modela rituais, poderes de classe e trilha, Sanidade, posicionamento, cobertura,
-fuga, reações defensivas nem habilidades especiais das criaturas. Sem cura e reações, o risco
-para a party tende a sair **superestimado**; contra ameaças cuja força é ritual ou dano mental,
-**subestimado**. O dataset cobre NEX 5% a 99%, mas os agentes simulados ficam fracos em NEX
-alto (sem os poderes e rituais que fazem a força deles numa mesa), então ali o P(TPK) é
-pessimista. A política de alvo é fixa (todos focam o inimigo de pé com menos PV) e pode ser menos
+simulador tem um recorte dos poderes de classe e um ritual de dano por círculo (ADR 0008), mas
+não modela trilhas, cura, Sanidade, posicionamento, cobertura, fuga, reações defensivas nem a
+maior parte das habilidades especiais das criaturas. Sem cura e reações, o risco para a party
+tende a sair **superestimado**; contra ameaças cuja força é dano mental ou uma habilidade não
+modelada, **subestimado**. As 22 ameaças de VD 180 a 400 estão no treino com essas habilidades
+só aproximadas (`approximated_threats`), e 40% das fichas do treino são variações que o livro
+não imprimiu, de propósito (ADR 0009). A política de alvo é fixa (todos focam o inimigo de pé com menos PV) e pode ser menos
 tática que um mestre. A versão pública usa ameaças genéricas por VD, sem imunidades nem
 habilidades; dois encontros com a mesma soma de VD podem ter riscos muito diferentes.
 
@@ -101,8 +155,8 @@ habilidades; dois encontros com a mesma soma de VD podem ter riscos muito difere
 (circularidade): as métricas mostram que ele imita o simulador, não que prevê mortes numa mesa
 real, e não houve validação com mesas. O gabarito de referência usa 500 simulações por
 encontro, com erro-padrão de até 2,2 pontos; parte do "erro" medido é ruído do próprio gabarito,
-e 3% contra 6% podem ser a mesma coisa. Nove ameaças ficam fora do sorteio (ADR 0003) e o
-modelo não vale para elas.
+e 3% contra 6% podem ser a mesma coisa. Dezessete ameaças ficam fora do sorteio (ADRs 0003 e
+0007) e o modelo não vale para elas.
 
 **Cuidados de uso.**
 
@@ -111,17 +165,18 @@ modelo não vale para elas.
 - A mesma informação serve para proteger ou para caçar a party. A ferramenta escolhe proteger:
   não existe busca por um P(TPK) alvo.
 - Um P(TPK) baixo pode esconder um encontro perigoso para um único agente frágil.
-- Fora da região de treino (ameaça excluída ou só da tela de previsão, razão fora da faixa), a resposta
+- Fora da região de treino (ameaça excluída ou feature fora dos limites do treino), a resposta
   principal deve ser o Monte Carlo, com aviso.
 - Propriedade intelectual: a licença MIT cobre só o código. Ordem Paranormal pertence à Jambô e
   ao Cellbit; as fichas reais ficam só na máquina local (ADR 0001).
 
 ## 5. Próximos passos
 
-- Modelar as mecânicas que mais mudam o risco: reações defensivas, cura e os rituais mais
-  comuns, para que o P(TPK) em NEX alto deixe de ser pessimista.
+- Modelar as mecânicas que mais mudam o risco: reações defensivas, cura e as habilidades das
+  ameaças de VD alto (regeneração, ações extras), que hoje o simulador só aproxima.
+- Features que capturem melhor o meio da fronteira, onde o erro ainda é de ~15 pontos: o
+  dano esperado médio subestima a ameaça única e grande que derruba um agente por vez.
 - Validar contra mesas reais: registrar encontros jogados (party, ameaças, desfecho) e medir a
   calibração fora do simulador.
-- Aumentar o gabarito de referência para 5.000 simulações por encontro (RF14) e reportar
-  intervalos de confiança por bootstrap.
+- Aumentar o gabarito de referência para 5.000 simulações por encontro (RF14).
 - Risco por agente, para não esconder o jogador mais frágil atrás do agregado.
