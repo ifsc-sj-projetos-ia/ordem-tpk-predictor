@@ -97,5 +97,6 @@ def _sheet(build: AgentBuild, name: str) -> schemas.AgentSheet:
             "grades": dict(build.grades),
             "weapon": build.weapon.name,
             "protection": build.protection.name if build.protection else None,
+            "trail": build.trail.trail_id if build.trail else None,
         }
     )
