@@ -67,7 +67,7 @@ def expected_damage(attack: Attack, defense: int, defenses: DamageDefenses) -> f
     """
     normal = total_damage_taken(
         ((part.damage_type, part.average) for part in attack.damage),
-        pierced(defenses, attack.ignore_resistance),
+        defenses_against(attack, defenses),
     )
     critical_extra = sum(
         _critical_dice(part, attack) - part.dice * (part.sides + 1) / 2 for part in attack.damage
@@ -96,6 +96,21 @@ def pierced(defenses: DamageDefenses, ignored: int) -> DamageDefenses:
         return defenses
     resistances = {kind: max(amount - ignored, 0) for kind, amount in defenses.resistances.items()}
     return replace(defenses, resistances=resistances)
+
+
+def defenses_against(attack: Attack, defenses: DamageDefenses) -> DamageDefenses:
+    """``defenses`` as ``attack`` meets them: its ignored RD (Perfurante) taken off, and an
+    aimed shot past the immunities it bypasses (Corpo Fechado, rulebook p. 211).
+
+    >>> rifle = Attack("rifle", 1, CheckBonus(1, 0), (), aimed=True)
+    >>> defenses_against(rifle, DamageDefenses(immunities=frozenset({"ballistic"}),
+    ...     aimed_ignores=frozenset({"ballistic"}))).immunities
+    frozenset()
+    """
+    defenses = pierced(defenses, attack.ignore_resistance)
+    if not (attack.aimed and defenses.aimed_ignores):
+        return defenses
+    return replace(defenses, immunities=defenses.immunities - defenses.aimed_ignores)
 
 
 def best_attack(attacker: Being, target: Being, policy: DecisionPolicy = OPTIMAL_POLICY) -> Attack:
@@ -147,7 +162,7 @@ def strike(
     rolled = [(part.damage_type, _roll_part(rng, attack, part, critical)) for part in attack.damage]
     take_mental_damage(target, sum(amount for kind, amount in rolled if kind == MENTAL))
     physical = [(kind, amount) for kind, amount in rolled if kind != MENTAL]
-    taken = int(total_damage_taken(physical, pierced(target.defenses, attack.ignore_resistance)))
+    taken = int(total_damage_taken(physical, defenses_against(attack, target.defenses)))
     taken = max(taken - resistance, 0)
     if target.powers.trail_effects:
         taken = halve_damage(target, taken, (kind for kind, _ in physical))

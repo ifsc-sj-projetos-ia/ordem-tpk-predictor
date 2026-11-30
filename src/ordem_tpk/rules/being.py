@@ -52,6 +52,9 @@ class Attack:
     max_on_critical: bool = False
     # Points of the target's RD this attack ignores (Perfurante, rulebook p. 26).
     ignore_resistance: int = 0
+    # Shot after the move action Mirar, which needs trained Pontaria (rulebook p. 87); the
+    # simulator has no movement, so a trained shooter always has the move action for it.
+    aimed: bool = False
 
 
 @dataclass(frozen=True)

@@ -364,6 +364,7 @@ def parse_damage_defenses(fields: Mapping[str, Any], where: str) -> DamageDefens
         resistances=_parse_resistances(resistances, f"{where}.resistances"),
         vulnerabilities=_parse_type_set(fields, "vulnerabilities", where),
         immunities=_parse_type_set(fields, "immunities", where),
+        aimed_ignores=_parse_type_set(fields, "aimed_shot_ignores_immunities", where),
     )
 
 

@@ -153,3 +153,18 @@ def test_ignore_resistance_lowers_every_resistance_for_the_attack() -> None:
     resolve_attack(ScriptedRandom([15, 6]), rifle, target)
     assert target.hit_points == 100 - 4
     assert expected_damage(rifle, 1, defenses) == pytest.approx(5.5 - 2 + 0.05 * 5.5)
+
+
+def test_aimed_shot_ignores_the_immunity_corpo_fechado_names() -> None:
+    # Corpo Fechado (rulebook p. 211): a shot after Mirar ignores the ballistic immunity.
+    defenses = DamageDefenses(
+        immunities=frozenset({"ballistic"}), aimed_ignores=frozenset({"ballistic"})
+    )
+    rifle = Attack("rifle", 1, CheckBonus(1, 50), (DamageComponent(1, 1, 9, "ballistic"),))
+    assert expected_damage(rifle, 17, defenses) < 0.1  # only the critical-extra estimate
+    aimed = replace(rifle, aimed=True)
+    assert expected_damage(aimed, 17, defenses) == pytest.approx(10 + 0.05)
+    target = replace(make_target(), defenses=defenses)
+    resolve_attack(ScriptedRandom([10, 1]), rifle, target)
+    resolve_attack(ScriptedRandom([10, 1]), aimed, target)
+    assert target.hit_points == 100 - 10

@@ -193,6 +193,15 @@ def test_threat_stat_block_is_read() -> None:
     assert spec.defenses.resistances == {"cold": 6}
     assert spec.defenses.vulnerabilities == {"fire"}
     assert spec.defenses.immunities == {"mental"}
+    assert spec.defenses.aimed_ignores == frozenset()
+
+
+def test_aimed_shot_bypass_is_read() -> None:
+    # Corpo Fechado (rulebook p. 211), as livro/creatures.yaml writes it.
+    entry = creature() | {"immunities": ["ballistic"]}
+    entry["aimed_shot_ignores_immunities"] = ["ballistic"]
+    spec = parse_threats({"creatures": [entry]})["made_up"]
+    assert spec.defenses.aimed_ignores == {"ballistic"}
 
 
 def test_threat_element_reaches_its_combat_instance() -> None:

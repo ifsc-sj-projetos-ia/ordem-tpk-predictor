@@ -28,7 +28,7 @@ excluded_threats:
 approximated_threats:
   enpap_x: VD 180; starts as an Existido, only this second form is simulated (rulebook p. 193)
   shadow_crawler: VD 180; mental damage on every touch is not simulated (rulebook p. 248)
-  black_death_ghoul: VD 200; immune to ballistic damage (rulebook p. 211)
+  black_death_ghoul: VD 200; Hipnose, Comando and Instinto Mortal are not simulated (rulebook p. 211)
   traveler: VD 200; permanently invisible, not simulated (rulebook p. 274)
   blood_titan: VD 220; extra damage against injured beings is not simulated (rulebook p. 201)
   conjoined_mummy: VD 240; keeps acting one turn at 0 HP, not simulated (rulebook p. 221)

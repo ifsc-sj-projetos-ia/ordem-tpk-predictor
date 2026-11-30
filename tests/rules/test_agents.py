@@ -80,6 +80,12 @@ def test_firearm_uses_agility_and_adds_no_strength() -> None:
     assert attack.damage == (DamageComponent(1, 12, 0, "ballistic"),)
     assert agent.defense == 12
     assert not attack.melee
+    assert not attack.aimed  # Mirar needs trained Pontaria (rulebook p. 87)
+
+
+def test_trained_shooter_aims_its_shots() -> None:
+    build = make_build(OCCULTIST, weapon=PISTOL, protection=None, grades={"ranged": 5})
+    assert build_agent(build, NEX_LEVELS).attacks[0].aimed
 
 
 def test_non_proficient_weapon_is_rejected() -> None:

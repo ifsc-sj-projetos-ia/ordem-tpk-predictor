@@ -249,6 +249,7 @@ def weapon_attack(build: AgentBuild) -> Attack:
         _threat_range(weapon, mods),
         weapon.multiplier + sum(mod.multiplier_bonus for mod in mods),
         melee=weapon.kind == "melee",
+        aimed=skill == "ranged" and build.grades.get(skill, 0) > 0,
     )
 
 

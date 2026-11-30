@@ -35,6 +35,8 @@ class DamageDefenses:
     resistances: Mapping[str, int] = field(default_factory=dict)
     vulnerabilities: frozenset[str] = frozenset()
     immunities: frozenset[str] = frozenset()
+    # Immunities an aimed shot ignores (Corpo Fechado, rulebook p. 211).
+    aimed_ignores: frozenset[str] = frozenset()
 
 
 def roll_component(rng: Random, component: DamageComponent, critical_multiplier: int = 1) -> int:
