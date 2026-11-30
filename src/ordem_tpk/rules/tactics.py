@@ -17,12 +17,18 @@ Ataque Especial policy (rulebook p. 24), one step per attack, paid from the turn
 - a likely miss (hit chance below ``LIKELY_HIT``) gets the cheapest step that makes the hit
   likely, on the attack test; when no step can, the PE is kept for a target it can hit;
 - a likely hit gets the largest step on the damage roll, since the test needs no help.
+
+A finite ``DecisionPolicy`` (docs/adr/0013) draws each of these choices by softmax over the
+same expected damage: the weapon (``best_attack``), the ritual against the weapon attack,
+and the step against keeping the PE, among the steps the rule above would consider (every
+damage step on a likely hit, the cheapest step that makes the hit likely otherwise).
 """
 
 from dataclasses import dataclass, replace
 
 from ordem_tpk.rules.attack import best_attack, expected_damage, hit_probability
 from ordem_tpk.rules.being import Attack, Being
+from ordem_tpk.rules.policy import OPTIMAL_POLICY, DecisionPolicy
 from ordem_tpk.rules.powers import AttackBoost, DamageRitual
 from ordem_tpk.rules.rituals import PASSES_TO_END, expected_ritual_damage
 from ordem_tpk.rules.trail_runtime import can_spend, limit_left
@@ -43,36 +49,63 @@ class TurnPlan:
 
 
 def plan_turn(
-    attacker: Being, target: Being, *, allies_standing: bool = True, sustaining: bool = False
+    attacker: Being,
+    target: Being,
+    *,
+    allies_standing: bool = True,
+    sustaining: bool = False,
+    policy: DecisionPolicy = OPTIMAL_POLICY,
 ) -> TurnPlan:
     """A ritual or the best attack against ``target``, per the policies above.
 
     ``plan_turn(combatant, zombie).effort_cost`` -> 2 when +5 turns a miss into a hit.
     """
-    attack = best_attack(attacker, target)
+    attack = best_attack(attacker, target, policy)
     weapon_damage = expected_damage(attack, target.defense, target.defenses)
-    ritual = choose_ritual(attacker, target, allies_standing, sustaining, weapon_damage)
+    ritual = choose_ritual(
+        attacker, target, allies_standing, sustaining, weapon_damage, policy=policy
+    )
     if ritual is not None:
         return TurnPlan(attack, ritual.cost, ritual)
     steps = affordable_steps(attacker)
     if not steps:
         return TurnPlan(attack)
     if hit_probability(attack.check, target.defense) >= LIKELY_HIT:
+        plans = [TurnPlan(_with_damage_bonus(attack, s.bonus), s.cost) for s in steps]
         step = max(steps, key=lambda option: option.bonus)
-        return TurnPlan(_with_damage_bonus(attack, step.bonus), step.cost)
+        best = TurnPlan(_with_damage_bonus(attack, step.bonus), step.cost)
+        return _boost_or_keep(policy, TurnPlan(attack), best, plans, target)
     reaching = [step for step in steps if _boosted_hit(attack, step, target) >= LIKELY_HIT]
     if not reaching:
         return TurnPlan(attack)
     step = min(reaching, key=lambda option: option.cost)
-    return TurnPlan(_with_test_bonus(attack, step.bonus), step.cost)
+    best = TurnPlan(_with_test_bonus(attack, step.bonus), step.cost)
+    return _boost_or_keep(policy, TurnPlan(attack), best, [best], target)
 
 
-def choose_ritual(
-    caster: Being, target: Being, allies_standing: bool, sustaining: bool, floor: float = 0.0
+def _boost_or_keep(
+    policy: DecisionPolicy, plain: TurnPlan, best: TurnPlan, plans: list[TurnPlan], target: Being
+) -> TurnPlan:
+    """``best`` for an optimal policy; else a softmax draw over ``plans`` and ``plain``."""
+    if policy.optimal:
+        return best
+    return policy.sample(
+        [plain, *plans], lambda plan: expected_damage(plan.attack, target.defense, target.defenses)
+    )
+
+
+def choose_ritual(  # noqa: PLR0913 - the turn's state plus the policy that weighs it
+    caster: Being,
+    target: Being,
+    allies_standing: bool,
+    sustaining: bool,
+    floor: float = 0.0,
+    *,
+    policy: DecisionPolicy = OPTIMAL_POLICY,
 ) -> DamageRitual | None:
     """The ritual the policy above casts at ``target``, or None to attack instead; a ritual
     must beat ``floor``, the expected damage of the weapon attack, and fit the PE and the
-    limit left this turn.
+    limit left this turn. A finite ``policy`` draws among those rituals and the attack.
 
     ``choose_ritual(occultist, zombie, allies_standing=True, sustaining=False).circle``
     """
@@ -86,7 +119,15 @@ def choose_ritual(
     ]
     ranked = [(_ritual_value(ritual, dc, target), ritual.circle, ritual) for ritual in usable]
     hurting = [entry for entry in ranked if entry[0] > floor]
-    return max(hurting, key=lambda entry: entry[:2])[2] if hurting else None
+    if not hurting:
+        return None
+    if policy.optimal:
+        return max(hurting, key=lambda entry: entry[:2])[2]
+    values = {id(ritual): value for value, _, ritual in hurting}
+    return policy.sample(
+        [None, *(ritual for _, _, ritual in hurting)],
+        lambda ritual: floor if ritual is None else values[id(ritual)],
+    )
 
 
 def _affordable(caster: Being, ritual: DamageRitual) -> bool:

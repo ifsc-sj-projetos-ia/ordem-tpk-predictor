@@ -58,7 +58,7 @@ def taunted_target(
         for effect in effects_of(taunter, "taunt")
         for option in _taunt_option(attacker, attack, target, taunter, effect)
     ]
-    option = best_option(options)
+    option = best_option(options, target.policy)
     return target if option is None else option.payload(rng)
 
 
@@ -105,7 +105,7 @@ def reroll_miss(  # noqa: PLR0913 - the missed strike, its sides, the dice and t
         for effect in effects_of(ally, "reroll")
         if effect.cost <= ally.effort_points
     ]
-    option = best_option(options)
+    option = best_option(options, attacker.policy)
     if option is None:
         return 0
     pay_reaction(*option.payload)

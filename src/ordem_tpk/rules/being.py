@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
+from ordem_tpk.rules.policy import OPTIMAL_POLICY, DecisionPolicy
 from ordem_tpk.rules.powers import DamageRitual, Powers
 from ordem_tpk.rules.trails import TrailState
 
@@ -131,6 +132,8 @@ class Being:
     trail_state: TrailState = field(init=False, default_factory=TrailState)
     sanity: int = field(init=False)
     care: CareState = field(init=False, default_factory=CareState)
+    # How well this being's side plays its choices (rules.policy); run_combat sets it.
+    policy: DecisionPolicy = field(init=False, default=OPTIMAL_POLICY, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.max_hit_points <= 0:

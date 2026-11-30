@@ -16,6 +16,7 @@ from random import Random
 from ordem_tpk.rules.attack import best_attack, expected_damage, hit_probability, strike
 from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side, Status
 from ordem_tpk.rules.healing import CareRules
+from ordem_tpk.rules.policy import OPTIMAL_POLICY, DecisionPolicy
 from ordem_tpk.rules.rituals import save_check
 
 # What each defensive reaction answers and when it is declared, as the simulator plays it;
@@ -105,14 +106,19 @@ def reaction_bonus(being: Being, reaction: DefensiveReaction) -> int:
     return 0 if reaction.bonus_skill is None else save_check(being, reaction.bonus_skill).bonus
 
 
-def best_reaction(scores: Mapping[str | None, float]) -> str | None:
+def best_reaction(
+    scores: Mapping[str | None, float], policy: DecisionPolicy = OPTIMAL_POLICY
+) -> str | None:
     """The option worth the most HP (saved or dealt); ties go to the first listed, so list
-    ``None`` (no reaction) first. The one place the choice is made.
+    ``None`` (no reaction) first. The one place the choice is made; a finite ``policy``
+    draws it by softmax over the same scores.
 
     >>> best_reaction({None: 0.0, "block": 1.0, "dodge": 2.5})
     'dodge'
     """
-    return max(scores, key=lambda option: scores[option])
+    if policy.optimal:
+        return max(scores, key=lambda option: scores[option])
+    return policy.sample(list(scores), scores.__getitem__)
 
 
 def counterattack_value(defender: Being, attacker: Being, rules: DefensiveReactions) -> float:
@@ -234,7 +240,9 @@ class CombatReactions:
         if guards.isdisjoint(target.trained) or not self._can_react(target):
             return 0, 0
         last = self._used[id(target)] + 1 >= rules.per_round
-        choice = best_reaction(guard_scores(attack, attacker, target, rules, last=last))
+        choice = best_reaction(
+            guard_scores(attack, attacker, target, rules, last=last), target.policy
+        )
         if choice is None:
             return 0, 0
         self._used[id(target)] += 1
@@ -246,10 +254,10 @@ class CombatReactions:
         if self._rules is None or not self._can_react(target):
             return
         value = counterattack_value(target, attacker, self._rules.reactions)
-        if best_reaction({None: 0.0, "counterattack": value}) is None:
+        if best_reaction({None: 0.0, "counterattack": value}, target.policy) is None:
             return
         self._used[id(target)] += 1
-        strike(rng, best_attack(target, attacker), attacker)
+        strike(rng, best_attack(target, attacker, target.policy), attacker)
 
     def _can_react(self, being: Being) -> bool:
         if self._rules is None or self._used[id(being)] >= self._rules.reactions.per_round:

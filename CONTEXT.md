@@ -22,6 +22,7 @@ commit em que é usado pela primeira vez.
 | Muito fácil, muito difícil | `very_easy`, `very_hard` | Razão abaixo de fácil ou acima de difícil; o livro manda evitar |
 | Ameaça aproximada | `approximated_threats` | Ameaça sorteada como as outras, mas com habilidades especiais que o simulador só aproxima (ADR 0011) |
 | Ameaça genérica | `generic_threat` | Ameaça sintética de um VD, derivada das fichas reais (ADR 0004) |
+| Nível de jogo da mesa (casual, atenta, otimizada) | `party_tactics`, `gm_tactics` (λ, `DecisionPolicy`) | Precisão do softmax com que os agentes e o mestre escolhem entre as opções; ∞ (`OPTIMAL`) sempre escolhe a melhor (ADR 0013) |
 
 ## Personagem
 

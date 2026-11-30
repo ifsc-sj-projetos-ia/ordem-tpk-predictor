@@ -7,6 +7,7 @@ from random import Random
 from ordem_tpk.rules.being import Being, Side, Status
 from ordem_tpk.rules.dice import roll_test
 from ordem_tpk.rules.effort_budget import TurnContext, play_plan, sanity_payer, start_turn
+from ordem_tpk.rules.policy import OPTIMAL, DecisionPolicy
 from ordem_tpk.rules.reactions import CombatReactions
 from ordem_tpk.rules.rituals import tick_sustained
 from ordem_tpk.rules.sanity import advance_insanity, resolve_disturbing_presence
@@ -57,6 +58,18 @@ def target_lowest_hit_points(attacker: Being, candidates: Sequence[Being], rng: 
     return min(candidates, key=lambda candidate: candidate.hit_points)
 
 
+def target_by_policy(attacker: Being, candidates: Sequence[Being], rng: Random) -> Being:
+    """The attacker side's policy (``Being.policy``, docs/adr/0013): the fewest HP when
+    optimal, else a softmax over minus each candidate's HP.
+
+    ``target_by_policy(zombie, [agent_a, agent_b], rng)``
+    """
+    policy = attacker.policy
+    if policy.optimal:
+        return target_lowest_hit_points(attacker, candidates, rng)
+    return policy.sample(candidates, lambda candidate: -float(candidate.hit_points))
+
+
 def initiative_order(rng: Random, party: Sequence[Being], threats: Sequence[Being]) -> list[Being]:
     """Turn order for the whole combat, fixed after one roll each (rulebook p. 83).
 
@@ -80,21 +93,27 @@ def run_combat(  # noqa: PLR0913 - each is an independent knob of one combat
     rng: Random,
     party: Sequence[Being],
     threats: Sequence[Being],
-    choose_target: TargetPolicy = target_lowest_hit_points,
+    choose_target: TargetPolicy = target_by_policy,
     max_rounds: int = DEFAULT_MAX_ROUNDS,
     *,
     reactions: CombatReactions | None = None,
+    party_tactics: float = OPTIMAL,
+    gm_tactics: float = OPTIMAL,
 ) -> CombatResult:
     """Simulate one combat to the end and report whether it was a TPK.
 
     ``reactions`` (fresh per combat) plays defensive reactions and surprise, and carries the
     SAN and healing rules (``reactions.care``); without it nobody reacts, heals or loses SAN.
+    ``party_tactics`` and ``gm_tactics`` are each side's softmax precision (rules.policy);
+    the default ``OPTIMAL`` keeps every choice the argmax and draws no extra dice.
     ``run_combat(Random(42), party, threats).tpk``
     """
     if not party or not threats:
         raise ValueError(
             f"combat needs both sides; got {len(party)} agents and {len(threats)} threats"
         )
+    _seat_policies(rng, party, party_tactics)
+    _seat_policies(rng, threats, gm_tactics)
     order = initiative_order(rng, party, threats)
     reactions = reactions or CombatReactions()
     reactions.start(order)
@@ -107,6 +126,11 @@ def run_combat(  # noqa: PLR0913 - each is an independent knob of one combat
         if _play_round(rng, order, choose_target, dealt, reactions):
             return _result(party, threats, dealt, round_number, stalemate=False)
     return _result(party, threats, dealt, max_rounds, stalemate=True)
+
+
+def _seat_policies(rng: Random, side: Sequence[Being], tactics: float) -> None:
+    for being in side:
+        being.policy = DecisionPolicy(tactics, rng)
 
 
 def _play_round(
@@ -169,6 +193,7 @@ def _take_attack_action(
         target,
         allies_standing=any(ally.is_active for ally in allies),
         sustaining=any(enemy.sustained and enemy.sustained.caster is attacker for enemy in enemies),
+        policy=attacker.policy,
     )
     play_plan(TurnContext(rng, attacker, order, reactions), plan, target)
 

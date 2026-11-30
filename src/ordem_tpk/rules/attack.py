@@ -11,6 +11,7 @@ from ordem_tpk.rules.damage import (
     total_damage_taken,
 )
 from ordem_tpk.rules.dice import D20_SIDES, dice_pool, roll_test
+from ordem_tpk.rules.policy import OPTIMAL_POLICY, DecisionPolicy
 from ordem_tpk.rules.sanity import MENTAL, take_mental_damage
 from ordem_tpk.rules.trail_runtime import halve_damage
 from ordem_tpk.rules.wounds import apply_damage
@@ -97,18 +98,22 @@ def pierced(defenses: DamageDefenses, ignored: int) -> DamageDefenses:
     return replace(defenses, resistances=resistances)
 
 
-def best_attack(attacker: Being, target: Being) -> Attack:
-    """The attack option with the highest expected damage against ``target`` (docs/adr/0002).
+def best_attack(attacker: Being, target: Being, policy: DecisionPolicy = OPTIMAL_POLICY) -> Attack:
+    """The attack option with the highest expected damage against ``target`` (docs/adr/0002);
+    a finite ``policy`` draws it by softmax over the same expected damage.
 
     A caiman with ``(claws, bite)`` picks the bite against a high-Defense target:
     ``best_attack(caiman, agent) is bite``.
     """
     if not attacker.attacks:
         raise ValueError(f"being {attacker.name!r} has no attack options; expected at least one")
-    return max(
-        attacker.attacks,
-        key=lambda option: expected_damage(option, target.defense, target.defenses),
-    )
+
+    def value(option: Attack) -> float:
+        return expected_damage(option, target.defense, target.defenses)
+
+    if policy.optimal:
+        return max(attacker.attacks, key=value)
+    return policy.sample(attacker.attacks, value)
 
 
 def resolve_attack(rng: Random, attack: Attack, target: Being) -> int:

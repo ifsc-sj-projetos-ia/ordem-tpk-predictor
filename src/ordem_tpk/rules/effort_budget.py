@@ -6,7 +6,8 @@ keeps buying trail abilities while the PE and the limit left allow it.
 
 Each purchase scores its candidates in one currency, the expected HP of damage they add
 against the enemy, and buys the best (``best_option``; on a tie the cheaper, then the first
-listed). The candidates follow what a sensible player of each trail does, in this order:
+listed; a finite ``DecisionPolicy`` draws it by softmax, docs/adr/0013). The candidates
+follow what a sensible player of each trail does, in this order:
 - at the turn start: Surto de Adrenalina (one more standard action), Oficial Comandante
   (each ally acts once more, for this agent's action), Discurso Motivador (the party's
   tests get dice for the scene, for this agent's action), the occultist's buff rituals (a
@@ -38,6 +39,7 @@ from ordem_tpk.rules.attack import best_attack, expected_damage
 from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side
 from ordem_tpk.rules.damage import DamageComponent
 from ordem_tpk.rules.healing import CareTurn, care_options
+from ordem_tpk.rules.policy import OPTIMAL_POLICY
 from ordem_tpk.rules.powers import BuffRitual, DamageRitual
 from ordem_tpk.rules.reactions import CombatReactions
 from ordem_tpk.rules.ritual_buffs import apply_buff, buff_candidates
@@ -131,7 +133,7 @@ def _buy_turn_start(
 ) -> int:
     while True:
         options = _turn_start_options(being, allies, enemies, actions)
-        option = best_option(o for o in options if can_spend(being, o.cost))
+        option = best_option((o for o in options if can_spend(being, o.cost)), being.policy)
         if option is None:
             return actions
         pay_effort(being, option.cost)
@@ -338,7 +340,7 @@ def _plays_care(context: TurnContext, plan: TurnPlan, target: Being) -> bool:
     if not options:
         return False
     planned = Option("plan", plan.effort_cost, plan_value(being, plan, target), _keep_plan)
-    option = best_option([planned, *options])
+    option = best_option([planned, *options], being.policy)
     if option is None or option is planned:
         return False
     option.payload()
@@ -374,8 +376,11 @@ def boost_attack(being: Being, attack: Attack, target: Being, *, pay: bool = Tru
             if not pay or can_spend(being, e.cost)
         ]
         option = best_option(
-            Option(e.kind, e.cost, attack_value(better, target) - base, better)
-            for e, better in boosted
+            (
+                Option(e.kind, e.cost, attack_value(better, target) - base, better)
+                for e, better in boosted
+            ),
+            being.policy if pay else OPTIMAL_POLICY,
         )
         if option is None:
             return attack
@@ -476,7 +481,7 @@ def _follow_ups(
     while context.enemies():
         options = _follow_up_options(context, used, target, after_ritual)
         fresh = [o for o in options if o.name not in taken and can_spend(context.being, o.cost)]
-        option = best_option(fresh)
+        option = best_option(fresh, context.being.policy)
         if option is None:
             return
         pay_effort(context.being, option.cost, for_ritual=option.name == FREE_RITUAL)
@@ -554,9 +559,9 @@ def _weapon_attack(context: TurnContext, target: Being) -> None:
     being = context.being
     # A caster's extra attack is a weapon attack (Conjuração Marcial), never another ritual.
     if being.powers.rituals:
-        plan = TurnPlan(best_attack(being, target))
+        plan = TurnPlan(best_attack(being, target, being.policy))
     else:
-        plan = plan_turn(being, target)
+        plan = plan_turn(being, target, policy=being.policy)
     pay_effort(being, plan.effort_cost)
     _strike(context, plan.attack, target)
 
@@ -569,7 +574,9 @@ def _free_ritual_options(context: TurnContext) -> list[Option[Callable[[], None]
         surcharge = effect.number("extra_cost")
         # The surcharge counts as spent while choosing, so the ritual must fit what is left.
         being.trail_state.spent += surcharge
-        ritual = choose_ritual(being, target, bool(context.allies()), _sustaining(context))
+        ritual = choose_ritual(
+            being, target, bool(context.allies()), _sustaining(context), policy=being.policy
+        )
         being.trail_state.spent -= surcharge
         if ritual is None:
             continue
