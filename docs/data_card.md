@@ -22,15 +22,15 @@ Tamanhos e tempos desta rodada (12 núcleos, catálogo real):
 Um combate entre uma party de 1 a 5 agentes e de 1 a 12 ameaças, do primeiro turno até um
 lado inteiro cair ou 100 rodadas passarem. O limite pegou 25 dos 50.000 combates, todos com
 agentes de NEX 29% a 90% que já tinham perdido alguém e não conseguiam derrubar a última
-ameaça (gravados como não TPK). As 22
+ameaça (gravados como não TPK). As 28
 features são calculadas **antes** do combate (`src/ordem_tpk/dataset/schema.py`); nada
 medido durante a luta vira feature.
 
 | Grupo | Features |
 |---|---|
 | Party | `party_size`, `nex_mean`, `nex_min`, `nex_sum`, contagem por classe, PV total e mínimo, Defesa média |
-| Ameaças | `threat_count`, soma e máximo de VD, PV total, Defesa média |
-| Cruzadas (engenheiradas) | dano esperado por rodada de cada lado contra a Defesa e a RD do outro, razão VD/NEX do livro (p. 177), rodadas para cada lado derrubar o outro (PV total ÷ dano esperado por rodada) |
+| Ameaças | `threat_count`, soma e máximo de VD, PV total, maior Defesa (ADR 0015) |
+| Cruzadas (engenheiradas) | dano esperado por rodada de cada lado contra a Defesa e a RD do outro (o do grupo, contra a ameaça que ele menos fere), razão VD/NEX do livro (p. 177), rodadas para cada lado derrubar o outro (PV ÷ dano esperado por rodada; para as ameaças, somado ameaça por ameaça, ADR 0015) |
 | Nível de jogo (ADR 0013) | `party_tactics` e `gm_tactics`: o λ do softmax com que agentes e mestre escolhem, sorteado por encontro (log-uniforme em [1, 20]; 10% dos encontros com os dois em ∞, gravado como 50) |
 
 ## Rótulos
@@ -80,7 +80,7 @@ Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições 
 9. **Sorteio pela fronteira**: com x = log(rodadas para as ameaças derrubarem o grupo ÷ rodadas
    para o grupo derrubar as ameaças), calculado com o dano esperado por rodada das features, o
    encontro fica sempre que |x| ≤ 1,5 e com probabilidade 0,2 fora disso; senão sorteia de novo
-   (ADR 0011). 14% das linhas ficam fora da faixa, para o modelo ver as caudas.
+   (ADR 0011). 15% das linhas ficam fora da faixa, para o modelo ver as caudas.
 10. **Surpresa**: 5% dos encontros começam com a party surpreendida e 5% com as ameaças
     (ADR 0009). O lado surpreendido é feature (`party_surprised`, `threats_surprised`, ADR 0014).
 11. **Nível de jogo**: λ dos agentes e λ do mestre sorteados separados, log-uniformes em
@@ -92,37 +92,38 @@ Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições 
 - 50.000 combates, nenhum com vetor de features repetido. O split agrupa linhas iguais
   para não vazar (RNF09).
 - Tamanho da party: 1 (6%), 2 (15%), 3 (31%), 4 (32%), 5 (16%).
-- Ameaças por encontro: 1 a 12 (mediana 4). VD da maior ameaça: 10 a 400, 87% entre 20 e 200;
-  17,3% dos encontros têm uma ameaça de VD ≥ 180.
-- Razão VD/NEX realizada: 0,03 a 1,49 (mediana 0,95).
+- Ameaças por encontro: 1 a 12 (mediana 4). VD da maior ameaça: 10 a 400, 88% entre 20 e 200;
+  15,3% dos encontros têm uma ameaça de VD ≥ 180.
+- Razão VD/NEX realizada: 0,03 a 1,49 (mediana 0,93).
 - Rodadas por combate: 1 a 100 (mediana 3).
 
 ## Balanceamento das classes por faixa de NEX
 
 | NEX médio | Combates | Taxa de TPK | Taxa de morte | Razão (mín.–mediana–máx.) |
 |---|---|---|---|---|
-| 5–10% | 2.314 | 0,15 | 0,27 | 0,17–1,00–1,45 |
-| 15–20% | 4.490 | 0,25 | 0,41 | 0,09–1,00–1,47 |
-| 25–30% | 5.057 | 0,32 | 0,47 | 0,06–1,00–1,48 |
-| 35–40% | 5.411 | 0,28 | 0,44 | 0,05–0,95–1,49 |
-| 45–50% | 5.533 | 0,30 | 0,44 | 0,04–0,91–1,49 |
-| 55–60% | 5.489 | 0,25 | 0,39 | 0,03–0,93–1,49 |
-| 65–70% | 5.756 | 0,26 | 0,39 | 0,03–0,89–1,49 |
-| 75–80% | 5.689 | 0,28 | 0,39 | 0,03–0,88–1,49 |
-| 85–90% | 5.112 | 0,29 | 0,37 | 0,03–0,97–1,49 |
-| 95–99% | 5.149 | 0,30 | 0,36 | 0,03–0,97–1,49 |
-| Total | 50.000 | 0,28 | 0,40 | |
+| 5–10% | 2.778 | 0,16 | 0,29 | 0,14–1,00–1,45 |
+| 15–20% | 4.687 | 0,26 | 0,42 | 0,08–1,00–1,47 |
+| 25–30% | 5.274 | 0,30 | 0,47 | 0,06–1,00–1,48 |
+| 35–40% | 5.474 | 0,27 | 0,43 | 0,05–0,94–1,49 |
+| 45–50% | 5.552 | 0,28 | 0,42 | 0,04–0,89–1,49 |
+| 55–60% | 5.527 | 0,23 | 0,37 | 0,03–0,91–1,49 |
+| 65–70% | 5.669 | 0,24 | 0,36 | 0,03–0,87–1,49 |
+| 75–80% | 5.451 | 0,24 | 0,35 | 0,03–0,86–1,49 |
+| 85–90% | 5.207 | 0,26 | 0,33 | 0,03–0,95–1,49 |
+| 95–99% | 4.381 | 0,25 | 0,31 | 0,03–0,95–1,49 |
+| Total | 50.000 | 0,26 | 0,38 | |
 
 O desbalanceamento é tratado no sorteio, não com pesos: o sorteio pela fronteira mantém a
 maior parte dos encontros onde o desfecho está em jogo. NEX 5–10% tem menos combates e menos
 TPK porque um grupo pequeno de NEX baixo raramente tem orçamento para uma ameaça e é sorteado
 de novo. O split treino/teste e as dobras da validação cruzada são estratificados pelo rótulo.
-No conjunto de referência, 47% dos encontros têm P(TPK) ≤ 0,02, 11% têm P(TPK) ≥ 0,98 e 29%
+No conjunto de referência, 48% dos encontros têm P(TPK) ≤ 0,02, 10% têm P(TPK) ≥ 0,98 e 29%
 ficam entre 0,1 e 0,9.
 
 A taxa de TPK caiu de 0,54 (simulador da ADR 0008) para 0,28 com cura, reações e trilhas: os
-agentes se defendem, se curam e o mestre médio erra (λ finito). O sorteio pela fronteira não
-mudou e continua mantendo uns 30% da referência no meio, onde o desfecho está em jogo.
+agentes se defendem, se curam e o mestre médio erra (λ finito). Com as rodadas somadas ameaça
+por ameaça (ADR 0015) o sorteio pela fronteira julga um pouco diferente, e a taxa ficou em
+0,26. Ele continua mantendo uns 30% da referência no meio, onde o desfecho está em jogo.
 
 ## Região de treino
 
@@ -153,8 +154,7 @@ detector. Uma ameaça excluída continua fora.
   nunca versionado, ADR 0001). A versão pública e o `make reproduce-small` usam as ameaças
   genéricas por VD (ADR 0004): uma por VD, sem imunidades nem o perfil "muitos ataques fracos"
   × "um golpe enorme", e só até VD 140 (não há genérica para as ameaças aproximadas). Com o
-  mesmo sorteio, a taxa de TPK é 0,26 no geral com as genéricas (0,15 a 0,41 por faixa de NEX),
-  contra 0,28 com as reais.
+  mesmo sorteio, a taxa de TPK é 0,25 no geral com as genéricas, contra 0,26 com as reais.
 - **Distribuição sorteada, não observada.** As frequências de classe, arma e tamanho de
   party são escolhas do sorteio, não estatísticas de mesas reais.
 

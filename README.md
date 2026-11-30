@@ -44,27 +44,27 @@ Os dados são **simulados**, não coletados. Resumo (detalhes, vieses e usos pro
 ## Modelo e resultados
 
 Quatro modelos, o mesmo split e o mesmo teste (10.000 encontros nunca vistos), com o simulador
-completo (ADRs 0008 a 0013) e as features da ADR 0014. O modelo final é um gradient boosting com restrições monotônicas
-(mais dano das ameaças nunca diminui o risco), hiperparâmetros escolhidos por validação cruzada
+completo (ADRs 0008 a 0013) e as features das ADRs 0014 e 0015. O modelo final é um gradient boosting com restrições monotônicas
+(mais dano das ameaças nunca diminui o risco, e mais uma ameaça nunca alivia o encontro, ADR 0015), hiperparâmetros escolhidos por validação cruzada
 agrupada e as probabilidades do próprio boosting, limitadas a [0,005; 0,995].
 
 **TPK**
 
 | Modelo | ROC-AUC | PR-AUC | Brier | MAE vs Monte Carlo |
 |---|---|---|---|---|
-| Regra do livro (só a razão VD/NEX, p. 177) | 0,795 | 0,548 | 0,157 | 0,247 |
-| Regressão logística | 0,929 | 0,840 | 0,094 | 0,118 |
-| Random forest | 0,937 | 0,857 | 0,090 | 0,111 |
-| **Boosting (final)** | **0,943** | **0,871** | **0,085** | **0,084** |
+| Regra do livro (só a razão VD/NEX, p. 177) | 0,784 | 0,498 | 0,155 | 0,241 |
+| Regressão logística | 0,926 | 0,815 | 0,094 | 0,116 |
+| Random forest | 0,935 | 0,845 | 0,089 | 0,098 |
+| **Boosting (final)** | **0,939** | **0,853** | **0,085** | **0,078** |
 
 **Pelo menos uma morte**
 
 | Modelo | ROC-AUC | PR-AUC | Brier | MAE vs Monte Carlo |
 |---|---|---|---|---|
-| Regra do livro | 0,787 | 0,672 | 0,183 | 0,247 |
-| Regressão logística | 0,904 | 0,868 | 0,123 | 0,132 |
-| Random forest | 0,911 | 0,878 | 0,119 | 0,127 |
-| **Boosting (final)** | **0,918** | **0,887** | **0,113** | **0,103** |
+| Regra do livro | 0,777 | 0,631 | 0,185 | 0,247 |
+| Regressão logística | 0,897 | 0,842 | 0,126 | 0,137 |
+| Random forest | 0,905 | 0,859 | 0,122 | 0,124 |
+| **Boosting (final)** | **0,912** | **0,867** | **0,117** | **0,100** |
 
 MAE vs Monte Carlo é o erro médio absoluto entre a probabilidade prevista e a estimada com 500
 simulações em cada um de 300 encontros de referência. Por regime
@@ -72,41 +72,46 @@ simulações em cada um de 300 encontros de referência. Por regime
 
 | Conjunto Monte Carlo | n | MAE | Saturados (p ≤ 0,02 ou ≥ 0,98) | Meio, 0,1 ≤ p ≤ 0,9 [IC 95%] |
 |---|---|---|---|---|
-| Referência | 300 | 0,084 | 0,041 (174) | 0,153 [0,125; 0,184] (88) |
-| VD 180–400, como sorteados | 200 | 0,029 | 0,015 (176) | 0,140 [0,083; 0,210] (20) |
-| VD 180–400 perto da fronteira | 1.000 | 0,081 | 0,038 (732) | 0,221 [0,197; 0,246] (178) |
+| Referência | 300 | 0,078 | 0,036 (173) | 0,148 [0,126; 0,172] (88) |
+| VD 180–400, como sorteados | 200 | 0,031 | 0,018 (176) | 0,142 [0,094; 0,201] (20) |
+| VD 180–400 perto da fronteira | 1.000 | 0,084 | 0,042 (725) | 0,208 [0,184; 0,233] (183) |
 
 Leitura honesta:
 
 - O aprendizado de máquina vence a regra do livro com folga: o erro médio contra o simulador
-  cai de 25 para 8 pontos percentuais.
+  cai de 24 para 8 pontos percentuais.
 - O erro subiu em relação ao simulador sem cura e reações (MAE 0,068 antes). Cada combate agora
   tem mais acaso (reações, cura, escolhas por softmax) e há mais encontros no meio. As seis
   features da ADR 0014 (dano extra das trilhas, cura, primeiros socorros, dano evitado por
   reação e o lado surpreendido) baixaram o MAE de 0,101 para 0,084 e o meio da referência de 17
-  para 15 pontos. Isso ainda fica muito acima do ruído do gabarito (erro-padrão de até 2,2
-  pontos por encontro), e no meio do VD alto perto da fronteira nada mudou (22 pontos).
-- A regressão logística fica atrás do boosting (0,118 contra 0,084), mas é a que melhor
-  extrapola: treinada só com VD ≤ 80, erra 0,118 nas ameaças de VD 180–400 perto da fronteira,
-  contra 0,264 do boosting e 0,399 da random forest (E1b). O boosting fica como final pelo menor
+  para 15 pontos. Tomar as features de ameaça uma a uma (ADR 0015) levou o MAE a 0,078, com o
+  meio dentro do mesmo intervalo. Isso ainda fica muito acima do ruído do gabarito (erro-padrão
+  de até 2,2 pontos por encontro), e o meio do VD alto perto da fronteira segue em 21 pontos.
+- Mais uma ameaça nunca baixa a P(TPK) do modelo: em 1.000 pares sorteados de um preset com e
+  sem uma ameaça a mais, nenhuma queda (antes da ADR 0015, 6 em 600).
+- A regressão logística fica atrás do boosting (0,116 contra 0,078), mas é a que melhor
+  extrapola: treinada só com VD ≤ 80, erra 0,105 nas ameaças de VD 180–400 perto da fronteira,
+  contra 0,326 do boosting e 0,394 da random forest (E1b). O boosting fica como final pelo menor
   erro dentro da região de treino, pelas restrições monotônicas e pelo SHAP exato.
 - O nível de jogo pesa: no SHAP do boosting, `party_tactics` é a 7ª feature de 28 e
-  `gm_tactics` a 13ª. As duas ficam (ADR 0013). O dano extra das trilhas é a 4ª.
+  `gm_tactics` a 12ª. As duas ficam (ADR 0013). A maior Defesa das ameaças é a 4ª e o dano
+  extra das trilhas a 5ª.
 - O modelo imita o simulador. Nada aqui mostra quanto um encontro mata numa mesa real.
 
 Experimentos ([reports/experiments/summary.md](reports/experiments/summary.md) e
 [generalization.md](reports/experiments/generalization.md), `make experiments generalization`):
 
-- **Sem as features de VD** (soma, máximo e razão VD/NEX), o boosting piora de 0,084 para 0,100
-  de MAE: elas ficam. Sem as seis features de mecânica, de 0,083 para 0,100.
+- **Sem as features de VD** (soma, máximo e razão VD/NEX), o boosting piora pouco na referência
+  (0,078 para 0,080) e mais no VD alto perto da fronteira (0,084 para 0,091): elas ficam. Sem as
+  seis features de mecânica, de 0,077 para 0,095.
 - **Calibração isotônica** saiu numa rodada anterior: não mudava o Brier nem o MAE, e sem ela o
   SHAP decompõe exatamente a probabilidade mostrada.
 - **Ameaças nunca vistas** (E1a, seis ameaças de VD 20 a 340 tiradas do treino): nos encontros
-  com elas o boosting quase não perde (0,095 → 0,097 na referência, 0,095 → 0,098 no VD alto
-  perto da fronteira).
-- **Orçamento de simulação** (E2): o modelo (MAE 0,084) fica entre 1 simulação (0,114) e 5
-  (0,057), o equivalente a umas duas simulações novas, em ~6 ms com SHAP. Uma simulação custa
-  cerca de 2 ms, então o Monte Carlo de 1.000 simulações segue sendo a confirmação.
+  com elas o boosting perde pouco na referência (0,078 → 0,084) e mais no VD alto perto da
+  fronteira (0,104 → 0,127).
+- **Orçamento de simulação** (E2): o modelo (MAE 0,078) fica entre 1 simulação (0,114) e 5
+  (0,057), o equivalente a umas duas simulações novas, em ~6 a 14 ms com SHAP. Uma simulação
+  custa de 2 a 4 ms, conforme a carga da máquina, então o Monte Carlo de 1.000 simulações segue sendo a confirmação.
 
 O relatório completo está em [docs/relatorio.md](docs/relatorio.md).
 
