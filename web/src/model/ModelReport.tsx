@@ -17,7 +17,7 @@ const METRICS: Array<{ key: MetricKey; name: string; plain: string }> = [
   {
     key: "mae_vs_mc",
     name: "Erro médio",
-    plain: "Quanto a chance fica longe da simulação, em média. Menor é melhor.",
+    plain: "Distância média até a simulação. Menor é melhor.",
   },
 ];
 
@@ -90,7 +90,7 @@ function MetricsTable({ metrics }: { metrics: ModelMetric[] }) {
             return (
               <Fragment key={key}>
                 <tr className="align-baseline">
-                  <th scope="row" className="pt-3 pr-3 text-small font-semibold">
+                  <th scope="row" className="pt-3 pr-3 text-small font-semibold whitespace-nowrap">
                     {name}
                   </th>
                   {metrics.map((m) => (

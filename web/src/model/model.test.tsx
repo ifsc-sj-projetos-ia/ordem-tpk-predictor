@@ -153,9 +153,9 @@ describe("EncounterStats", () => {
     expect(within(comparison).getByText("Alguma morte")).toBeInTheDocument();
   });
 
-  it("asks for a threat before it explains anything", () => {
+  it("draws nothing before a threat is picked", () => {
     const party = [suggestedSheet("combatant", 10)];
-    renderScreen(
+    const { container } = renderScreen(
       <EncounterStats
         api={api()}
         catalog={MOCK_CATALOG}
@@ -163,7 +163,7 @@ describe("EncounterStats", () => {
         simulation={{ status: "idle" }}
       />,
     );
-    expect(screen.getByText("Escolha uma ameaça.")).toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
   });
 });
 

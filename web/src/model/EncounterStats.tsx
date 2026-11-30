@@ -53,7 +53,8 @@ export function EncounterStats({
 }: EncounterStatsProps) {
   const answer = prediction?.valid ? prediction : undefined;
   const label = (id?: string) => catalog.threats.find((t) => t.id === id)?.label ?? id ?? "";
-  if (!encounter.threats.length) return <Empty text="Escolha uma ameaça." />;
+  // Nothing to explain yet: the empty picks box on the left already says what to do.
+  if (!encounter.threats.length) return null;
   return (
     <div className="@container grid gap-8">
       <PanelBlock title="Como o modelo chegou nesse número">
