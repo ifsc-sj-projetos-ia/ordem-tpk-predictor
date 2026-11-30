@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from ordem_tpk.demo.formatting import format_decimal
+from ordem_tpk.demo.formatting import format_count, format_decimal
 
 RULEBOOK_KEY = "rulebook"
 MAIN_MODEL_KEY = "boosting_calibrated"
@@ -51,7 +51,7 @@ def build_scoreboard(metrics: Mapping[str, Any]) -> Scoreboard:
             _points(errors.get(MAIN_MODEL_KEY)),
         ),
     )
-    count = f"{int(metrics['test_encounters']):,}".replace(",", ".")
+    count = format_count(int(metrics["test_encounters"]))
     # test_encounters counts distinct feature vectors (the split groups repeated encounters),
     # not combats, so the caption says encounters.
     caption = f"Medido em {count} encontros que o modelo não viu no treino."
