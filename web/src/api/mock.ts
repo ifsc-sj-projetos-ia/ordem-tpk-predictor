@@ -8,6 +8,7 @@ import {
   seededRandom,
   wilson,
 } from "./mockRisk";
+import { MOCK_MODEL_REPORT, mockContributions, mockHistograms, mockSweep } from "./mockModel";
 import { encounterProblems, suggestedSheet } from "./mockRules";
 import { verdictFor } from "../shared/risk";
 import type {
@@ -15,6 +16,7 @@ import type {
   Catalog,
   ClassId,
   Encounter,
+  ModelReport,
   Notice,
   Prediction,
   PresentationEncounter,
@@ -22,6 +24,8 @@ import type {
   Presets,
   Simulation,
   SimulationRequest,
+  Sweep,
+  SweepRequest,
   ThreatPick,
   TpkApi,
 } from "./types";
@@ -78,6 +82,7 @@ export class MockTpkApi implements TpkApi {
         p_any_death: { value: mockAnyDeath(encounter, catalog) },
         verdict: verdictFor(tpk),
         factors: mockFactors(encounter, catalog),
+        contributions: mockContributions(encounter, catalog),
       },
       in_training_range: book.ratio <= 2.75,
       notices: notices(book.band, tpk, book.ratio),
@@ -109,6 +114,12 @@ export class MockTpkApi implements TpkApi {
       p_any_death: wilson(deaths, request.n),
       rounds: { median: 4, p10: 2, p90: 7 },
       model_disagrees: Math.abs(pTpk.value - model) > DISAGREEMENT,
+      ...mockHistograms(random, {
+        n: request.n,
+        tpk: tpks,
+        deaths,
+        partySize: request.party.length,
+      }),
     };
   }
 
@@ -158,6 +169,14 @@ export class MockTpkApi implements TpkApi {
         caption: "Valores de exemplo: o servidor traz as métricas do treino.",
       },
     };
+  }
+
+  async model(): Promise<ModelReport> {
+    return structuredClone(MOCK_MODEL_REPORT);
+  }
+
+  async sweep(request: SweepRequest): Promise<Sweep> {
+    return { points: mockSweep(request, this.catalogFixture) };
   }
 
   async presets(): Promise<Presets> {

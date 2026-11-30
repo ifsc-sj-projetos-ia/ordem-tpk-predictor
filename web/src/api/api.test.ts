@@ -88,6 +88,39 @@ describe("MockTpkApi honours the contract", () => {
     expect(typeof result.model_disagrees).toBe("boolean");
   });
 
+  it("simulates histograms that add up to the runs", async () => {
+    const result = await api().simulate({ ...encounter(25, 40, 3), n: 1000, seed: 0 });
+    const total = (rows: Array<{ count: number }>) => rows.reduce((s, r) => s + r.count, 0);
+    expect(total(result.rounds_histogram!)).toBe(1000);
+    expect(total(result.downed_histogram!)).toBe(1000);
+    expect(result.downed_histogram!.at(-1)!.downed).toBeLessThanOrEqual(3);
+  });
+
+  it("explains a prediction with contributions, largest first", async () => {
+    const { model } = await api().predict(encounter(10, 40, 3));
+    const sizes = model!.contributions!.map((c) => Math.abs(c.shap));
+    expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
+    expect(model!.contributions![0]!.label).toEqual(expect.any(String));
+  });
+
+  it("sweeps a threat's count and the party's NEX", async () => {
+    const client = api();
+    const byCount = await client.sweep({
+      ...encounter(10, 20, 1),
+      vary: { kind: "threat_count", id: "generic_vd_20", max: 8 },
+    });
+    expect(byCount.points.map((p) => p.x)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(byCount.points.at(-1)!.p_tpk).toBeGreaterThan(byCount.points[0]!.p_tpk);
+    const byNex = await client.sweep({ ...encounter(10, 20, 1), vary: { kind: "nex" } });
+    expect(byNex.points.map((p) => p.x)).toEqual((await client.catalog()).nex_levels);
+  });
+
+  it("reports the model against the rulebook", async () => {
+    const report = await api().model();
+    expect(report.metrics!.map((m) => m.model)).toEqual(["rulebook", "boosting_calibrated"]);
+    expect(report.calibration!.boosting_calibrated!.length).toBeGreaterThan(0);
+  });
+
   it("scripts the three presentation roles", async () => {
     const script = await api().presentation();
     expect(script.encounters.map((e) => e.role)).toEqual([
@@ -122,10 +155,14 @@ describe("HttpTpkApi", () => {
     await client.catalog();
     await client.suggestAgent("combatant", 10);
     await client.simulate({ party: [], threats: [], n: 1000, seed: 0 });
+    await client.model();
+    await client.sweep({ party: [], threats: [], vary: { kind: "nex" } });
     expect(fetcher.calls.map((c) => c.url)).toEqual([
       "/api/catalog",
       "/api/agents/suggest",
       "/api/encounter/simulate",
+      "/api/model",
+      "/api/encounter/sweep",
     ]);
     expect(fetcher.calls[1]!.init).toMatchObject({
       method: "POST",

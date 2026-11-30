@@ -3,6 +3,7 @@ import type {
   Catalog,
   ClassId,
   Encounter,
+  ModelReport,
   Prediction,
   PresentationScript,
   Presets,
@@ -10,6 +11,8 @@ import type {
   ProblemsBody,
   Simulation,
   SimulationRequest,
+  Sweep,
+  SweepRequest,
   TpkApi,
 } from "./types";
 
@@ -80,6 +83,14 @@ export class HttpTpkApi implements TpkApi {
 
   presets(): Promise<Presets> {
     return this.request("/presets");
+  }
+
+  model(): Promise<ModelReport> {
+    return this.request("/model");
+  }
+
+  sweep(request: SweepRequest, signal?: AbortSignal): Promise<Sweep> {
+    return this.request("/encounter/sweep", withoutPortraits(request), signal);
   }
 }
 

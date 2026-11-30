@@ -104,12 +104,21 @@ export interface Factor {
   direction: "up" | "down";
 }
 
+/** One feature's SHAP contribution (log-odds) to this encounter's P(TPK). */
+export interface Contribution {
+  feature: string;
+  label: string;
+  shap: number;
+}
+
 export interface ModelEstimate {
   available: boolean;
   p_tpk?: Probability;
   p_any_death?: Probability;
   verdict?: { id: VerdictId; label: string };
   factors?: Factor[];
+  /** Every feature, largest magnitude first; absent on a server without the explanation. */
+  contributions?: Contribution[];
 }
 
 export interface Notice {
@@ -138,6 +147,52 @@ export interface Simulation {
   p_any_death: Probability;
   rounds: { median: number; p10: number; p90: number };
   model_disagrees: boolean;
+  /** From the same runs; absent on a server that does not send them yet. */
+  rounds_histogram?: Array<{ rounds: number; count: number }>;
+  downed_histogram?: Array<{ downed: number; count: number }>;
+}
+
+export type SweepVary = { kind: "threat_count"; id: string; max: number } | { kind: "nex" };
+
+export interface SweepRequest extends Encounter {
+  vary: SweepVary;
+}
+
+export interface SweepPoint {
+  /** The threat's count or the party's NEX. */
+  x: number;
+  p_tpk: number;
+  p_any_death: number;
+  in_training_range: boolean;
+}
+
+export interface Sweep {
+  points: SweepPoint[];
+}
+
+export type ModelId = "rulebook" | "boosting_calibrated";
+
+export interface ModelMetric {
+  model: ModelId | string;
+  label: string;
+  roc_auc: number;
+  brier: number;
+  mae_vs_mc: number;
+}
+
+export interface CalibrationPoint {
+  predicted: number;
+  observed: number;
+  count: number;
+}
+
+/** GET /api/model: what the model learned and how it does. A block whose report is missing is left out. */
+export interface ModelReport {
+  trained_on?: { train_encounters: number; test_encounters: number };
+  metrics?: ModelMetric[];
+  calibration?: Partial<Record<ModelId, CalibrationPoint[]>>;
+  importance?: Array<{ feature: string; label: string; value: number }>;
+  learning_curve?: Array<{ rows: number; model: number; logistic: number }>;
 }
 
 export interface PartyPreset {
@@ -200,4 +255,6 @@ export interface TpkApi {
   simulate(request: SimulationRequest, signal?: AbortSignal): Promise<Simulation>;
   presentation(): Promise<PresentationScript>;
   presets(): Promise<Presets>;
+  model(): Promise<ModelReport>;
+  sweep(request: SweepRequest, signal?: AbortSignal): Promise<Sweep>;
 }

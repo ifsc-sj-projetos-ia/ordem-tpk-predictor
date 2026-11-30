@@ -1,0 +1,138 @@
+import { bookVerdict, mockAnyDeath, mockTpk, nexSum } from "./mockRisk";
+import type {
+  Catalog,
+  Contribution,
+  Encounter,
+  ModelReport,
+  Simulation,
+  SweepRequest,
+  SweepPoint,
+} from "./types";
+
+// Plausible stand-ins for the model's explanation, its report and the sweep, so the statistics
+// screen renders without the backend. Shapes follow docs/api.md; the numbers only look like a run.
+
+const TRAINING_RATIO = 2.75; // the mock's edge of the training range, as in mock.ts
+
+/**
+ * Log-odds contributions that move the way the mock's risk does (mockRisk.ts): VD over NEX and
+ * a small party push up, protection pushes down. Largest magnitude first, like the server.
+ */
+export function mockContributions(encounter: Encounter, catalog: Catalog): Contribution[] {
+  const { ratio } = bookVerdict(encounter, catalog);
+  const size = encounter.party.length;
+  const meanNex = size ? nexSum(encounter) / size : 0;
+  const armored = encounter.party.filter((agent) => agent.protection !== undefined).length;
+  const threats = encounter.threats.reduce((sum, pick) => sum + pick.count, 0);
+  const rows: Contribution[] = [
+    { feature: "vd_over_nex", label: "VD somado ÷ NEX somado", shap: 4.5 * (ratio - 1) },
+    { feature: "mean_nex", label: "NEX médio do grupo", shap: 4.5 * (meanNex / 40 - 0.4) },
+    { feature: "party_size", label: "Agentes no grupo", shap: 0.6 * (3 - size) },
+    {
+      feature: "armored_share",
+      label: "Agentes com proteção",
+      shap: -0.9 * (size ? armored / size - 0.5 : 0),
+    },
+    { feature: "threat_count", label: "Ameaças no combate", shap: 0.25 * (threats - 2) },
+    { feature: "rounds_to_drop", label: "Rodadas até o grupo cair", shap: 1.2 * (ratio - 1.1) },
+  ];
+  return rows.sort((a, b) => Math.abs(b.shap) - Math.abs(a.shap));
+}
+
+/** The encounter at each value of `vary`, answered by the mock's risk. */
+export function mockSweep(request: SweepRequest, catalog: Catalog): SweepPoint[] {
+  const variants = sweepVariants(request, catalog);
+  return variants.map(({ x, encounter }) => ({
+    x,
+    p_tpk: mockTpk(encounter, catalog),
+    p_any_death: mockAnyDeath(encounter, catalog),
+    in_training_range: bookVerdict(encounter, catalog).ratio <= TRAINING_RATIO,
+  }));
+}
+
+function sweepVariants(
+  { party, threats, vary }: SweepRequest,
+  catalog: Catalog,
+): Array<{ x: number; encounter: Encounter }> {
+  if (vary.kind === "nex")
+    return catalog.nex_levels.map((nex) => ({
+      x: nex,
+      encounter: { party: party.map((agent) => ({ ...agent, nex })), threats },
+    }));
+  const others = threats.filter((pick) => pick.id !== vary.id);
+  return Array.from({ length: vary.max }, (_, i) => ({
+    x: i + 1,
+    encounter: { party, threats: [...others, { id: vary.id, count: i + 1 }] },
+  }));
+}
+
+/** Rounds and downed-agent counts for `n` runs, consistent with how many ended in TPK. */
+export function mockHistograms(
+  random: () => number,
+  runs: { n: number; tpk: number; deaths: number; partySize: number },
+): Pick<Simulation, "rounds_histogram" | "downed_histogram"> {
+  const rounds = new Map<number, number>();
+  const downed = new Map<number, number>();
+  const bump = (map: Map<number, number>, key: number) => map.set(key, (map.get(key) ?? 0) + 1);
+  for (let i = 0; i < runs.n; i++) {
+    bump(rounds, 1 + Math.floor(random() * 3 + random() * 3 + random() * 2));
+    if (i < runs.tpk) bump(downed, runs.partySize);
+    else if (i < runs.deaths) bump(downed, 1 + Math.floor(random() * (runs.partySize - 1)));
+    else bump(downed, random() < 0.35 ? 1 : 0);
+  }
+  const sorted = (map: Map<number, number>) => [...map.entries()].sort(([a], [b]) => a - b);
+  return {
+    rounds_histogram: sorted(rounds).map(([r, count]) => ({ rounds: r, count })),
+    downed_histogram: sorted(downed).map(([d, count]) => ({ downed: d, count })),
+  };
+}
+
+const BINS = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95];
+const clamp = (p: number) => Math.min(1, Math.max(0, p));
+
+export const MOCK_MODEL_REPORT: ModelReport = {
+  trained_on: { train_encounters: 39700, test_encounters: 9927 },
+  metrics: [
+    { model: "rulebook", label: "Regra do livro", roc_auc: 0.78, brier: 0.2, mae_vs_mc: 0.34 },
+    {
+      model: "boosting_calibrated",
+      label: "Modelo",
+      roc_auc: 0.97,
+      brier: 0.07,
+      mae_vs_mc: 0.05,
+    },
+  ],
+  calibration: {
+    // The rulebook's ratio read as a probability says too little at the low end and too much at
+    // the high end; the calibrated model stays near the diagonal.
+    rulebook: BINS.map((p, i) => ({
+      predicted: p,
+      observed: clamp(p * p * 1.1 + (i % 2 ? 0.03 : -0.02)),
+      count: 600 + i * 40,
+    })),
+    boosting_calibrated: BINS.map((p, i) => ({
+      predicted: p,
+      observed: clamp(p + (i % 2 ? 0.02 : -0.015)),
+      count: 840 - i * 30,
+    })),
+  },
+  importance: [
+    { feature: "rounds_to_drop", label: "Rodadas até o grupo cair", value: 1.93 },
+    { feature: "vd_over_nex", label: "VD somado ÷ NEX somado", value: 1.41 },
+    { feature: "threat_damage", label: "Dano por rodada das ameaças", value: 0.88 },
+    { feature: "party_hit_points", label: "PV somados do grupo", value: 0.74 },
+    { feature: "mean_nex", label: "NEX médio do grupo", value: 0.52 },
+    { feature: "party_size", label: "Agentes no grupo", value: 0.37 },
+    { feature: "armored_share", label: "Agentes com proteção", value: 0.21 },
+    { feature: "threat_count", label: "Ameaças no combate", value: 0.16 },
+  ],
+  learning_curve: [
+    { rows: 500, model: 0.86, logistic: 0.89 },
+    { rows: 1000, model: 0.9, logistic: 0.91 },
+    { rows: 2500, model: 0.93, logistic: 0.92 },
+    { rows: 5000, model: 0.95, logistic: 0.925 },
+    { rows: 10000, model: 0.96, logistic: 0.93 },
+    { rows: 20000, model: 0.965, logistic: 0.93 },
+    { rows: 39700, model: 0.97, logistic: 0.93 },
+  ],
+};
