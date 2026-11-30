@@ -8,11 +8,14 @@ Usage:
     uv run python scripts/generate_dataset.py --n 50000 --out data/raw/encounters.parquet
     uv run python scripts/generate_dataset.py --reference --encounters-count 300 \
         --simulations 500 --seed 1 --out data/reference/reference.parquet
+    uv run python scripts/generate_dataset.py --reference --high-vd --no-boundary \
+        --encounters-count 200 --simulations 1000 --seed 2 --out data/reference/high_vd.parquet
 """
 
 import argparse
 import os
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import yaml
@@ -25,6 +28,7 @@ from ordem_tpk.dataset.generate import (
     generate_rows,
 )
 from ordem_tpk.dataset.parquet import write_rows
+from ordem_tpk.dataset.sampling import sample_approximated_encounter
 from ordem_tpk.dataset.schema import (
     FEATURE_COLUMNS,
     LABEL_COLUMNS,
@@ -67,6 +71,14 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--encounters-count", type=int, default=300, help="reference: K")
     parser.add_argument("--simulations", type=int, default=500, help="reference: M per encounter")
+    parser.add_argument(
+        "--high-vd",
+        action="store_true",
+        help="reference: every encounter around one approximated threat (docs/adr/0009)",
+    )
+    parser.add_argument(
+        "--no-boundary", action="store_true", help="keep every draw, off the boundary or not"
+    )
     return parser.parse_args(argv)
 
 
@@ -97,6 +109,10 @@ def main(argv: list[str] | None = None) -> None:
     catalog = load_catalog(arguments.rules, arguments.threats, arguments.encounters)
     settings = load_settings(arguments.rules, arguments.encounters)
     job = GenerationJob(catalog, settings, arguments.seed)
+    if arguments.no_boundary:
+        job = replace(job, settings=replace(settings, boundary=None))
+    if arguments.high_vd:
+        job = replace(job, sampler=sample_approximated_encounter)
     started = time.perf_counter()
     rows = simulate(arguments, job)
     elapsed = time.perf_counter() - started

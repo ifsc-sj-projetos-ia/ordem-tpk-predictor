@@ -34,14 +34,20 @@ CHUNKS_PER_WORKER = 8
 # Draws before boundary sampling gives up on an encounter; a pilot keeps about one in three.
 MAX_BOUNDARY_ATTEMPTS = 1000
 
+type EncounterSampler = Callable[[Random, Catalog, SamplingSettings], EncounterSpec]
+
 
 @dataclass(frozen=True)
 class GenerationJob:
-    """What every worker needs to rebuild any encounter from its index; must pickle."""
+    """What every worker needs to rebuild any encounter from its index; must pickle.
+
+    ``sampler`` draws the encounters; the high-VD set swaps in its own (docs/adr/0009).
+    """
 
     catalog: Catalog
     settings: SamplingSettings
     base_seed: int
+    sampler: EncounterSampler = sample_encounter
 
 
 @dataclass(frozen=True)
@@ -127,7 +133,7 @@ def draw_encounter(rng: Random, job: GenerationJob) -> DrawnEncounter:
     """
     settings = job.settings
     for _ in range(MAX_BOUNDARY_ATTEMPTS):
-        spec = sample_encounter(rng, job.catalog, settings)
+        spec = job.sampler(rng, job.catalog, settings)
         catalog = perturb_catalog(rng, job.catalog, spec.threat_ids, settings.perturbation)
         features = encounter_features(*build_encounter(catalog, spec))
         if accepts_balance(rng, features, settings.boundary):

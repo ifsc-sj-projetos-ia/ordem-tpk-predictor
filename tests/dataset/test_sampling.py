@@ -4,9 +4,11 @@ from random import Random
 
 import pytest
 
+from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.dataset.sampling import (
     MAX_ENCOUNTER_ATTEMPTS,
     EncounterSpec,
+    sample_approximated_encounter,
     sample_encounter,
     sample_party_nex,
     sample_surprise,
@@ -144,3 +146,26 @@ def test_surprise_is_drawn_with_its_probability() -> None:
 def test_sampled_encounters_carry_a_surprise() -> None:
     settings = tiny_settings(surprise_probability={Side.THREATS: 1.0})
     assert sample_encounter(Random(3), tiny_catalog(), settings).surprise is Side.THREATS
+
+
+def approximated_catalog() -> Catalog:
+    return replace(tiny_catalog(), approximated_threats={"caiman": "reason"})
+
+
+def test_approximated_encounters_lead_with_an_approximated_threat() -> None:
+    catalog, settings = approximated_catalog(), tiny_settings()
+    specs = [sample_approximated_encounter(Random(seed), catalog, settings) for seed in SEEDS]
+    assert all(spec.threat_ids[0] == "caiman" and spec.party for spec in specs)
+    assert any(len(spec.threat_ids) > 1 for spec in specs)
+    assert all(len(spec.threat_ids) <= settings.max_threats for spec in specs)
+
+
+def test_approximated_encounter_with_room_for_one_threat_has_only_the_anchor() -> None:
+    settings = tiny_settings(max_threats=1, challenge_ratio_by_nex=((5, (3.0, 3.0)),))
+    spec = sample_approximated_encounter(Random(1), approximated_catalog(), settings)
+    assert spec.threat_ids == ("caiman",)
+
+
+def test_approximated_encounter_needs_an_approximated_threat() -> None:
+    with pytest.raises(ValueError, match="no approximated_threats"):
+        sample_approximated_encounter(Random(1), tiny_catalog(), tiny_settings())

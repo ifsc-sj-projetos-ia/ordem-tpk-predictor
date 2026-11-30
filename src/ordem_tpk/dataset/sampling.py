@@ -43,10 +43,7 @@ def sample_encounter(rng: Random, catalog: Catalog, settings: SamplingSettings) 
     for _ in range(MAX_ENCOUNTER_ATTEMPTS):
         levels, budget = _draw_levels_and_budget(rng, catalog, settings)
         if budget >= lowest:
-            party = tuple(
-                sample_agent_build(rng, catalog, settings, f"agent{index}", nex)
-                for index, nex in enumerate(levels, start=1)
-            )
+            party = sample_party(rng, catalog, settings, levels)
             threat_ids = sample_threat_ids(rng, catalog, budget, settings.max_threats)
             return EncounterSpec(party, threat_ids, sample_surprise(rng, settings))
     raise ValueError(
@@ -67,6 +64,39 @@ def sample_surprise(rng: Random, settings: SamplingSettings) -> Side | None:
             return side
         draw -= chance
     return None
+
+
+def sample_approximated_encounter(
+    rng: Random, catalog: Catalog, settings: SamplingSettings
+) -> EncounterSpec:
+    """One approximated threat (docs/adr/0009) against a sampled party, plus whatever other
+    threats the rest of the drawn VD budget buys: the high-VD evaluation set.
+
+    ``sample_approximated_encounter(Random(3), catalog, settings).threat_ids[0] == "kerberos"``
+    """
+    if not catalog.approximated_threats:
+        raise ValueError("catalog has no approximated_threats; expected at least one id")
+    levels, budget = _draw_levels_and_budget(rng, catalog, settings)
+    party = sample_party(rng, catalog, settings, levels)
+    anchor = rng.choice(sorted(catalog.approximated_threats))
+    remaining = budget - catalog.threats[anchor].challenge_value
+    others: tuple[str, ...] = ()
+    if remaining >= lowest_challenge_value(catalog) and settings.max_threats > 1:
+        others = sample_threat_ids(rng, catalog, remaining, settings.max_threats - 1)
+    return EncounterSpec(party, (anchor, *others), sample_surprise(rng, settings))
+
+
+def sample_party(
+    rng: Random, catalog: Catalog, settings: SamplingSettings, levels: Sequence[int]
+) -> tuple[AgentBuild, ...]:
+    """One sampled agent per NEX in ``levels``, named agent1, agent2...
+
+    ``len(sample_party(Random(1), catalog, settings, [10, 10])) == 2``
+    """
+    return tuple(
+        sample_agent_build(rng, catalog, settings, f"agent{index}", nex)
+        for index, nex in enumerate(levels, start=1)
+    )
 
 
 def lowest_challenge_value(catalog: Catalog) -> int:
