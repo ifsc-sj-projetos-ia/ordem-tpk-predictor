@@ -59,6 +59,12 @@ commit em que é usado pela primeira vez.
 | Morrendo | `dying` | Em 0 PV; morre ao iniciar 3 turnos assim na cena |
 | Caído | `down` (`agents_down`, `downed`) | Morrendo ou morto, fora da luta; TPK é a party inteira caída ao mesmo tempo |
 | Dano massivo | `massive_damage` | Dano ≥ metade dos PV de uma vez exige Fortitude |
+| Dano mental | `mental_damage` | Dano que reduz a SAN, nunca os PV |
+| Presença Perturbadora | `disturbing_presence` | Ao ver a criatura: Vontade contra a DT dela ou dano mental (metade se passar); NEX alto é imune |
+| Origem Paranormal | `paranormal_origin` | Criatura sem SAN, imune a dano mental e a rituais de Medo |
+| Perturbado | `perturbed` | SAN abaixo da metade; só efeito de interpretação |
+| Enlouquecendo | `going_insane` | Em SAN 0; ao iniciar 3 turnos assim na cena fica insano (`insane`), fora da luta |
+| Acalmar | `calm` | Diplomacia DT 20 (+5 por vez na cena) deixa um aliado enlouquecendo com SAN 1 |
 | Proteção | `protection` | Armadura: soma Defesa |
 | Proteção leve | `light` | Proteção de +5 Defesa, exige proficiência em proteção leve |
 | Proteção pesada | `heavy` | Proteção de +10 Defesa e RD 2 física; o combatente ganha a proficiência (`heavy_protection`) no NEX do poder Proteção Pesada |

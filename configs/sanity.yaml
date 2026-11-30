@@ -1,0 +1,73 @@
+# Sanity (SAN) in combat for Ordem Paranormal RPG, 1st edition (rulebook v1.3).
+# Every number cites its BOOK page (PDF page - 10) and was checked against the page image.
+# SAN pools per class live in configs/rules.yaml (classes.*.sanity); agents start combat at
+# max SAN. Mental damage lowers SAN, never HP.  # p. 88
+
+# Mental damage reduces SAN; SAN has no negative values (floor 0, same as HP).  # p. 88
+mental_damage:
+  reduces: sanity
+  sanity_floor: 0
+  # Resistance to mental damage (e.g. trail Inabalavel) subtracts like any RD.  # p. 35, p. 180
+  resisted_by: mental_resistance
+  # A passed Will save that "halves" rounds down, as ritual half damage does in the
+  # simulator; the book prints no rounding rule for halves.
+
+# Every paranormal creature (category creature, not people or animals) has these.  # p. 180
+creature_traits:
+  # No SAN; immune to mental damage, mental and fear conditions and Fear rituals.  # p. 180
+  paranormal_origin:
+    has_sanity: false
+    immune_to: [mental_damage, mental_conditions, fear_conditions, fear_rituals]
+  # On first seeing a creature, each agent rolls Will vs the creature's DC: failure takes
+  # the mental damage, success half. Agents at or above immune_from_nex are immune.
+  # Per-creature dc / mental_damage / immune_from_nex: livro/creatures.yaml
+  # (disturbing_presence), from the first line of each stat block.  # p. 180
+  disturbing_presence:
+    save: will
+    save_effect: half
+    # Once per scene per agent, when it first sees the creature: the simulator resolves it
+    # for every agent at the start of combat, before round 1.
+    when: combat_start
+    # Several creatures in the scene: use the highest-VD creature's presence (DC, damage,
+    # NEX immunity), +1d6 mental damage per additional creature.  # p. 180
+    multiple_creatures: {use: highest_challenge_value, extra_damage_per_creature: {dice: 1, sides: 6}}
+
+# Conditions by SAN.  # p. 88, p. 310-311
+sanity_conditions:
+  # Below half of total SAN: perturbed. Only a role-play insanity effect.  # p. 88, p. 311
+  perturbed: {below_fraction: 0.5, mechanical_effect: none}
+  # At SAN 0: going insane. Still acts normally. Starting 3 turns going insane in the same
+  # scene (not necessarily in a row) = insane: the agent becomes a GM-controlled NPC; the
+  # simulator counts it out of the fight like a dead agent.  # p. 88, p. 310
+  going_insane:
+    at_sanity: 0
+    turns_to_insane: 3
+    insane_effect: out_of_fight
+    # Ends with Diplomacy "Acalmar" (below) or any effect that heals 1+ SAN.  # p. 88, p. 310
+    ends_with: [calm, heal_sanity_1]
+
+# Diplomacy "Acalmar": an adjacent going-insane character is left at SAN 1.  # p. 44
+calm:
+  skill: diplomacy
+  requires_trained: true
+  dc: 20
+  # +5 DC for each time that character was already calmed in the scene.  # p. 44, p. 310
+  dc_step_per_previous: 5
+  action: standard
+  sets_sanity_to: 1
+
+# Casting a ritual costs SAN on top of PE.  # p. 121
+ritual_casting:
+  # Any element but Fear: Occultism test vs DC 20 + PE cost; failure loses SAN equal to the
+  # PE cost; failing by 5+ also loses 1 SAN permanently (max SAN drops by 1).
+  non_fear:
+    test: occultism
+    dc_base: 20
+    dc_add: ritual_cost
+    on_fail_lose_sanity: ritual_cost
+    permanent_loss: {fail_by_at_least: 5, sanity: 1}
+  # Fear rituals: no test. Always lose SAN equal to the PE cost, plus a permanent loss of
+  # 1 SAN (basic), 2 (discente) or 3 (verdadeiro).
+  fear:
+    lose_sanity: ritual_cost
+    permanent_loss_by_form: {basic: 1, discente: 2, verdadeiro: 3}
