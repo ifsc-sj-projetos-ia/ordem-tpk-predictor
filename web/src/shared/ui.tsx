@@ -10,7 +10,7 @@ import { cn } from "./cn";
 export const micro = "text-label font-medium uppercase tracking-[0.12em] text-muted";
 
 const verdictText: Record<VerdictId, string> = {
-  calm: "text-muted",
+  calm: "text-ink",
   tense: "text-ink",
   dangerous: "text-danger",
   deadly: "text-danger",

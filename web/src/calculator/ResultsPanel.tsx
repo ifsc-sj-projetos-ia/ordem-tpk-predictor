@@ -103,7 +103,7 @@ function Percent({ value, busy }: { value?: number; busy?: boolean }) {
         bigNumber,
         "result-pct",
         value === undefined ? "text-line-strong" : verdictTextClass(verdict?.id),
-        busy && "animate-pulse opacity-50",
+        busy && "animate-pulse",
       )}
     >
       {value === undefined ? "—" : formatPercent(value)}
