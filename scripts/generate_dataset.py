@@ -27,6 +27,7 @@ from ordem_tpk.dataset.generate import (
     generate_reference_rows,
     generate_rows,
 )
+from ordem_tpk.dataset.generation_tracking import GenerationRecord, log_generation
 from ordem_tpk.dataset.parquet import write_rows
 from ordem_tpk.dataset.sampling import sample_approximated_encounter
 from ordem_tpk.dataset.schema import (
@@ -37,6 +38,7 @@ from ordem_tpk.dataset.schema import (
     REFERENCE_METADATA_COLUMNS,
 )
 from ordem_tpk.dataset.settings import SamplingSettings, parse_sampling_settings
+from ordem_tpk.tracking_mlflow import MlflowTracker
 
 REPO = Path(__file__).parents[1]
 REAL_THREATS = REPO / "livro" / "creatures.yaml"
@@ -104,6 +106,13 @@ def simulate(arguments: argparse.Namespace, job: GenerationJob) -> list[DatasetR
     return generate_rows(job, arguments.n, arguments.workers)
 
 
+def run_name(arguments: argparse.Namespace) -> str:
+    """``high_vd``, ``reference`` or ``training``: which kind of set the arguments ask for."""
+    if arguments.high_vd:
+        return "high_vd"
+    return "reference" if arguments.reference else "training"
+
+
 def main(argv: list[str] | None = None) -> None:
     arguments = parse_arguments(argv)
     catalog = load_catalog(arguments.rules, arguments.threats, arguments.encounters)
@@ -122,6 +131,10 @@ def main(argv: list[str] | None = None) -> None:
         else (LABEL_COLUMNS, METADATA_COLUMNS)
     )
     write_rows(rows, [*FEATURE_COLUMNS, *labels, *metadata], arguments.out)
+    record = GenerationRecord(
+        run_name(arguments), vars(arguments), job.settings, rows, elapsed, arguments.out
+    )
+    log_generation(MlflowTracker("dataset"), record)
     workers = arguments.workers or os.cpu_count()
     print(f"threats: {arguments.threats}")
     print(f"rows:    {len(rows)} in {elapsed:.1f}s with {workers} workers")

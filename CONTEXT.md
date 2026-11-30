@@ -142,3 +142,4 @@ Mecânicas que o simulador não modela; a demo as lista no aviso fixo (RF01.e).
 | Run | `run` | Uma execução registrada no MLflow: geração de dataset, treino ou experimento |
 | Run filho | child run | Run aberto dentro de outro: um por modelo no treino, um por experimento |
 | Versão do simulador | `simulator_version` | SHA-256 de `configs/` e `src/ordem_tpk/rules`; muda quando uma regra muda |
+| Faixa de NEX | `nex_band` | NEX médio da party em faixas de 20 (`nex_00_19` ... `nex_80_99`), para a taxa de TPK do dataset |
