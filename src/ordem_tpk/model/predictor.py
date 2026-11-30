@@ -21,6 +21,7 @@ from ordem_tpk.model.estimators import MainModel, positive_probability
 from ordem_tpk.model.explanation import BoostingExplainer, FeatureContribution, top_contributions
 from ordem_tpk.model.ood import OodDetector
 from ordem_tpk.model.trajectory import DEFAULT_TRAJECTORY_POINTS, staged_positive_probability
+from ordem_tpk.model.tree_paths import TreePath, sampled_tree_paths
 
 DEFAULT_TOP_FACTORS = 3
 # A surrogate trained on finitely many simulated combats cannot back "impossible" or
@@ -189,6 +190,13 @@ class TpkPredictor:
             stages = staged_positive_probability(self.tpk.booster, row, points)
         clipped = bounded(np.array([p for _, p in stages]))
         return [(trees, float(p)) for (trees, _), p in zip(stages, clipped, strict=True)]
+
+    def tpk_tree_paths(self, features: Mapping[str, float]) -> list[TreePath]:
+        """The encounter's route down a few of the TPK booster's trees (``model.tree_paths``).
+
+        ``predictor.tpk_tree_paths(features)[0].tree == 1``
+        """
+        return sampled_tree_paths(self.tpk.booster, feature_matrix(encounter_frame(features)))
 
     def _contributions(self, encounter: pd.DataFrame) -> list[FeatureContribution]:
         # SHAP walks the same booster; one OpenMP thread for the same reason as above.

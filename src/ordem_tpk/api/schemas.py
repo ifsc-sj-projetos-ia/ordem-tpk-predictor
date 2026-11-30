@@ -170,6 +170,22 @@ class TrajectoryPoint(BaseModel):
     p_tpk: float
 
 
+class PathStep(BaseModel):
+    feature: str
+    label: str
+    threshold: float
+    # The encounter's value is at or below the threshold.
+    went_left: bool
+
+
+class TreePath(BaseModel):
+    # 1-based position of the tree in the booster.
+    tree: int
+    steps: list[PathStep]
+    # Log-odds this tree adds for the encounter.
+    leaf_value: float
+
+
 class ModelAnswer(BaseModel):
     available: bool
     p_tpk: Probability | None = None
@@ -184,6 +200,8 @@ class ModelAnswer(BaseModel):
     ood_score: float | None = None
     # p_tpk as the booster's trees are added, first tree to last; the last point is p_tpk.
     trajectory: list[TrajectoryPoint] | None = None
+    # The encounter's route down a few of the booster's own trees: first, middle, last.
+    tree_paths: list[TreePath] | None = None
 
 
 class Notice(BaseModel):

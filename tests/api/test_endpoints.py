@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from ordem_tpk.api.answers import model_trajectory
+from ordem_tpk.api.answers import model_trajectory, model_tree_paths
 from ordem_tpk.demo.risk import PredictorStatus
 from ordem_tpk.sheets.presets import parse_party_presets
 from tests.api.fixtures import (
@@ -191,11 +191,20 @@ def test_failing_trajectory_leaves_the_prediction_whole() -> None:
     body = client(predictor=status).post("/api/encounter/predict", json=ENCOUNTER).json()
     assert body["model"]["p_tpk"] == {"value": 0.3}
     assert "trajectory" not in body["model"]
+    assert "tree_paths" not in body["model"]
 
 
 def test_no_model_has_no_trajectory() -> None:
     context = api_context(predictor=PredictorStatus(None, "Modelo não encontrado."))
     assert model_trajectory(context, {}) is None
+    assert model_tree_paths(context, {}) is None
+
+
+def test_prediction_carries_the_labelled_tree_paths() -> None:
+    body = client().post("/api/encounter/predict", json=ENCOUNTER).json()
+    step = {"feature": "challenge_value_max", "label": "Maior VD", "threshold": 2.5}
+    path = {"tree": 1, "steps": [{**step, "went_left": True}], "leaf_value": 0.1}
+    assert body["model"]["tree_paths"] == [path]
 
 
 def test_without_a_detector_there_is_no_ood_score() -> None:

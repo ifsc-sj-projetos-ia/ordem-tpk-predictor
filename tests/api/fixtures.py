@@ -11,6 +11,7 @@ from ordem_tpk.api.app import create_app
 from ordem_tpk.api.context import ApiContext
 from ordem_tpk.demo.risk import PredictorStatus
 from ordem_tpk.demo.sources import CatalogSource, DemoContext
+from ordem_tpk.model.tree_paths import PathStep, TreePath
 from ordem_tpk.sheets.presets import parse_party_presets, parse_scenario_presets
 from tests.sheets.preset_docs import CREATION, party_doc, scenario_doc
 from tests.tiny_catalog import tiny_catalog, tiny_settings
@@ -72,6 +73,9 @@ class FixedPredictor:
     def tpk_trajectory(self, features: Mapping[str, float]) -> list[tuple[int, float]]:
         return [(1, 0.5), (40, self.p_tpk)]
 
+    def tpk_tree_paths(self, features: Mapping[str, float]) -> list[TreePath]:
+        return [TreePath(1, [PathStep("challenge_value_max", 2.5, went_left=True)], 0.1)]
+
 
 class CrowdPredictor(FixedPredictor):
     """Risk grows with the threat count; counts its batch calls, so a test sees one per sweep."""
@@ -91,6 +95,9 @@ class StagelessPredictor(FixedPredictor):
     def tpk_trajectory(self, features: Mapping[str, float]) -> list[tuple[int, float]]:
         raise AttributeError("'Booster' object has no attribute 'staged_predict_proba'")
 
+    def tpk_tree_paths(self, features: Mapping[str, float]) -> list[TreePath]:
+        raise AttributeError("'Booster' object has no attribute '_predictors'")
+
 
 class BrokenPredictor:
     """Loads, then fails on every encounter, like a model pickled by other library versions."""
@@ -105,6 +112,9 @@ class BrokenPredictor:
         raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
 
     def tpk_trajectory(self, features: Mapping[str, float]) -> list[tuple[int, float]]:
+        raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
+
+    def tpk_tree_paths(self, features: Mapping[str, float]) -> list[TreePath]:
         raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
 
 

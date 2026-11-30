@@ -12,6 +12,7 @@ from ordem_tpk.demo.risk import (
 )
 from ordem_tpk.demo.sources import CatalogSource
 from ordem_tpk.model.predictor import Prediction
+from ordem_tpk.model.tree_paths import TreePath
 
 
 class FakePredictor:
@@ -29,6 +30,9 @@ class FakePredictor:
     def tpk_trajectory(self, features: Mapping[str, float]) -> list[tuple[int, float]]:
         return [(1, 0.5), (40, 0.25)]
 
+    def tpk_tree_paths(self, features: Mapping[str, float]) -> list[TreePath]:
+        return []
+
 
 class BrokenPredictor:
     """Loads fine but fails at predict time, like a model built by other library versions."""
@@ -43,6 +47,9 @@ class BrokenPredictor:
         raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
 
     def tpk_trajectory(self, features: Mapping[str, float]) -> list[tuple[int, float]]:
+        raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
+
+    def tpk_tree_paths(self, features: Mapping[str, float]) -> list[TreePath]:
         raise AttributeError("'Booster' object has no attribute 'missing_go_to_left'")
 
 

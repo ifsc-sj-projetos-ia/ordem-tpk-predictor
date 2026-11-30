@@ -265,6 +265,14 @@ modelo numa única chamada, sem SHAP.
   pontos espaçados do 1º ao último; o último ponto é o modelo inteiro e vale `p_tpk`. Mesmos
   limites de `p_tpk`. A interface usa para mostrar o modelo somando árvores. Custa de 4 a 20 ms por
   pedido; se falhar, o campo não vem e o resto da resposta fica igual.
+- `/predict` → `model.tree_paths`: o caminho do encontro em 3 árvores do próprio boosting (a 1ª, a
+  do meio e a última), `[{"tree": 1, "steps": [{"feature": "rounds_for_threats_to_drop_party",
+  "label": "Rodadas para as ameaças derrubarem o grupo", "threshold": 3.0, "went_left": false}, …],
+  "leaf_value": -0.059}, …]`. Cada passo é um corte da árvore: `went_left` diz que o valor do
+  encontro ficou em `threshold` ou abaixo (o limiar já vem na escala da feature, não no bin).
+  `leaf_value` é o log-odds que a folha soma, já com a taxa de aprendizado. A interface desenha a
+  árvore e acende o caminho antes de contar o número. Custo desprezível (<1 ms); se falhar, o campo
+  não vem.
 - Sem modelo, `model` continua só `{"available": false}`: nenhum desses campos vem (nem como `null`).
 - `/simulate` → `rounds_histogram`: `[{"rounds": 3, "count": 212}]` e `downed_histogram`:
   `[{"downed": 2, "count": 140}]` (quantos agentes terminaram caídos, morrendo ou mortos), das

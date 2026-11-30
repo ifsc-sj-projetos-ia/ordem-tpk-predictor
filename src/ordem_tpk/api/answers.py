@@ -61,6 +61,38 @@ def model_trajectory(
     return [schemas.TrajectoryPoint(trees=trees, p_tpk=p) for trees, p in stages]
 
 
+def model_tree_paths(
+    context: ApiContext, features: dict[str, float]
+) -> list[schemas.TreePath] | None:
+    """The route down a few of the booster's trees, labelled; None when it cannot be had.
+
+    ``model_tree_paths(context, assessment.features)[0].tree == 1``
+    """
+    predictor = context.predictor.predictor
+    if predictor is None:
+        return None
+    try:
+        paths = predictor.tpk_tree_paths(features)
+    except Exception:  # noqa: BLE001 - the drawing is decoration over p_tpk; never fail predict
+        return None
+    return [
+        schemas.TreePath(
+            tree=path.tree,
+            steps=[
+                schemas.PathStep(
+                    feature=step.feature,
+                    label=label(FEATURE_LABELS, step.feature),
+                    threshold=step.threshold,
+                    went_left=step.went_left,
+                )
+                for step in path.steps
+            ],
+            leaf_value=path.leaf_value,
+        )
+        for path in paths
+    ]
+
+
 def training_reasons(
     context: ApiContext, spec: EncounterSpec, features: dict[str, float], score: float | None
 ) -> list[str]:
@@ -180,6 +212,7 @@ def _model_answer(
         raw_p_tpk=estimate.raw_p_tpk,
         ood_score=score,
         trajectory=model_trajectory(context, features),
+        tree_paths=model_tree_paths(context, features),
     )
 
 

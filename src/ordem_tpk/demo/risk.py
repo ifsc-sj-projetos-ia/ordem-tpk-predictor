@@ -7,10 +7,13 @@ importing pandas, sklearn and SHAP when there is no model file, and so tests can
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from ordem_tpk.demo.labels import FEATURE_LABELS, label
 from ordem_tpk.demo.sources import CatalogSource
+
+if TYPE_CHECKING:
+    from ordem_tpk.model.tree_paths import TreePath
 
 
 class RiskEstimate(Protocol):
@@ -47,6 +50,8 @@ class RiskPredictor(Protocol):
     def ood_score(self, features: Mapping[str, float]) -> float | None: ...
 
     def tpk_trajectory(self, features: Mapping[str, float]) -> Sequence[tuple[int, float]]: ...
+
+    def tpk_tree_paths(self, features: Mapping[str, float]) -> Sequence["TreePath"]: ...
 
 
 @dataclass(frozen=True)
