@@ -9,9 +9,9 @@ from statistics import fmean
 
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
 from ordem_tpk.rules.agents import AgentBuild
-from ordem_tpk.rules.attack import best_attack, expected_damage
 from ordem_tpk.rules.being import Being
 from ordem_tpk.rules.combat import DEFAULT_MAX_ROUNDS
+from ordem_tpk.rules.tactics import expected_turn_damage
 from ordem_tpk.rules.threats import ThreatSpec
 
 PartyMember = tuple[AgentBuild, Being]
@@ -25,19 +25,17 @@ ROUNDS_CAP = float(DEFAULT_MAX_ROUNDS)
 def damage_per_round(attackers: Sequence[Being], targets: Sequence[Being]) -> float:
     """Expected damage the attackers deal in one round, summed over attackers.
 
-    Each attacker uses its best option per target (docs/adr/0002) and is averaged over the
-    targets, since who it ends up hitting is not known before combat.
+    Each attacker takes the turn the simulator would plan per target at full PE: its best
+    option (docs/adr/0002), boosted by Ataque Especial, or a ritual (docs/adr/0008); averaged
+    over the targets, since who it ends up hitting is not known before combat.
     ``damage_per_round(party_beings, threat_beings)``
     """
     if not targets:
         raise ValueError(f"damage_per_round needs at least one target, got {list(targets)!r}")
-    return sum(_mean_damage_against(attacker, targets) for attacker in attackers)
-
-
-def _mean_damage_against(attacker: Being, targets: Sequence[Being]) -> float:
-    return fmean(
-        expected_damage(best_attack(attacker, target), target.defense, target.defenses)
-        for target in targets
+    allies_standing = len(attackers) > 1
+    return sum(
+        fmean(expected_turn_damage(attacker, target, allies_standing) for target in targets)
+        for attacker in attackers
     )
 
 

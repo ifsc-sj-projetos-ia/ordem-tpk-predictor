@@ -14,6 +14,9 @@ from ordem_tpk.model.features import (
 )
 from ordem_tpk.rules.agents import AgentBuild, ClassRules, WeaponSpec, build_agent
 from ordem_tpk.rules.attack import expected_damage
+from ordem_tpk.rules.damage import DamageComponent
+from ordem_tpk.rules.powers import DamageRitual, Powers
+from ordem_tpk.rules.rituals import expected_ritual_damage
 from ordem_tpk.rules.threats import ThreatSpec, spawn_threat
 from tests.tiny_catalog import (
     CAIMAN,
@@ -112,6 +115,16 @@ def test_encounter_needs_both_sides(agents: int, threats: int) -> None:
     party = [member(COMBATANT, SWORD, 10)] * agents
     with pytest.raises(ValueError, match=f"got {agents} agents and {threats} threats"):
         encounter_features(party, [threat(ZOMBIE)] * threats)
+
+
+def test_damage_per_round_counts_an_occultist_ritual() -> None:
+    zap = DamageRitual("zap", 1, 5, 1, DamageComponent(3, 6, 0, "electricity"), "fortitude")
+    _, occultist = member(OCCULTIST, PISTOL, 10)
+    occultist = replace(occultist, powers=Powers(5, 2, rituals=(zap,), ritual_dc=13))
+    zombie = spawn_threat(ZOMBIE)
+    assert damage_per_round([occultist], [zombie]) == pytest.approx(
+        expected_ritual_damage(zap, 13, zombie)
+    )
 
 
 def test_damage_per_round_needs_a_target() -> None:
