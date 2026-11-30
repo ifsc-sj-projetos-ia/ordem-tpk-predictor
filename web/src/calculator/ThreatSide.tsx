@@ -31,10 +31,10 @@ export function ThreatSide({ catalog, threats, spot, onRemove }: ThreatSideProps
             portrait={shown.portrait}
             className="scratched aspect-[4/5] w-full border border-hairline lg:ml-auto lg:max-w-[var(--hero-portrait)]"
           />
-          <h2 className="mt-3 text-right font-display text-[clamp(22px,13cqi,52px)] break-normal [overflow-wrap:normal] leading-[0.95] font-black tracking-[-0.02em] uppercase">
+          <p className="mt-3 text-right font-display text-[clamp(22px,13cqi,52px)] break-normal [overflow-wrap:normal] leading-[0.95] font-black tracking-[-0.02em] uppercase">
             {shown.label}
-          </h2>
-          <p className="mt-1 flex items-center justify-end gap-2 font-mono text-small text-muted">
+          </p>
+          <p className="mt-1 flex items-center justify-end gap-2 font-mono text-small text-ink/75">
             <span
               className="size-2.5 rotate-45"
               style={{ background: elementColor(shown.element) }}

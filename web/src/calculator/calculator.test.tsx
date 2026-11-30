@@ -169,9 +169,9 @@ describe("Calculator", () => {
   it("switches the big agent from the party row and adds a custom agent", async () => {
     renderCalculator();
     await screen.findByText("Tenso");
-    expect(screen.getByRole("heading", { name: "Agente 1" })).toBeInTheDocument();
+    expect(screen.getByText("Agente 1", { selector: "p" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Escolher Agente 3" }));
-    expect(screen.getByRole("heading", { name: "Agente 3" })).toBeInTheDocument();
+    expect(screen.getByText("Agente 3", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Escolher Agente 3" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -181,7 +181,7 @@ describe("Calculator", () => {
     expect(await within(roster).findByRole("button", { name: "Agente 2" })).toBeDisabled();
     fireEvent.click(within(roster).getByRole("button", { name: "Agente personalizado" }));
     expect(await screen.findByText("Ficha de Agente 5")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Agente 5", hidden: true })).toBeInTheDocument();
+    expect(screen.getByText("Agente 5", { selector: "p" })).toBeInTheDocument();
   });
 
   it("confirms with a live simulation", async () => {

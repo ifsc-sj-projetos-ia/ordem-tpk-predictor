@@ -58,10 +58,10 @@ export function PartySide(props: PartySideProps) {
               <X className="size-4" aria-hidden="true" />
             </button>
           </div>
-          <h2 className="mt-3 font-display text-[clamp(22px,13cqi,52px)] break-normal [overflow-wrap:normal] leading-[0.95] font-black tracking-[-0.02em] uppercase">
+          <p className="mt-3 font-display text-[clamp(22px,13cqi,52px)] break-normal [overflow-wrap:normal] leading-[0.95] font-black tracking-[-0.02em] uppercase">
             {agent.name}
-          </h2>
-          <p className="mt-1 font-mono text-small text-muted">
+          </p>
+          <p className="mt-1 font-mono text-small text-ink/75">
             {className(agent)} · NEX {agent.nex}%
           </p>
           <FieldErrors messages={messagesUnder(problems, agentField(current))} />
@@ -108,7 +108,7 @@ export function PartySide(props: PartySideProps) {
         )}
       </ul>
       <label className="flex items-center gap-2">
-        <span className={micro}>NEX do grupo</span>
+        <span className={cn(micro, "text-ink/75")}>NEX do grupo</span>
         <select
           value={sharedNex(party) ?? ""}
           onChange={(event) => props.onPartyNex(Number(event.target.value))}

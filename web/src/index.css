@@ -161,7 +161,7 @@
 /* A projector is often 1920 wide: both screens use it rather than the 1280 reading
    column, bar included. A selector on the page, so it stays CSS. */
 :root:has(main > :is(.pres, .calc)) {
-  --gut: clamp(16px, 2.8vw, 48px);
+  --gut: clamp(16px, 4.5vw, 96px);
   --container: 1600px;
 }
 

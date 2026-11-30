@@ -31,7 +31,10 @@ export function CalculatorPage() {
       >
         <div className="wrap max-lg:h-auto">
           <div className="hero-text flex flex-col gap-4 lg:h-full">
-            <h1 id="calc-title" className="sr-only">
+            <h1
+              id="calc-title"
+              className="text-center text-label font-black tracking-[0.3em] text-ink/80 uppercase"
+            >
               Risco de TPK para mestres de Ordem Paranormal
             </h1>
             {backend.status === "ready" ? (

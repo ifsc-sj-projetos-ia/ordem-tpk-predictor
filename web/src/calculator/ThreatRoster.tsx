@@ -116,10 +116,9 @@ function Tile({ threat, count, full, focusable, onAdd, onRemove, onSpot, onKey }
         data-tile
         tabIndex={focusable ? 0 : -1}
         className={cn(
-          "relative block w-full cursor-pointer overflow-hidden border bg-void p-0 outline-offset-2 transition-[transform,border-color,box-shadow,filter] duration-150 ease-kit",
-          "pointer-fine:hover:z-10 pointer-fine:hover:-translate-y-0.5 pointer-fine:hover:border-danger pointer-fine:hover:shadow-[0_0_0_1px_var(--danger-text),0_0_24px_var(--haze)] focus-visible:z-10 focus-visible:border-danger",
+          "relative block w-full cursor-pointer overflow-hidden border-0 bg-void p-0 outline-offset-2 transition-[transform,box-shadow,filter] duration-150 ease-kit",
+          "pointer-fine:hover:z-10 pointer-fine:hover:-translate-y-0.5 pointer-fine:hover:shadow-[0_0_24px_var(--haze)] focus-visible:z-10",
           "active:translate-y-px active:scale-[.985]",
-          picked ? "border-danger shadow-[0_0_0_1px_var(--danger-text)]" : "border-hairline",
           full && !picked && "opacity-45 saturate-50",
         )}
         aria-label={label}
@@ -138,6 +137,14 @@ function Tile({ threat, count, full, focusable, onAdd, onRemove, onSpot, onKey }
           element={threat.element}
           portrait={threat.portrait}
           className="scratched transition-transform duration-200 group-hover:scale-[1.03]"
+        />
+        {/* The tile's edge as an overlay: picked, hovered and focused tiles light it red. */}
+        <span
+          className={cn(
+            "pointer-events-none absolute inset-0 z-10 ring-inset group-hover:ring-2 group-hover:ring-danger group-has-focus-visible:ring-2 group-has-focus-visible:ring-danger",
+            picked ? "ring-2 ring-danger" : "ring-1 ring-hairline",
+          )}
+          aria-hidden="true"
         />
         <span
           className="absolute top-0 left-0 size-3.5 [clip-path:polygon(0_0,100%_0,0_100%)]"
@@ -181,7 +188,7 @@ function Tile({ threat, count, full, focusable, onAdd, onRemove, onSpot, onKey }
 }
 
 const chip = cn(
-  "inline-flex h-8 cursor-pointer items-center gap-1.5 border border-transparent bg-transparent px-2.5 text-label font-semibold tracking-[0.08em] text-muted uppercase transition-colors duration-150 hover:text-ink max-sm:h-11",
+  "inline-flex h-8 cursor-pointer items-center gap-1.5 border border-transparent bg-transparent px-2.5 text-label font-semibold tracking-[0.08em] text-ink/75 uppercase transition-colors duration-150 hover:text-ink max-sm:h-11",
   "data-[state=on]:border-danger data-[state=on]:text-ink",
   "active:translate-y-px",
 );

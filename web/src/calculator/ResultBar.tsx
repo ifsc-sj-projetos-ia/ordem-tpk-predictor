@@ -105,7 +105,7 @@ export function ResultBar({ prediction, simulation, onSimulate }: ResultBarProps
         <div className="flex items-center gap-2 max-lg:col-span-full">
           <button
             type="button"
-            className="btn btn--primary h-auto min-h-[var(--btn-h)] flex-1 py-2 leading-tight font-bold whitespace-normal disabled:cursor-default disabled:opacity-50"
+            className="btn btn--primary h-auto min-h-[var(--btn-h)] flex-1 rounded-none py-2 leading-tight font-bold whitespace-normal disabled:cursor-default disabled:opacity-50"
             onClick={onSimulate}
             disabled={!valid || running}
           >
