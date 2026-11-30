@@ -1,5 +1,5 @@
 .PHONY: verify format hooks rulebook-text data reference demo train-check experiments reproduce-small \
-	high-vd evaluation generalization mlflow-ui \
+	high-vd evaluation generalization mlflow-ui policy-sensitivity \
 	data-generic reference-generic train-generic serve \
 	web-install web-dev web-build web-verify
 
@@ -113,6 +113,11 @@ generalization:
 	uv run python scripts/run_generalization_experiments.py --data $(TRAIN_DATA) \
 		--set reference=$(REFERENCE_DATA) $(HIGH_VD_SETS) --model models/tpk_predictor.joblib \
 		--out reports/experiments/generalization
+
+# Decision policy pilot (docs/adr/0013): P(TPK) of 20 fixed encounters over a grid of party λ x
+# GM λ, 300 simulations per cell, generic threats; writes reports/policy_sensitivity.{json,png}.
+policy-sensitivity:
+	uv run python scripts/policy_sensitivity.py --out reports/policy_sensitivity
 
 # Whole pipeline at small scale with the versioned generic threats only (no rulebook needed):
 # dataset, Monte Carlo reference, training and the metrics table, in a few minutes on a CPU.
