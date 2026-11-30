@@ -51,7 +51,7 @@ export function AttributePentagram({ values, onChange, problems }: AttributePent
   return (
     <fieldset className="m-0 grid min-w-0 justify-items-center gap-3 border-0 p-0">
       <legend className="sr-only">Atributos</legend>
-      <div className="relative aspect-square w-full max-w-[340px]">
+      <div className="relative mb-8 aspect-square w-full max-w-[340px]">
         <img
           src="/sigil.png"
           alt=""
