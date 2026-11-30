@@ -27,7 +27,9 @@ def read(relative: str) -> Any:
 
 RULES = read("configs/rules.yaml")
 ENCOUNTERS = read("configs/encounters.yaml")
-CATALOG = build_catalog(RULES, read("configs/generic_threats.yaml"), ENCOUNTERS)
+CATALOG = build_catalog(
+    RULES, read("configs/generic_threats.yaml"), ENCOUNTERS, read("configs/powers.yaml")
+)
 SETTINGS = parse_sampling_settings(ENCOUNTERS["sampling"], RULES)
 PARTIES = parse_party_presets(read("configs/presets/parties.yaml"))
 SCENARIOS = parse_scenario_presets(read("configs/presets/scenarios.yaml"))
@@ -48,10 +50,8 @@ def test_iconic_parties_come_first_inside_the_training_nex() -> None:
     assert 2 <= len(ICONIC) <= 3
     for party in ICONIC:
         assert 3 <= len(party.agents) <= 4
-        # Campaign NEX may differ by one level (Calamidade: 55 and 50), as the sampler draws.
-        nex_values = sorted({sheet.nex for sheet in party.agents})
-        assert nex_values[-1] - nex_values[0] <= 5
-        assert 5 <= party.agents[0].nex <= 99
+        # Campaign NEX may differ (Calamidade: Joui returns at 99 beside 50-55).
+        assert all(5 <= sheet.nex <= 99 for sheet in party.agents)
     assert "Joui Jouki" in {sheet.name for party in ICONIC for sheet in party.agents}
 
 

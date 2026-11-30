@@ -48,20 +48,20 @@ parties:
     weapon: pistol
     portrait: /art/agents/dante.webp
   - name: Joui Jouki
-    # The wiki gives no Calamidade NEX; 50 estimado (his Desconjuração team ends at 50%).
+    # Returns at NEX 99% for the final fight against Kian in Calamidade (wiki).
     class: combatant
-    nex: 50
+    nex: 99
     attributes:
-      agility: 2
+      agility: 3
       strength: 5
       intellect: 1
       presence: 1
-      vigor: 2
+      vigor: 3
     grades:
-      melee: veteran
-      fortitude: trained
+      melee: expert
+      fortitude: veteran
     weapon: katana
-    protection: light
+    protection: heavy
     portrait: /art/agents/joui_jouki.webp
   - name: Cesar "Kaiser" Cohen
     # 50% at the end of Desconjuração (wiki); only mentioned in Calamidade.
