@@ -13,8 +13,9 @@ from typing import Any
 
 from ordem_tpk.api import schemas
 from ordem_tpk.demo.labels import FEATURE_LABELS, MODEL_LABELS, label
-from ordem_tpk.presentation.scoreboard import MAIN_MODEL_KEY
 
+# ordem_tpk.model.training.MAIN_MODEL_NAME, not imported so the API starts without sklearn.
+MAIN_MODEL_KEY = "boosting_calibrated"
 # The label the statistics screen describes; the any-death model is a secondary output.
 REPORTED_LABEL = "tpk"
 # Experiment model name -> key of a learning-curve point (docs/api.md).

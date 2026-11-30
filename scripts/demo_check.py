@@ -10,6 +10,7 @@ import sys
 import time
 from pathlib import Path
 
+from ordem_tpk.api.model_report import model_view
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.demo.checks import Check, exit_status, report_line, run_checks
 from ordem_tpk.demo.encounter_form import assess_encounter
@@ -17,7 +18,6 @@ from ordem_tpk.demo.files import load_demo_context
 from ordem_tpk.demo.formatting import format_probability, format_seconds
 from ordem_tpk.demo.simulation import estimate_by_simulation
 from ordem_tpk.demo.sources import DemoContext, catalog_source
-from ordem_tpk.presentation.scoreboard import build_scoreboard
 from ordem_tpk.sheets.files import load_party_presets, load_scenario_presets
 from ordem_tpk.sheets.legality import build_from_sheet
 from ordem_tpk.sheets.presets import catalog_version, scenario_lineup
@@ -85,16 +85,16 @@ class DemoChecks:
         )
         return f"P(TPK) {format_probability(estimate.p_tpk)} em {format_seconds(estimate.seconds)}"
 
-    def closing(self) -> str:
-        # The closing screen: the scoreboard of this catalog's model and its calibration figure.
+    def statistics(self) -> str:
+        # The statistics screen (GET /api/model) of this catalog's model, read the way it reads.
         source = self.context.source
         metrics = source.reports_path / "metrics.json"
-        figure = source.reports_path / "figures/calibration_curves.png"
-        missing = [str(path) for path in (metrics, figure) if not path.exists()]
-        if missing:
-            raise FileNotFoundError(f"faltam {', '.join(missing)}; rode {source.train_command}")
-        board = build_scoreboard(json.loads(metrics.read_text(encoding="utf-8")))
-        return f"{len(board.rows)} linhas no placar e a figura de calibração ({board.caption})"
+        if not metrics.exists():
+            raise FileNotFoundError(f"falta {metrics}; rode {source.train_command}")
+        view = model_view(json.loads(metrics.read_text(encoding="utf-8")), None)
+        if view.calibration is None:
+            raise ValueError(f"{metrics} não tem calibração; rode {source.train_command}")
+        return f"calibração de {len(view.calibration)} modelos em {metrics.name}"
 
     def _first_spec(self) -> EncounterSpec:
         # The first ready-made party against the first scenario, as the form opens them.
@@ -113,7 +113,7 @@ class DemoChecks:
             ("catálogo", self.catalog),
             ("modelo e uma previsão", self.model),
             (f"Monte Carlo ({SMALL_SIMULATIONS} simulações)", self.monte_carlo),
-            ("fechamento", self.closing),
+            ("estatísticas do modelo", self.statistics),
         ]
 
 
