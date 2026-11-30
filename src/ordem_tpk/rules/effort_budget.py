@@ -27,7 +27,7 @@ healing and sanity effects (taunt, heal, remove_condition, revive, act_while_dyi
 halve_damage, reroll, save_bonus, no_damage_on_save).
 """
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from random import Random
 
@@ -38,13 +38,11 @@ from ordem_tpk.rules.powers import BuffRitual, DamageRitual
 from ordem_tpk.rules.reactions import CombatReactions
 from ordem_tpk.rules.ritual_buffs import apply_buff, buff_candidates
 from ordem_tpk.rules.rituals import cast_ritual, expected_ritual_damage
+from ordem_tpk.rules.scoring import SCENE_ROUNDS, Option, best_option
 from ordem_tpk.rules.tactics import TurnPlan, choose_ritual, expected_turn_damage, plan_turn
 from ordem_tpk.rules.trail_runtime import can_spend, effects_of, pay_effort
 from ordem_tpk.rules.trails import TrailEffect
 
-# shortcut: a scene buff is valued over three more rounds (simulated fights last about four);
-# upgrade to the expected rounds left if the features need it.
-SCENE_ROUNDS = 3
 # Elements Amaldiçoar Arma may take (rulebook p. 124): the one the target suffers most from.
 CURSE_ELEMENTS = ("blood", "death", "knowledge", "energy")
 BOOST_KINDS = frozenset(
@@ -53,27 +51,6 @@ BOOST_KINDS = frozenset(
 # "Ignores damage resistance" with no number (Energética, rulebook p. 146): more than any RD.
 IGNORE_ALL_RESISTANCE = 10**6
 FREE_RITUAL = "ritual_as_free_action"
-
-
-@dataclass(frozen=True)
-class Option[T]:
-    """One thing the turn could buy: its PE, its score in expected HP of damage, and what
-    buying it does (``payload``)."""
-
-    name: str
-    cost: int
-    score: float
-    payload: T
-
-
-def best_option[T](options: Iterable[Option[T]]) -> Option[T] | None:
-    """The candidate with the highest positive score; cheaper, then earlier, on a tie.
-
-    >>> best_option([Option("a", 2, 3.0, None), Option("b", 1, 3.0, None)]).name
-    'b'
-    """
-    worth = [option for option in options if option.score > 0]
-    return max(worth, key=lambda option: (option.score, -option.cost)) if worth else None
 
 
 @dataclass(frozen=True)
