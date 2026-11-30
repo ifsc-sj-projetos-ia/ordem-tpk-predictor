@@ -81,3 +81,20 @@ Os números ficam em configuração, cada um com a página do livro (ADR 0001):
   simulador precisa decidir quando curar.
 - As ameaças genéricas (ADR 0004) não têm Presença Perturbadora. Elas vão precisar de uma
   ajustada das fichas reais, ou o encontro genérico subestima a perda de SAN.
+
+## Reações e surpresa no simulador
+
+Entraram primeiro, em `rules/reactions.py`. A política é fixa: cada opção vale o dano esperado
+que evita (esquiva, bloqueio) ou que causa (contra-ataque), e o alvo escolhe a maior. Antes da
+rolagem ele compara esquiva, bloqueio (só contra corpo a corpo) e não reagir; não reagir vale
+o contra-ataque que a reação guardada pode render se o ataque corpo a corpo errar.
+
+- Só reage quem tem a perícia treinada. As fichas das ameaças não dizem quais perícias são
+  treinadas (o bônus de Fortitude mistura grau e outras coisas, e não há Luta), então, na
+  prática, só os agentes reagem.
+- O bloqueio tira o bônus de Fortitude do dano já reduzido pelas resistências do alvo.
+- A surpresa é entrada do encontro (`surprise` na API, padrão nenhum). O sorteio do dataset
+  surpreende um dos lados em 10% dos encontros, mas o modelo ainda não tem essa coluna: ela
+  entra quando o dataset for gerado de novo e o modelo retreinado.
+- O sorteio de agentes agora treina Fortitude ou Reflexos (um dos dois, nunca os dois), e a
+  ficha aceita grau em Reflexos.
