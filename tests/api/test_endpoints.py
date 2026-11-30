@@ -8,7 +8,6 @@ import pytest
 from ordem_tpk.demo.risk import PredictorStatus
 from ordem_tpk.sheets.presets import parse_party_presets
 from tests.api.fixtures import AGENT, ENCOUNTER, BrokenPredictor, FixedPredictor, client
-from tests.presentation.test_scoreboard import metrics_report
 from tests.sheets.preset_docs import SHEET_DOC, party_doc
 
 
@@ -243,23 +242,6 @@ def test_illegal_simulation_is_refused_with_problems() -> None:
     )
     assert response.status_code == 422
     assert response.json()["valid"] is False
-
-
-def test_presentation_lists_roles_and_scoreboard() -> None:
-    body = client(metrics=metrics_report()).get("/api/presentation").json()
-    assert (body["source"], body["simulations"], body["seed"]) == ("generic", 100, 7)
-    (encounter,) = body["encounters"]
-    assert encounter["role"] == "book_says_balanced_but_deadly"
-    assert encounter["party"][0]["name"] == "Agente 1"
-    assert encounter["party"][0]["grades"] == {"melee": 5}
-    assert encounter["threats"] == [{"id": "zombie", "count": 1}]
-    assert body["scoreboard"]["caption"].startswith("Medido em 9.932 encontros")
-    assert body["scoreboard"]["rows"][0][2] == "0,97"
-
-
-@pytest.mark.parametrize("metrics", [None, {"labels": {}}])
-def test_presentation_without_a_usable_report_has_no_scoreboard(metrics: Any) -> None:
-    assert "scoreboard" not in client(metrics=metrics).get("/api/presentation").json()
 
 
 def test_presets_use_the_active_catalog_version() -> None:

@@ -101,30 +101,6 @@ Monte Carlo ao vivo. Corpo: `{"party": [...], "threats": [...], "n": 1000, "seed
 }
 ```
 
-### `GET /api/presentation`
-
-Os encontros roteirizados do modo apresentação, para o catálogo ativo: party, ameaças e o papel
-de cada um na história (`book_says_balanced_but_deadly`, `easy`, `near_certain_tpk`), mais as
-métricas do modelo contra o livro (de `reports/metrics.json`, ou `reports/generic/metrics.json`
-no catálogo genérico) quando existirem.
-
-```jsonc
-{
-  "source": "generic",
-  "simulations": 1000, "seed": 2026,           // Monte Carlo ao vivo do roteiro
-  "encounters": [{
-    "key": "balanced_but_deadly", "role": "book_says_balanced_but_deadly",
-    "title": "Equilibrado pelo livro", "story": "...", "takeaway": "...",
-    "party": [AgentSheet], "threats": [ThreatPick]
-  }],
-  "scoreboard": {                              // ausente sem relatório de métricas
-    "columns": ["Medida (rótulo TPK)", "Regra do livro (p. 177)", "Modelo treinado"],
-    "rows": [["Separa encontros perigosos de seguros (AUC; 1 é perfeito)", "0,83", "0,97"]],
-    "caption": "Medido em 9.855 encontros que o modelo não viu no treino."
-  }
-}
-```
-
 ### `GET /api/presets`
 
 Parties e cenários prontos (RF03): `{"parties": [{"id", "label", "nex", "party": [AgentSheet], "iconic"}],
@@ -214,7 +190,7 @@ inválida.
 O mesmo processo serve a API em `/api` e a interface já construída (`web/dist`) em `/`, para a
 demo rodar em qualquer máquina só com `uv run` e sem Node: `make serve` (ou `uv run python -m ordem_tpk.api`)
 abre em <http://127.0.0.1:8000>. Qualquer caminho fora de `/api` que não seja arquivo devolve
-`index.html` (recarregar `/apresentacao` funciona). Sem `web/dist`, `/` mostra um aviso para
+`index.html`, para recarregar uma rota da interface. Sem `web/dist`, `/` mostra um aviso para
 rodar `make web-build`.
 
 Os retratos (`/art/...`) vêm de `web/public/art`, que o build copia para `web/dist/art`. Enquanto

@@ -32,11 +32,9 @@ def test_generic_catalog_without_any_model_runs_on_monte_carlo(generic_repo: Pat
     assert context.predictor.predictor is None
     assert context.metrics is None
     assert context.experiments is None
-    assert context.script.encounters
     assert context.threat_tags["generic_vd_10"] == ("generic", None)
-    body = TestClient(create_app(context)).get("/api/presentation").json()
+    body = TestClient(create_app(context)).get("/api/catalog").json()
     assert body["source"] == "generic"
-    assert "scoreboard" not in body
 
 
 def test_real_catalog_model_is_not_used_on_the_generic_catalog(generic_repo: Path) -> None:
@@ -77,7 +75,7 @@ def test_built_interface_is_served_with_spa_fallback(tmp_path: Path) -> None:
     assert web.get("/").text == "<div id=root></div>"
     assert web.get("/assets/app.js").text == "console.log(1)"
     # A reload on a client-side route gets the app, which then routes itself.
-    assert web.get("/apresentacao").text == "<div id=root></div>"
+    assert web.get("/rota-do-cliente").text == "<div id=root></div>"
     assert web.get("/api/catalog").json()["source"] == "generic"
     assert web.get("/api/nao-existe").status_code == 404
 

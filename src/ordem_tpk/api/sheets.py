@@ -100,9 +100,9 @@ def from_sheet(sheet: AgentSheet, rules: CharacterRules) -> schemas.AgentSheet:
 def from_choice(
     catalog: Catalog, rules: CharacterRules, choice: AgentChoice, name: str
 ) -> schemas.AgentSheet:
-    """A scripted presentation agent as a contract sheet; its attack skill follows the weapon.
+    """A form agent choice as a contract sheet; its attack skill follows the weapon.
 
-    ``from_choice(catalog, rules, encounter.party[0], "Agente 1").grades == {"melee": 5}``
+    ``from_choice(catalog, rules, choice, "Agente 1").grades == {"melee": 5}``
     """
     skill = "melee" if catalog.weapons[choice.weapon_name].kind == "melee" else "ranged"
     sheet = AgentSheet(

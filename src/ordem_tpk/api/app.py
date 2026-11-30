@@ -27,8 +27,8 @@ MISSING_WEB = (
 
 
 class SinglePageApp(StaticFiles):
-    """web/dist with every unknown path answered by index.html, so /apresentacao survives a
-    reload; /api paths keep their 404."""
+    """web/dist with every unknown path answered by index.html, so a client-side route
+    survives a reload; /api paths keep their 404."""
 
     async def get_response(self, path: str, scope: Scope) -> Response:
         try:
@@ -99,11 +99,6 @@ def simulate(body: schemas.SimulationRequest, context: Context) -> schemas.Simul
 def sweep(body: schemas.SweepRequest, context: Context) -> schemas.Sweep:
     spec = encounter_spec(context.demo, body)
     return encounter_sweep.sweep(context, spec, body.vary)
-
-
-@router.get("/presentation", response_model_exclude_none=True)
-def presentation(context: Context) -> schemas.PresentationView:
-    return views.presentation_view(context)
 
 
 @router.get("/model", response_model_exclude_none=True)

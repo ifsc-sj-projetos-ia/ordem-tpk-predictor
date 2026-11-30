@@ -1,24 +1,12 @@
-"""The read-only endpoints' bodies: catalog, presets and the presentation script."""
-
-from collections.abc import Mapping
-from typing import Any
+"""The read-only endpoints' bodies: catalog and presets."""
 
 from ordem_tpk.api import schemas
 from ordem_tpk.api.context import ApiContext, training_nex_levels
-from ordem_tpk.api.sheets import from_choice, from_sheet
+from ordem_tpk.api.sheets import from_sheet
 from ordem_tpk.demo.encounter_form import threat_options
 from ordem_tpk.demo.labels import CLASS_LABELS, PROTECTION_LABELS, WEAPON_LABELS, label
 from ordem_tpk.demo.party_form import protection_options, weapon_options
-from ordem_tpk.presentation.scoreboard import build_scoreboard
-from ordem_tpk.presentation.script import catalog_kind
 from ordem_tpk.sheets.presets import catalog_version
-
-# configs/presentation.yaml key -> the encounter's part in the story (docs/api.md).
-ROLES: Mapping[str, str] = {
-    "balanced_but_deadly": "book_says_balanced_but_deadly",
-    "clearly_easy": "easy",
-    "near_certain_tpk": "near_certain_tpk",
-}
 
 
 def catalog_view(context: ApiContext) -> schemas.CatalogView:
@@ -33,7 +21,7 @@ def catalog_view(context: ApiContext) -> schemas.CatalogView:
         if weapon.name not in settings.excluded_weapons
     ]
     return schemas.CatalogView(
-        source=catalog_kind(context.demo.source.is_real),
+        source=catalog_version(context.demo.source.is_real),
         nex_levels=training_nex_levels(context),
         classes=[
             schemas.ClassOption(
@@ -122,50 +110,4 @@ def presets_view(context: ApiContext) -> schemas.Presets:
             )
             for scenario in context.scenarios
         ],
-    )
-
-
-def presentation_view(context: ApiContext) -> schemas.PresentationView:
-    """The scripted encounters for the active catalog and the closing scoreboard, if trained.
-
-    ``presentation_view(context).encounters[0].role == "book_says_balanced_but_deadly"``
-    """
-    catalog, rules = context.demo.catalog, context.demo.settings.character_rules
-    script = context.script
-    return schemas.PresentationView(
-        source=catalog_kind(context.demo.source.is_real),
-        simulations=script.simulations,
-        seed=script.seed,
-        encounters=[
-            schemas.ScriptedEncounterView(
-                key=encounter.key,
-                role=ROLES.get(encounter.key, encounter.key),
-                title=encounter.title,
-                story=encounter.story,
-                takeaway=encounter.takeaway,
-                party=[
-                    from_choice(catalog, rules, choice, f"Agente {number}")
-                    for number, choice in enumerate(encounter.party, start=1)
-                ],
-                threats=[
-                    schemas.ThreatPick(id=threat_id, count=count)
-                    for threat_id, count in encounter.threats
-                ],
-            )
-            for encounter in script.encounters
-        ],
-        scoreboard=_scoreboard(context.metrics),
-    )
-
-
-def _scoreboard(metrics: Mapping[str, Any] | None) -> schemas.ScoreboardView | None:
-    # A report from an older training run may lack a key; the screen goes on without the table.
-    if metrics is None:
-        return None
-    try:
-        board = build_scoreboard(metrics)
-    except (KeyError, TypeError, ValueError):
-        return None
-    return schemas.ScoreboardView(
-        columns=list(board.columns), rows=[list(row) for row in board.rows], caption=board.caption
     )

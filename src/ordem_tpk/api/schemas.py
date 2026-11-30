@@ -288,28 +288,3 @@ class ScenarioPresetView(BaseModel):
 class Presets(BaseModel):
     parties: list[PartyPresetView]
     scenarios: list[ScenarioPresetView]
-
-
-class ScoreboardView(BaseModel):
-    columns: list[str]
-    rows: list[list[str]]
-    caption: str
-
-
-class ScriptedEncounterView(BaseModel):
-    key: str
-    role: str
-    title: str
-    story: str
-    takeaway: str
-    party: list[AgentSheet]
-    threats: list[ThreatPick]
-
-
-class PresentationView(BaseModel):
-    # "real" or "generic" (docs/adr/0001, 0004).
-    source: str
-    simulations: int
-    seed: int
-    encounters: list[ScriptedEncounterView]
-    scoreboard: ScoreboardView | None = None

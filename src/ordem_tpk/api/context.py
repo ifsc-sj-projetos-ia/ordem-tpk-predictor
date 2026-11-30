@@ -14,11 +14,6 @@ from ordem_tpk.catalog.files import read_yaml
 from ordem_tpk.demo.files import load_demo_context
 from ordem_tpk.demo.risk import PredictorStatus, RiskPredictor, load_catalog_predictor
 from ordem_tpk.demo.sources import DemoContext, catalog_source
-from ordem_tpk.presentation.script import (
-    PresentationScript,
-    catalog_kind,
-    parse_presentation_script,
-)
 from ordem_tpk.sheets.files import (
     load_party_presets,
     load_scenario_presets,
@@ -27,7 +22,6 @@ from ordem_tpk.sheets.files import (
 from ordem_tpk.sheets.presets import PartyPreset, ScenarioPreset
 from ordem_tpk.sheets.training_region import TrainingRegion
 
-PRESENTATION_SCRIPT = Path("configs/presentation.yaml")
 WEB_DIST = Path("web/dist")
 # The art's source of truth; Vite copies it into web/dist/art on a build.
 WEB_ART = Path("web/public/art")
@@ -38,7 +32,7 @@ type ThreatTags = Mapping[str, tuple[str | None, str | None]]
 
 @dataclass(frozen=True)
 class ApiContext:
-    """The active catalog, its model, presets, the presentation script and the built interface."""
+    """The active catalog, its model, presets and the built interface."""
 
     demo: DemoContext
     predictor: PredictorStatus
@@ -46,7 +40,6 @@ class ApiContext:
     threat_tags: ThreatTags
     parties: tuple[PartyPreset, ...]
     scenarios: tuple[ScenarioPreset, ...]
-    script: PresentationScript
     # reports/metrics.json of the active catalog's model; None before it was trained.
     metrics: Mapping[str, Any] | None
     # reports/experiments/summary.json under the same reports folder; None before it was run.
@@ -77,8 +70,6 @@ def load_api_context(repo_root: Path, load_model: Callable[[Path], RiskPredictor
     ``create_app(load_api_context(Path("."), TpkPredictor.load))``
     """
     demo = load_demo_context(catalog_source(repo_root))
-    kind = catalog_kind(demo.source.is_real)
-    script_text = (repo_root / PRESENTATION_SCRIPT).read_text(encoding="utf-8")
     return ApiContext(
         demo=demo,
         predictor=load_catalog_predictor(demo.source, load_model),
@@ -86,7 +77,6 @@ def load_api_context(repo_root: Path, load_model: Callable[[Path], RiskPredictor
         threat_tags=threat_tags(read_yaml(demo.source.threats_path)),
         parties=load_party_presets(repo_root),
         scenarios=load_scenario_presets(repo_root),
-        script=parse_presentation_script(script_text, kind),
         metrics=_read_report(demo.source.reports_path / "metrics.json"),
         experiments=_read_report(demo.source.reports_path / "experiments" / "summary.json"),
         web_dist=repo_root / WEB_DIST,

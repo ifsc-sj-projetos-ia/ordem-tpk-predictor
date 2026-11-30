@@ -1,4 +1,4 @@
-"""Check, in under a minute, that this machine can run the presentation (RF04.a).
+"""Check, in under a minute, that this machine can run the demo (RF04.a).
 
 Prints OK or FALHA per item and exits non-zero if any fails. Run before a demo:
     make demo-check
@@ -18,17 +18,14 @@ from ordem_tpk.demo.formatting import format_probability, format_seconds
 from ordem_tpk.demo.simulation import estimate_by_simulation
 from ordem_tpk.demo.sources import DemoContext, catalog_source
 from ordem_tpk.presentation.scoreboard import build_scoreboard
-from ordem_tpk.presentation.script import (
-    PresentationScript,
-    catalog_kind,
-    encounter_spec,
-    parse_presentation_script,
-)
+from ordem_tpk.sheets.files import load_party_presets, load_scenario_presets
+from ordem_tpk.sheets.legality import build_from_sheet
+from ordem_tpk.sheets.presets import catalog_version, scenario_lineup
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_FILE = REPO_ROOT / "configs/presentation.yaml"
 BUDGET_SECONDS = 60.0
 SMALL_SIMULATIONS = 200
+SEED = 2026
 LIBRARIES = (
     "fastapi",
     "uvicorn",
@@ -48,8 +45,8 @@ def check_imports() -> str:
     return f"{len(LIBRARIES)} bibliotecas e o pacote ordem_tpk"
 
 
-class PresentationChecks:
-    """The checks share the catalog and the script; each loads what it needs on first use."""
+class DemoChecks:
+    """The checks share the catalog; each loads what it needs on first use."""
 
     def __init__(self) -> None:
         self._context: DemoContext | None = None
@@ -60,23 +57,9 @@ class PresentationChecks:
             self._context = load_demo_context(catalog_source(REPO_ROOT))
         return self._context
 
-    def script(self) -> PresentationScript:
-        text = SCRIPT_FILE.read_text(encoding="utf-8")
-        return parse_presentation_script(text, catalog_kind(self.context.source.is_real))
-
     def catalog(self) -> str:
         count = len(self.context.catalog.sampleable_threats)
         return f"{self.context.source.description}: {count} ameaças sorteáveis"
-
-    def presentation(self) -> str:
-        script = self.script()
-        rules = self.context.settings.character_rules
-        for encounter in script.encounters:
-            encounter_spec(
-                self.context.catalog, rules, encounter, self.context.settings.max_threats
-            )
-        kind = catalog_kind(self.context.source.is_real)
-        return f"{len(script.encounters)} encontros do roteiro resolvidos (catálogo {kind})"
 
     def model(self) -> str:
         from ordem_tpk.model.predictor import TpkPredictor  # noqa: PLC0415
@@ -86,7 +69,7 @@ class PresentationChecks:
         path = source.model_path
         if not path.exists():
             raise FileNotFoundError(
-                f"{path} não existe; a apresentação segue só com o simulador "
+                f"{path} não existe; a demonstração segue só com o simulador "
                 f"(rode {source.train_command})"
             )
         predictor = TpkPredictor.load(path)
@@ -94,11 +77,11 @@ class PresentationChecks:
         started = time.perf_counter()
         prediction = predictor.predict(features)
         elapsed = format_seconds(time.perf_counter() - started)
-        return f"P(TPK) {format_probability(prediction.p_tpk)} no 1º encontro, em {elapsed}"
+        return f"P(TPK) {format_probability(prediction.p_tpk)} no 1º preset, em {elapsed}"
 
     def monte_carlo(self) -> str:
         estimate = estimate_by_simulation(
-            self.context.catalog, self._first_spec(), SMALL_SIMULATIONS, self.script().seed
+            self.context.catalog, self._first_spec(), SMALL_SIMULATIONS, SEED
         )
         return f"P(TPK) {format_probability(estimate.p_tpk)} em {format_seconds(estimate.seconds)}"
 
@@ -114,17 +97,20 @@ class PresentationChecks:
         return f"{len(board.rows)} linhas no placar e a figura de calibração ({board.caption})"
 
     def _first_spec(self) -> EncounterSpec:
-        encounter = self.script().encounters[0]
-        settings = self.context.settings
-        return encounter_spec(
-            self.context.catalog, settings.character_rules, encounter, settings.max_threats
+        # The first ready-made party against the first scenario, as the form opens them.
+        catalog, settings = self.context.catalog, self.context.settings
+        party = load_party_presets(REPO_ROOT)[0].agents
+        scenario = load_scenario_presets(REPO_ROOT)[0]
+        version = catalog_version(self.context.source.is_real)
+        return EncounterSpec(
+            tuple(build_from_sheet(catalog, settings, sheet) for sheet in party),
+            scenario_lineup(catalog, scenario, version),
         )
 
     def all(self) -> list[tuple[str, Check]]:
         return [
             ("importações", check_imports),
             ("catálogo", self.catalog),
-            ("roteiro da apresentação", self.presentation),
             ("modelo e uma previsão", self.model),
             (f"Monte Carlo ({SMALL_SIMULATIONS} simulações)", self.monte_carlo),
             ("fechamento", self.closing),
@@ -133,7 +119,7 @@ class PresentationChecks:
 
 def main() -> int:
     started = time.perf_counter()
-    results = run_checks(PresentationChecks().all())
+    results = run_checks(DemoChecks().all())
     for result in results:
         print(report_line(result))
     total = time.perf_counter() - started

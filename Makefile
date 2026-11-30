@@ -74,7 +74,7 @@ serve:
 	uv run python -m ordem_tpk.api
 
 # Pre-flight before a demo (RF04.a): imports, catalog, model + one prediction, a small
-# Monte Carlo and the presentation script, in under 60 s; prints OK/FALHA per item.
+# Monte Carlo and the trained model's reports, in under 60 s; prints OK/FALHA per item.
 demo-check:
 	uv run python scripts/demo_check.py
 

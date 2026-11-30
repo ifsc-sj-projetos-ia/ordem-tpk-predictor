@@ -9,10 +9,8 @@ from fastapi.testclient import TestClient
 
 from ordem_tpk.api.app import create_app
 from ordem_tpk.api.context import ApiContext
-from ordem_tpk.demo.party_form import AgentChoice
 from ordem_tpk.demo.risk import PredictorStatus
 from ordem_tpk.demo.sources import CatalogSource, DemoContext
-from ordem_tpk.presentation.script import PresentationScript, ScriptedEncounter
 from ordem_tpk.sheets.presets import parse_party_presets, parse_scenario_presets
 from tests.sheets.preset_docs import CREATION, party_doc, scenario_doc
 from tests.tiny_catalog import tiny_catalog, tiny_settings
@@ -31,15 +29,6 @@ AGENT: dict[str, Any] = {
     "protection": "light",
 }
 ENCOUNTER: dict[str, Any] = {"party": [AGENT], "threats": [{"id": "zombie", "count": 1}]}
-
-SCRIPTED = ScriptedEncounter(
-    key="balanced_but_deadly",
-    title="Equilibrado pelo livro",
-    story="Uma agente contra um zumbi.",
-    takeaway="O livro erra.",
-    party=(AgentChoice("combatant", 5, CREATION, "sword", "light", "trained"),),
-    threats=(("zombie", 1),),
-)
 
 
 @dataclass(frozen=True)
@@ -98,7 +87,6 @@ def api_context(**changes: Any) -> ApiContext:
         threat_tags={"zombie": ("creature", "blood")},
         parties=parse_party_presets({"parties": [party_doc()]}),
         scenarios=parse_scenario_presets({"scenarios": [scenario_doc()]}),
-        script=PresentationScript(simulations=100, seed=7, encounters=(SCRIPTED,)),
         metrics=None,
         experiments=None,
         web_dist=Path("/nonexistent/web/dist"),
