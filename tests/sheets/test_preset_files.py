@@ -68,6 +68,10 @@ def test_every_iconic_agent_has_a_portrait_path() -> None:
         )
 
 
+def test_every_iconic_agent_plays_a_trail() -> None:
+    assert all(sheet.trail for party in ICONIC for sheet in party.agents)
+
+
 @pytest.mark.parametrize("party", PARTIES, ids=lambda party: party.preset_id)
 def test_every_preset_sheet_is_legal(party: PartyPreset) -> None:
     agents = party.agents

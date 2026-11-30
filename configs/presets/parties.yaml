@@ -6,6 +6,8 @@
 # `portrait` per agent (web/public/art/agents/, credits in docs/creditos-artes.md). Class comes
 # from the character's wiki infobox; the wiki states no attribute numbers, so attributes, grades
 # and gear are "estimado" from the article (fighting style, weapon) and fitted to the rules.
+# Trails (configs/trails.yaml) follow the wiki where it names a book trail; otherwise the line
+# says "estimado" and the trail is the one that fits the sheet's weapon and style.
 #
 # The generic parties below them are the project's own builds. Compositions: balanced (a
 # combatant, two specialists and an occultist), combatants only, and fragile (three occultists
@@ -21,6 +23,7 @@ parties:
     # NEX 55 in Calamidade (wiki); +1 Agility at NEX 50 (rulebook p. 26).
     class: specialist
     nex: 55
+    trail: sniper  # estimado: rifle on the sheet
     attributes:
       agility: 5
       strength: 1
@@ -37,6 +40,7 @@ parties:
     # 50% before Calamidade and transcends again during it (wiki): NEX 55; +1 Presence at 50.
     class: occultist
     nex: 55
+    trail: graduate  # estimado: the wiki track Sagaz is not a book trail; a ritual caster
     attributes:
       agility: 2
       strength: 1
@@ -51,6 +55,7 @@ parties:
     # Returns at NEX 99% for the final fight against Kian in Calamidade (wiki).
     class: combatant
     nex: 99
+    trail: annihilator  # estimado: katana melee build
     attributes:
       agility: 3
       strength: 5
@@ -67,6 +72,7 @@ parties:
     # 50% at the end of Desconjuração (wiki); only mentioned in Calamidade.
     class: combatant
     nex: 50
+    trail: special_operations  # estimado: agile ranged build
     attributes:
       agility: 5
       strength: 1
@@ -87,6 +93,7 @@ parties:
     # From Desconjuração on he trains strength instead of agility (wiki).
     class: combatant
     nex: 45
+    trail: annihilator  # estimado: katana melee build
     attributes:
       agility: 2
       strength: 4
@@ -102,6 +109,7 @@ parties:
   - name: Arthur Cervero
     class: specialist
     nex: 45
+    trail: sniper  # estimado: rifle on the sheet
     attributes:
       agility: 4
       strength: 1
@@ -118,6 +126,7 @@ parties:
     # Occultist (wiki, track Sagaz, affinity Morte); weapon estimado.
     class: occultist
     nex: 45
+    trail: graduate  # estimado: the wiki track Sagaz is not a book trail; a ritual caster
     attributes:
       agility: 2
       strength: 1
@@ -132,6 +141,7 @@ parties:
     # Combatant (wiki); "surprisingly agile" hacker; weapon estimado.
     class: combatant
     nex: 45
+    trail: special_operations  # estimado: agile ranged build
     attributes:
       agility: 4
       strength: 1
@@ -153,6 +163,7 @@ parties:
     # Combatant (wiki, track Duelista); his brother's huge axe -> battleaxe.
     class: combatant
     nex: 50
+    trail: warrior  # estimado: the wiki track Duelista is not a book trail; melee build
     attributes:
       agility: 2
       strength: 4
@@ -169,6 +180,7 @@ parties:
     # Specialist (wiki, track Atirador de Elite Socorrista); silenced pistol (wiki).
     class: specialist
     nex: 50
+    trail: sniper  # wiki track Atirador de Elite
     attributes:
       agility: 4
       strength: 1
@@ -186,6 +198,7 @@ parties:
     # machete (estimado).
     class: specialist
     nex: 50
+    trail: infiltrator  # estimado: the wiki track Artista Marcial is not a book trail; stealthy
     attributes:
       agility: 3
       strength: 3
@@ -202,6 +215,7 @@ parties:
     # Transcended at 50% before Calamidade (wiki).
     class: occultist
     nex: 50
+    trail: graduate  # estimado: the wiki track Sagaz is not a book trail; a ritual caster
     attributes:
       agility: 2
       strength: 1
