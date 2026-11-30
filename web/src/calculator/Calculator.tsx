@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import type { AgentSheet, Catalog, TpkApi } from "../api/types";
 import { CLASS_ORDER } from "../shared/labels";
-import { TopBar } from "../shared/TopBar";
+import { ThemeToggle } from "../shared/ThemeToggle";
 import { useBackend } from "../shared/useBackend";
 import { SheetEditor } from "../sheet/SheetEditor";
 import { AgentRoster } from "./AgentRoster";
@@ -23,7 +23,10 @@ export function CalculatorPage() {
     // The app fills the viewport on a desktop and never scrolls as a page: only the threat
     // catalog and the results tabs scroll inside their columns. A phone stacks and scrolls.
     <div className="calc stage flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
-      <TopBar mocked={backend.status === "ready" && backend.api.mocked} />
+      <a className="skip-link" href="#calc">
+        Pular para o conteúdo
+      </a>
+      <h1 className="sr-only">Ordem · TPK: previsão de TPK em Ordem Paranormal</h1>
       {backend.status === "ready" ? (
         <Calculator api={backend.api} catalog={backend.catalog} />
       ) : (
@@ -119,7 +122,7 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
         id="calc"
         className="grid flex-1 gap-8 p-4 lg:min-h-0 lg:grid-cols-[clamp(216px,16vw,320px)_minmax(0,1fr)_clamp(400px,34vw,620px)] lg:gap-6 lg:px-6 lg:py-5"
       >
-        <div className="grid content-start gap-6 lg:min-h-0 lg:overflow-y-auto">
+        <div className="flex flex-col gap-6 lg:min-h-0 lg:overflow-y-auto">
           <PartySide
             catalog={catalog}
             party={encounter.party}
@@ -148,6 +151,14 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
             problems={problems}
             onRemove={(id) => step(id, -1)}
           />
+          <div className="mt-auto flex items-center gap-2">
+            <ThemeToggle className="size-11 lg:size-9" />
+            {api.mocked && (
+              <span className="rounded-sm border border-dashed border-line-strong px-2 py-1 text-label leading-none whitespace-nowrap text-muted">
+                dados de exemplo
+              </span>
+            )}
+          </div>
         </div>
         <ThreatRoster catalog={catalog} threats={encounter.threats} onStep={step} />
         <ResultsPanel

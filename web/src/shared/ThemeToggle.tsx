@@ -3,32 +3,10 @@ import { useState } from "react";
 import { cn } from "./cn";
 import { applyTheme, rememberTheme, safeLocalStorage, type Theme } from "./theme";
 
-/** The thin strip over the app: the sigil, the name and the theme switch, nothing else. */
-export function TopBar({ mocked }: { mocked: boolean }) {
-  return (
-    <header className="flex h-12 flex-none items-center gap-3 border-b border-line px-4 lg:px-6">
-      <a className="skip-link" href="#calc">
-        Pular para o conteúdo
-      </a>
-      <img src="/apple-touch-icon.png" alt="" width={24} height={24} className="size-6" />
-      <h1 className="min-w-0 font-display text-card leading-none font-semibold tracking-normal whitespace-nowrap">
-        Ordem · TPK
-        <span className="sr-only">: previsão de TPK em Ordem Paranormal</span>
-      </h1>
-      {mocked && (
-        <span className="rounded-sm border border-dashed border-line-strong px-2 py-1 text-label leading-none whitespace-nowrap text-muted">
-          dados de exemplo
-        </span>
-      )}
-      <ThemeToggle className="ml-auto size-11 lg:size-9" />
-    </header>
-  );
-}
-
 export const iconButton =
   "inline-grid size-11 flex-none cursor-pointer place-items-center rounded-[var(--r-btn)] border border-line-strong bg-transparent text-ink transition-colors duration-150 hover:bg-ink/8 active:translate-y-px active:scale-[.985]";
 
-function ThemeToggle({ className }: { className?: string }) {
+export function ThemeToggle({ className }: { className?: string }) {
   const [theme, setTheme] = useState<Theme>(() =>
     document.documentElement.dataset.theme === "light" ? "light" : "dark",
   );

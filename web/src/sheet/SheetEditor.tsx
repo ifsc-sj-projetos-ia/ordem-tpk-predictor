@@ -5,7 +5,7 @@ import type { AgentSheet, Catalog, ClassId, GradeId, Problem, TpkApi } from "../
 import { agentField, messagesAt } from "../calculator/problems";
 import { cn } from "../shared/cn";
 import { CLASS_ORDER, GRADE_LEVELS, GRADES } from "../shared/labels";
-import { iconButton } from "../shared/TopBar";
+import { iconButton } from "../shared/ThemeToggle";
 import { FieldErrors, Hint, micro } from "../shared/ui";
 import { AttributePentagram } from "./AttributePentagram";
 import { withClass, withProtection } from "./sheetEdits";

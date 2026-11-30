@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { UserPlus, X } from "lucide-react";
 import type { TpkApi } from "../api/types";
 import { AgentPortrait } from "../shared/Portrait";
-import { iconButton } from "../shared/TopBar";
+import { iconButton } from "../shared/ThemeToggle";
 import { readyAgents, type ReadyAgent } from "./roster";
 
 interface AgentRosterProps {
