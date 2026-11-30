@@ -22,7 +22,10 @@ const points = (delta: number) => {
   return `${delta >= 0 ? "+" : "−"}${text} p.p.`;
 };
 
-const row = "grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_6rem] items-center gap-x-3";
+// Label, track, then the step and the running chance in two fixed columns, so numbers line up.
+const row =
+  "grid grid-cols-[minmax(0,10.5rem)_minmax(0,1fr)_4.5rem_2.5rem] items-center gap-x-2";
+const figure = "text-right font-mono whitespace-nowrap tabular-nums";
 
 /**
  * The model's number built step by step: each row moves the chance from where the last one left
@@ -47,7 +50,8 @@ export function Waterfall({ steps, final }: { steps: WaterfallStep[]; final: num
           <Track>
             <Dot at={place(Math.log(final / (1 - final)))} className="bg-danger" />
           </Track>
-          <span className="text-right font-mono text-small font-semibold tabular-nums">
+          <span />
+          <span className={cn(figure, "text-small font-semibold")}>
             {formatPercent(final)}
           </span>
         </li>
@@ -61,6 +65,7 @@ export function Waterfall({ steps, final }: { steps: WaterfallStep[]; final: num
             </span>
           ))}
         </span>
+        <span />
         <span />
       </div>
     </figure>
@@ -79,8 +84,8 @@ function StepRow({ step, index }: { step: WaterfallStep; index: number }) {
       className={cn(row, "min-h-7 animate-row-in text-small motion-reduce:animate-none")}
       style={delay(index)}
     >
-      <span className="flex min-w-0 items-baseline gap-1.5">
-        <span className={cn("truncate", step.kind === "base" && "text-muted")}>{step.label}</span>
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+        <span className={cn(step.kind === "base" && "text-muted")}>{step.label}</span>
         {step.value !== undefined && (
           <span className="font-mono text-label text-muted tabular-nums">
             {decimal.format(step.value)}
@@ -109,16 +114,10 @@ function StepRow({ step, index }: { step: WaterfallStep; index: number }) {
           />
         )}
       </Track>
-      <span className="text-right font-mono tabular-nums">
-        {step.kind === "base" ? (
-          formatPercent(pTo)
-        ) : (
-          <>
-            <span className="text-label text-muted">{points(pTo - pFrom)}</span>{" "}
-            <span>{formatPercent(pTo)}</span>
-          </>
-        )}
+      <span className={cn(figure, "text-label text-muted")}>
+        {step.kind !== "base" && points(pTo - pFrom)}
       </span>
+      <span className={figure}>{formatPercent(pTo)}</span>
     </li>
   );
 }
