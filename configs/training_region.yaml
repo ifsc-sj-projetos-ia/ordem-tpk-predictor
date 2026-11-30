@@ -18,7 +18,7 @@ bounds:
     high: 99.0
   nex_sum:
     low: 15.0
-    high: 491.0
+    high: 495.0
   n_combatant:
     low: 0.0
     high: 4.0
@@ -30,50 +30,48 @@ bounds:
     high: 4.0
   party_hit_points_total:
     low: 29.0
-    high: 599.0
+    high: 660.0
   party_hit_points_min:
     low: 13.0
-    high: 130.0
+    high: 131.0
   party_defense_mean:
     low: 11.0
-    high: 25.0
+    high: 32.0
   party_damage_per_round:
-    low: 8.6623
-    high: 166.5277
+    low: 8.918
+    high: 625.2452
   threat_count:
     low: 1.0
     high: 11.0
   challenge_value_sum:
     low: 10.0
-    high: 550.0
+    high: 610.0
   challenge_value_max:
     low: 10.0
-    high: 360.0
+    high: 380.0
   threat_hit_points_total:
     low: 8.0
-    high: 1317.005
+    high: 1625.005
   threat_defense_mean:
     low: 12.0
-    high: 33.5
+    high: 38.0
   threat_damage_per_round:
-    low: 2.8031
-    high: 275.2224
+    low: 0.4248
+    high: 289.0507
   challenge_to_nex_ratio:
-    low: 0.0692
-    high: 1.4667
+    low: 0.0667
+    high: 1.4722
   rounds_for_threats_to_drop_party:
-    low: 1.0115
-    high: 59.2099
+    low: 0.9663
+    high: 100.0
   rounds_for_party_to_drop_threats:
-    low: 0.1388
-    high: 18.492
-  # Hand-written from configs/encounters.yaml tactics_sampling until the next training run
-  # recomputes them: λ log-uniform in [1, 20], λ = ∞ stored as the 50 cap (docs/adr/0013).
+    low: 0.1084
+    high: 15.0553
   party_tactics:
-    low: 1.0
+    low: 1.0156
     high: 50.0
   gm_tactics:
-    low: 1.0
+    low: 1.0162
     high: 50.0
 maxima:
   party_size: 5.0
@@ -83,16 +81,16 @@ maxima:
   n_combatant: 5.0
   n_specialist: 5.0
   n_occultist: 5.0
-  party_hit_points_total: 737.0
-  party_hit_points_min: 196.0
-  party_defense_mean: 25.0
-  party_damage_per_round: 330.0
+  party_hit_points_total: 851.0
+  party_hit_points_min: 210.0
+  party_defense_mean: 34.0
+  party_damage_per_round: 1106.5225
   threat_count: 12.0
   challenge_value_sum: 730.0
   challenge_value_max: 400.0
-  threat_hit_points_total: 3371.0
+  threat_hit_points_total: 3415.0
   threat_defense_mean: 66.0
-  threat_damage_per_round: 654.0797
+  threat_damage_per_round: 566.5206
   challenge_to_nex_ratio: 1.4948
   rounds_for_threats_to_drop_party: 100.0
   rounds_for_party_to_drop_threats: 100.0
