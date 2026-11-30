@@ -1,4 +1,5 @@
 .PHONY: verify format hooks rulebook-text data reference demo train-check experiments reproduce-small \
+	high-vd evaluation generalization \
 	data-generic reference-generic train-generic serve \
 	web-install web-dev web-build web-verify
 
@@ -37,6 +38,15 @@ data:
 reference:
 	uv run python scripts/generate_dataset.py --reference --encounters-count $(REFERENCE_K) \
 		--simulations $(REFERENCE_M) --seed 1 --out data/reference/reference.parquet
+
+# High-VD Monte Carlo sets (docs/adr/0009): encounters around one approximated threat (VD
+# 180-400), as drawn (200) and kept near the boundary (1000), 1000 simulations each.
+high-vd:
+	uv run python scripts/generate_dataset.py --reference --high-vd --no-boundary \
+		--encounters-count 200 --simulations 1000 --seed 2 --out data/reference/high_vd.parquet
+	uv run python scripts/generate_dataset.py --reference --high-vd \
+		--encounters-count 1000 --simulations 1000 --seed 3 \
+		--out data/reference/high_vd_boundary.parquet
 
 # Trains the surrogate on the simulated dataset; scores it against the Monte Carlo
 # reference set too when one has been generated.
@@ -83,6 +93,22 @@ demo-check:
 experiments:
 	uv run python scripts/run_experiments.py --data $(TRAIN_DATA) --reference $(REFERENCE_DATA) \
 		--out reports/experiments
+
+# Error against every Monte Carlo set by regime (saturated, mid-range, mid-band with bootstrap
+# CI), noise floor and excess Brier; writes reports/experiments/evaluation.md and .json.
+HIGH_VD_SETS := --set high_vd=data/reference/high_vd.parquet \
+	--set high_vd_boundary=data/reference/high_vd_boundary.parquet
+
+evaluation:
+	uv run python scripts/evaluate_surrogate.py --model final=models/tpk_predictor.joblib \
+		--data final=$(TRAIN_DATA) --set reference=$(REFERENCE_DATA) $(HIGH_VD_SETS) \
+		--out reports/experiments/evaluation
+
+# VD features dropped, unseen threats (E1) and simulation budget (E2); needs livro/.
+generalization:
+	uv run python scripts/run_generalization_experiments.py --data $(TRAIN_DATA) \
+		--set reference=$(REFERENCE_DATA) $(HIGH_VD_SETS) --model models/tpk_predictor.joblib \
+		--out reports/experiments/generalization
 
 # Whole pipeline at small scale with the versioned generic threats only (no rulebook needed):
 # dataset, Monte Carlo reference, training and the metrics table, in a few minutes on a CPU.

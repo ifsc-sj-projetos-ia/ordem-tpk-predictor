@@ -28,6 +28,8 @@ models/*
 reports/experiments/*
 !reports/experiments/summary.md
 !reports/experiments/summary.json
+!reports/experiments/evaluation.*
+!reports/experiments/generalization.*
 reports/small/
 
 # Interface build tooling (web/)
