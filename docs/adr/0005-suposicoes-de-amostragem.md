@@ -47,7 +47,9 @@ modificações de `configs/powers.yaml` que ainda cabem: cada uma sobe a categor
 (ou a da munição, nas de bala, livro p. 60), e a arma modificada conta no limite pela categoria
 final. A ordem de preferência é acertar primeiro (bônus de ataque), depois dados da arma, dano
 fixo, dados extras, margem de ameaça e multiplicador. Proteção não recebe modificação no
-sorteio.
+sorteio. A partir do NEX 30% (agente especial, livro p. 144) as maldições de arma de
+`configs/powers.yaml` entram antes das modificações, na ordem da config, e o que sobra da
+patente vai num acessório amaldiçoado (ADR 0008).
 
 ### Atributo de ataque primeiro
 

@@ -34,6 +34,27 @@ modela:
   - 4º Deflagração de Energia (3d10 × 10 em área, atinge aliados, ação completa, p. 129).
 
   Ritual de dano não tem teste de ataque: acerta, e o alvo faz Fortitude para sofrer metade.
+- **Poderes de classe com número de combate** (bloco `class_powers`, p. 25–26, 29–30, 33–34),
+  com os efeitos no mesmo vocabulário das trilhas (`configs/trails.yaml`): Golpe Pesado, Tiro
+  Certeiro (só arco e besta, as "armas de disparo"), Segurar o Gatilho (até três ataques extras
+  de 2, 4 e 6 PE, sem parar no erro), Proteção Pesada, Reflexos Defensivos, Tanque de Guerra e
+  Armamento Pesado; Balística Avançada e Ninja Urbano; Ritual Potente e Especialista em
+  Elemento (+2 na DT de todos os rituais, já que os rituais da config não têm elemento). Um
+  poder a cada 15% de NEX até 90%, mais um no NEX 50% pela Versatilidade. O sorteio pega os
+  poderes na ordem da config, pulando os que falham no pré-requisito ou não servem para a arma
+  e a proteção do agente; a ficha lista os que quiser em `powers`.
+- **Armas pesadas** (p. 57): bazuca, lança-chamas e metralhadora, só com Armamento Pesado. O
+  simulador não conta foguetes, a área da bazuca e do lança-chamas nem a regra de Força 4 da
+  metralhadora.
+- **Itens amaldiçoados** (bloco `curses`, p. 144–147), a partir de agente especial: Energética
+  (2 PE por ataque, +5 no teste, ignora RD, dano vira Energia), Vibrante (Ataque Extra, ou −1 PE
+  nele), Predadora (margem dobra antes de aumentar) e Lancinante (+1d8 de Sangue que multiplica)
+  na arma; Cinética e Letárgica (só o +2 de Defesa) na proteção; Defesa, Vitalidade, Destreza,
+  Pujança, Disposição, Esforço Adicional e Potência num acessório de categoria I. A primeira
+  maldição sobe a categoria em II, as seguintes em I, e um item não junta elementos opressores.
+  O sorteio põe as maldições de arma antes das modificações e enche o acessório com o que a
+  patente deixa. Ficam de fora o preço em Sanidade de cada elemento, Antielemento (a ameaça não
+  tem elemento no simulador) e as maldições sem número de combate num simulador sem mapa.
 
 ## Como o simulador usa os poderes
 
@@ -58,9 +79,9 @@ modela:
 ## Fica de fora
 
 - Trilhas de todas as classes.
-- Os demais poderes de combatente, especialista e ocultista, inclusive os que dariam bônus em
-  combate (Reflexos Defensivos, Golpe Pesado, Tiro Certeiro, Especialista em Elemento etc.), e
-  as habilidades Eclético e Engenhosidade.
+- Os demais poderes de combatente, especialista e ocultista (Combater com Duas Armas, Mestre em
+  Elemento, Ritual Predileto, Fluxo de Poder, Transcender etc.), e as habilidades Eclético e
+  Engenhosidade.
 - Poderes paranormais e afinidade.
 - Formas discente e verdadeira dos rituais, os outros rituais e os efeitos secundários dos
   escolhidos (vulnerável, hemorragia, fraco, itens quebrados).

@@ -240,4 +240,4 @@ encounter_balance:
 # Rules read but deferred past the level-1 simulator.
 deferred:
   - special_situations   # flanking, cover, prone (p. 89); no map, docs/adr/0009
-  - other_class_powers   # trails: configs/trails.yaml; docs/adr/0008, 0009
+  - other_class_powers   # modeled ones: configs/powers.yaml class_powers; docs/adr/0008, 0009
