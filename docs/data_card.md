@@ -82,7 +82,7 @@ Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições 
    encontro fica sempre que |x| ≤ 1,5 e com probabilidade 0,2 fora disso; senão sorteia de novo
    (ADR 0011). 14% das linhas ficam fora da faixa, para o modelo ver as caudas.
 10. **Surpresa**: 5% dos encontros começam com a party surpreendida e 5% com as ameaças
-    (ADR 0009). A surpresa não é feature: o modelo vê a média sobre ela.
+    (ADR 0009). O lado surpreendido é feature (`party_surprised`, `threats_surprised`, ADR 0014).
 11. **Nível de jogo**: λ dos agentes e λ do mestre sorteados separados, log-uniformes em
     [1, 20]; em 10% dos encontros os dois jogam o ótimo (λ = ∞, gravado como 50). O sorteio é
     por encontro, então o `p_tpk_mc` da referência fica condicionado aos dois valores (ADR 0013).
