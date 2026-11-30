@@ -1,6 +1,6 @@
 """Portuguese sentences around a risk number: verdict, frequency, intervals and notices.
 
-Pure helpers shared by every demo screen (the form and presentation mode). The wording
+Pure helpers shared by every demo screen. The wording
 follows RF01.j: every number is an estimate under simulated conditions, and no sentence
 promises that an encounter is safe or that nobody dies.
 """
