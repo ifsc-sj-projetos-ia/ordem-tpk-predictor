@@ -22,10 +22,10 @@ So a combatant buys actions and attacks first and technique on each of them; a s
 spends on the speech and the aim; an occultist on the curse and a second ritual.
 
 Left to other parts of the simulator, so a no-op here: Ataque Furtivo and Assassinar (they
-need a flat-footed target, which surprise owns), Revidar (needs a block), and the healing
-effects (heal, remove_condition, revive). The reactions (taunt, reroll) live in
-``rules.trail_reactions``, halving a hit and acting while dying in ``rules.trail_runtime``,
-save bonuses in ``rules.sanity``.
+need a flat-footed target, which surprise owns) and Revidar (needs a block). Healing and mind
+care (heal, remove_condition, revive) are options of ``rules.healing`` the turn weighs
+against its plan; the reactions (taunt, reroll) live in ``rules.trail_reactions``, halving a
+hit and acting while dying in ``rules.trail_runtime``, save bonuses in ``rules.sanity``.
 shortcut: Amaldiçoar Arma costs no SAN; it is bought at the turn start, which rolls no dice.
 Upgrade when the turn start gets the combat's dice.
 """
@@ -37,6 +37,7 @@ from random import Random
 from ordem_tpk.rules.attack import best_attack, expected_damage
 from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side
 from ordem_tpk.rules.damage import DamageComponent
+from ordem_tpk.rules.healing import CareTurn, care_options
 from ordem_tpk.rules.powers import BuffRitual, DamageRitual
 from ordem_tpk.rules.reactions import CombatReactions
 from ordem_tpk.rules.ritual_buffs import apply_buff, buff_candidates
@@ -103,6 +104,9 @@ def start_turn(being: Being, order: Sequence[Being]) -> int:
     ``start_turn(operator_at_nex_65, order)`` -> 2 after Surto de Adrenalina.
     """
     state = being.trail_state
+    for lent_to, defense in state.lent_defense:
+        lent_to.defense -= defense
+    state.lent_defense.clear()
     state.spent = 0
     state.used_this_round.clear()
     state.turns += 1
@@ -292,14 +296,17 @@ def _curse(being: Being, cursed: tuple[Attack, ...]) -> Callable[[], int]:
 
 
 def play_plan(context: TurnContext, plan: TurnPlan, target: Being) -> None:
-    """Pay for and carry out ``plan``, then buy the follow-ups the trail offers; a threat's
-    attack may be taunted onto another agent (Cai Dentro).
+    """Pay for and carry out ``plan``, then buy the follow-ups the trail offers. An agent
+    first weighs caring for the party (rules.healing) against the plan; a threat's attack
+    may be taunted onto another agent (Cai Dentro).
 
     ``play_plan(TurnContext(rng, operator, order), plan_turn(operator, zombie), zombie)``
     """
     being = context.being
     if being.side is Side.THREATS and plan.ritual is None:
         target = taunted_target(context.rng, being, plan.attack, target, context.order)
+    elif _plays_care(context, plan, target):
+        return
     if plan.ritual is not None:
         pay_effort(being, plan.effort_cost, for_ritual=True)
         _cast(context, plan.ritual, target)
@@ -309,6 +316,37 @@ def play_plan(context: TurnContext, plan: TurnPlan, target: Being) -> None:
         used = _strike(context, plan.attack, target)
     if being.powers.trail_effects:
         _follow_ups(context, used, target, after_ritual=plan.ritual is not None)
+
+
+def _plays_care(context: TurnContext, plan: TurnPlan, target: Being) -> bool:
+    """Play the best care action instead of ``plan`` when it is worth more; True if played."""
+    care, being = context.reactions.care, context.being
+    if care is None or being.side is not Side.PARTY:
+        return False
+    party = [member for member in context.order if member.side is being.side]
+    options = care_options(CareTurn(context.rng, being, party, target, care))
+    if not options:
+        return False
+    planned = Option("plan", plan.effort_cost, plan_value(being, plan, target), _keep_plan)
+    option = best_option([planned, *options])
+    if option is None or option is planned:
+        return False
+    option.payload()
+    return True
+
+
+def _keep_plan() -> None:
+    """The planned attack's payload: ``play_plan`` carries it out itself."""
+
+
+def plan_value(being: Being, plan: TurnPlan, target: Being) -> float:
+    """Expected damage of ``plan`` on ``target``, before any technique is bought.
+
+    ``plan_value(fighter, plan_turn(fighter, zombie), zombie) > 0``
+    """
+    if plan.ritual is not None:
+        return expected_ritual_damage(plan.ritual, being.powers.ritual_dc, target)
+    return attack_value(plan.attack, target)
 
 
 def boost_attack(being: Being, attack: Attack, target: Being, *, pay: bool = True) -> Attack:

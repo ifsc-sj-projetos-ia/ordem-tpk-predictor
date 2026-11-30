@@ -12,6 +12,8 @@ import yaml
 from ordem_tpk.catalog.care import parse_care_rules, parse_disturbing_presence
 from ordem_tpk.catalog.documents import threat_document
 from ordem_tpk.catalog.parsing import build_catalog, parse_rules, parse_threat
+from ordem_tpk.catalog.powers import parse_powers
+from ordem_tpk.catalog.rituals import parse_healing_ritual
 from ordem_tpk.rules.being import DisturbingPresence
 from ordem_tpk.rules.healing import FirstAidRules
 from ordem_tpk.rules.sanity import CalmRules, PresenceRules, RitualSanityRules
@@ -51,6 +53,32 @@ def test_classes_read_their_san_and_always_trained_skills() -> None:
     assert (occultist.sanity_initial, occultist.sanity_per_level) == (20, 5)
     assert occultist.trained_grades == {"occultism": 5, "will": 5}
     assert combatant.trained_grades == {}  # melee_or_ranged is the sheet's choice
+
+
+def test_project_healing_rituals_follow_their_circles() -> None:
+    healing = parse_powers(read("powers.yaml")).rituals.healing_rituals
+    assert [(r.ritual_id, r.circle, r.cost) for r in healing] == [
+        ("scarring", 1, 1),
+        ("scarring", 2, 3),
+        ("vital_transfusion", 3, 6),
+        ("vital_transfusion", 4, 10),
+    ]
+    assert healing[0].heal is not None and healing[0].heal.average == 16.5
+    assert (healing[2].heal, healing[2].transfer_max) == (None, 50)
+
+
+def test_only_the_occultist_gets_healing_rituals() -> None:
+    catalog = build_catalog(
+        RULES, read("generic_threats.yaml"), read("encounters.yaml"), read("powers.yaml")
+    )
+    assert len(catalog.classes["occultist"].powers.healing_rituals) == 4
+    assert catalog.classes["specialist"].powers.healing_rituals == ()
+
+
+def test_healing_ritual_takes_one_target() -> None:
+    entry = dict(read("powers.yaml")["healing_rituals"][0], targets=2)
+    with pytest.raises(ValueError, match="targets is 2; expected 1"):
+        parse_healing_ritual(entry)
 
 
 def edited(change: Callable[[dict[str, Any]], None]) -> dict[str, Any]:

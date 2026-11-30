@@ -38,8 +38,10 @@ def apply_damage(rng: Random, target: Being, amount: int) -> None:
         return
     target.hit_points = max(target.hit_points - amount, 0)
     refresh_hurt_bonus(target)
-    if target.hit_points == 0 or _fails_massive_damage(rng, target, amount):
-        _drop(target)
+    if target.hit_points == 0:
+        _drop(target, massive=False)
+    elif _fails_massive_damage(rng, target, amount):
+        _drop(target, massive=True)
 
 
 def _fails_massive_damage(rng: Random, target: Being, amount: int) -> bool:
@@ -49,8 +51,9 @@ def _fails_massive_damage(rng: Random, target: Being, amount: int) -> bool:
     return check.total < massive_damage_dc(amount)
 
 
-def _drop(target: Being) -> None:
+def _drop(target: Being, *, massive: bool) -> None:
     target.hit_points = 0
+    target.care.massive_drop = massive
     target.status = Status.DYING if target.side is Side.PARTY else Status.DEAD
 
 

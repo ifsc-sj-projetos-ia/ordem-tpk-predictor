@@ -7,7 +7,10 @@ fresh agent and ``effort_budget`` spends PE on the paid ones during a turn.
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from ordem_tpk.rules.being import Being
 
 # The weapon an agent carries is its favorite: the simulator gives each agent one weapon.
 FAVORITE_WEAPON = "favorite_weapon"
@@ -150,6 +153,8 @@ class TrailState:
     turns: int = 0
     temporary_effort: int = 0
     hurt_bonus: bool = False
+    # Defense this being lent with Resgate (being, amount), taken back at its next turn.
+    lent_defense: list[tuple["Being", int]] = field(default_factory=list)
 
 
 def category_reduction(trail: "Trail | None", nex: int) -> int:

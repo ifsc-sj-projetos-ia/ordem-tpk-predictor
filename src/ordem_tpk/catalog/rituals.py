@@ -12,7 +12,7 @@ from ordem_tpk.catalog.fields import (
     require_str,
 )
 from ordem_tpk.rules.damage import DamageComponent
-from ordem_tpk.rules.powers import BuffRitual, DamageRitual
+from ordem_tpk.rules.powers import BuffRitual, DamageRitual, HealingRitual
 
 SAVES = ("fortitude", "reflexes", "will", "none")
 # partial = a passed save takes the row's pass_damage instead (Inexistir, p. 134).
@@ -47,6 +47,7 @@ class RitualRules:
 
     rituals: tuple[DamageRitual, ...] = ()
     buff_rituals: tuple[BuffRitual, ...] = ()
+    healing_rituals: tuple[HealingRitual, ...] = ()
     dc_base: int = 0
     dc_terms: tuple[str, ...] = ()
 
@@ -70,11 +71,16 @@ def parse_ritual_rules(powers: Mapping[str, Any]) -> RitualRules:
     )
     dc = require_mapping(require_key(powers, "ritual_dc", "powers"), "ritual_dc")
     terms = require_list(require_key(dc, "add", "ritual_dc"), "ritual_dc.add")
+    healing = tuple(
+        _checked(parse_healing_ritual(require_mapping(entry, "healing_rituals[]")), unlocks, costs)
+        for entry in require_list(powers.get("healing_rituals", []), "healing_rituals")
+    )
     return RitualRules(
         rituals=rituals,
         buff_rituals=tuple(
             parse_buff_ritual(entry) for entry in _mappings(powers, "buff_rituals", optional=True)
         ),
+        healing_rituals=healing,
         dc_base=_int(dc, "base", "ritual_dc"),
         dc_terms=tuple(require_str(term, "ritual_dc.add[]") for term in terms),
     )
@@ -189,9 +195,38 @@ def _element_relation(powers: Mapping[str, Any]) -> Callable[[str], dict[str, An
     return lambda element: {"oppresses": oppresses.get(element, ""), "element_save_dice": dice}
 
 
-def _checked(
-    ritual: DamageRitual, unlocks: Mapping[int, int], costs: Mapping[Any, Any]
-) -> DamageRitual:
+def parse_healing_ritual(fields: Mapping[str, Any]) -> HealingRitual:
+    """One healing ritual row (rulebook p. 126, 142): ``heal`` is dice + bonus HP or
+    ``transfer_max``, HP moved from the caster.
+
+    ``parse_healing_ritual({"id": "scarring", "circle": 1, ..., "heal": {"dice": 3, "sides":
+    8, "bonus": 3}}).heal.average == 16.5``
+    """
+    where = f"healing ritual {require_str(require_key(fields, 'id', 'ritual'), 'ritual.id')!r}"
+    _require_choice(fields, "action", ACTIONS, where)
+    if require_key(fields, "targets", where) != 1:
+        raise ValueError(f"{where}.targets is {fields['targets']!r}; expected 1")
+    heal = require_mapping(require_key(fields, "heal", where), f"{where}.heal")
+    transfer = "transfer_max" in heal
+    return HealingRitual(
+        ritual_id=fields["id"],
+        circle=_int(fields, "circle", where),
+        from_nex=_int(fields, "from_nex", where),
+        cost=_int(fields, "cost", where),
+        heal=None if transfer else _heal_roll(heal, where),
+        transfer_max=_int(heal, "transfer_max", where) if transfer else 0,
+    )
+
+
+def _heal_roll(heal: Mapping[str, Any], where: str) -> DamageComponent:
+    return DamageComponent(
+        _int(heal, "dice", where), _int(heal, "sides", where), _int(heal, "bonus", where), "heal"
+    )
+
+
+def _checked[R: (DamageRitual, HealingRitual)](
+    ritual: R, unlocks: Mapping[int, int], costs: Mapping[Any, Any]
+) -> R:
     expected = (unlocks.get(ritual.circle), costs.get(ritual.circle))
     if (ritual.from_nex, ritual.cost) != expected:
         raise ValueError(

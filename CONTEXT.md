@@ -42,6 +42,7 @@ commit em que é usado pela primeira vez.
 | Fortitude, Reflexos, Vontade | `fortitude`, `reflexes`, `will` | Perícias de resistência |
 | Ocultismo | `occultism` | Perícia (Intelecto); o teste ao conjurar decide se o ritual custa SAN |
 | Diplomacia | `diplomacy` | Perícia (Presença) que Acalmar pede treinada |
+| Medicina | `medicine` | Perícia (Intelecto) dos primeiros socorros; o simulador supõe que só quem é treinado leva o kit, e sem kit o teste tem –5 |
 | Perícias da classe | `trained_grades` | Perícias que a classe sempre treina (ocultista: Ocultismo e Vontade), mesmo fora da ficha |
 | Patente | `rank` | Posição na Ordem; limita itens por categoria (`item_limits_by_nex`, ADR 0005) |
 | Ataque especial | `special_attack` | Poder do combatente: PE por +5 em ataque ou dano |
@@ -55,7 +56,11 @@ commit em que é usado pela primeira vez.
 | Efeito (de poder de trilha) | `effect` (`kind`) | Mudança tipada que um poder de trilha faz na conta do combate; `modeled: false` quando não muda nada sem mapa |
 | PE temporários | `temporary_effort` | PE extras que somem no fim da cena |
 | Orçamento de PE do turno | `effort_budget` (`spent`, `limit_left`) | O que ainda cabe no limite de PE neste turno; o simulador segue comprando habilidades da trilha até ele acabar |
-| Opção de gasto | `Option` (`best_option`) | Algo que o turno pode comprar com PE, pontuado em dano esperado; compra-se a de maior nota |
+| Opção de gasto | `Option` (`best_option`) | Algo que o turno pode comprar com PE, pontuado em PV esperados (dano causado ou PV mantidos); compra-se a de maior nota |
+| Valor de luta | `fight_worth` | O que vale manter um agente na luta: 3 turnos do dano esperado dele; pontua primeiros socorros, Acalmar e Reanimação |
+| Opção de cuidado | `care_options` (`CareTurn`) | Curar, estabilizar, acalmar ou reanimar um aliado; o turno troca o ataque por ela quando vale mais |
+| Reanimação | `revive` | Poder do Médico de Campo: uma vez por cena traz de volta, com 1 PV, um aliado morto que não caiu por dano massivo |
+| Reação de trilha | `taunt`, `halve_damage`, `reroll` | Cai Dentro puxa o ataque para quem provoca; Duro de Matar e Abraçar a Dor dividem um golpe por dois; Inspirar Confiança deixa um aliado rolar de novo o ataque que errou |
 | Ação padrão extra | `extra_action` (`granted_actions`) | Mais uma ação padrão no turno (Surto de Adrenalina, Sempre Alerta) ou no próximo turno de cada aliado (Oficial Comandante) |
 | Ataque extra | `extra_attack` | Mais um ataque depois da ação (Ataque Extra, Amplo, Brecha na Guarda, Conjuração Marcial) |
 | Arma favorita | `favorite_weapon` | Arma escolhida pelo Aniquilador; conta categorias abaixo para a patente |

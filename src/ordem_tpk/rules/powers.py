@@ -88,6 +88,23 @@ class BuffRitual:
 
 
 @dataclass(frozen=True)
+class HealingRitual:
+    """A healing ritual form (rulebook p. 126, 142): heals ``heal`` HP, or moves up to
+    ``transfer_max`` HP from the caster (never below 1 HP) to the target.
+
+    >>> HealingRitual("scarring", 1, 5, 1, heal=DamageComponent(3, 8, 3, "healing")).circle
+    1
+    """
+
+    ritual_id: str
+    circle: int
+    from_nex: int
+    cost: int
+    heal: DamageComponent | None = None
+    transfer_max: int = 0
+
+
+@dataclass(frozen=True)
 class ClassPowers:
     """A class's power progression, before any NEX is chosen; the default has no powers."""
 
@@ -98,6 +115,7 @@ class ClassPowers:
     effort_limits: tuple[tuple[int, int], ...] = ()
     rituals: tuple[DamageRitual, ...] = ()
     buff_rituals: tuple[BuffRitual, ...] = ()
+    healing_rituals: tuple[HealingRitual, ...] = ()
     ritual_dc_base: int = 0
     # Each term is "effort_limit" or an attribute name (rulebook p. 78, 121).
     ritual_dc_terms: tuple[str, ...] = ()
@@ -114,6 +132,7 @@ class Powers:
     special_attack: tuple[AttackBoost, ...] = ()
     rituals: tuple[DamageRitual, ...] = ()
     buff_rituals: tuple[BuffRitual, ...] = ()
+    healing_rituals: tuple[HealingRitual, ...] = ()
     ritual_dc: int = 0
     # Trail effects spent or checked during combat (docs/adr/0009); the passive ones are
     # already in the being's numbers (rules.trail_build).
@@ -157,6 +176,7 @@ def agent_powers(
         special_attack=tuple(step for step in powers.special_attack if nex >= step.from_nex),
         rituals=tuple(ritual for ritual in powers.rituals if nex >= ritual.from_nex),
         buff_rituals=tuple(buff for buff in powers.buff_rituals if nex >= buff.from_nex),
+        healing_rituals=tuple(r for r in powers.healing_rituals if nex >= r.from_nex),
         ritual_dc=powers.ritual_dc_base + sum(dc_terms),
     )
 

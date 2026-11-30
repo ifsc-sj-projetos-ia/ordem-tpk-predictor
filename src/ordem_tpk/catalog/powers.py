@@ -57,6 +57,7 @@ def with_powers(class_rules: ClassRules, powers: PowersSection) -> ClassRules:
             class_powers,
             rituals=rituals.rituals,
             buff_rituals=rituals.buff_rituals,
+            healing_rituals=rituals.healing_rituals,
             ritual_dc_base=rituals.dc_base,
             ritual_dc_terms=rituals.dc_terms,
         )
