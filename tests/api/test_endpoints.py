@@ -323,6 +323,21 @@ def test_tactics_reach_the_simulation_and_stay_in_the_sampled_range() -> None:
     assert wrong.status_code == 422
 
 
+def test_gm_style_takes_random_and_optimal_and_mercy_reaches_the_simulation() -> None:
+    api = client()
+    for gm_tactics in (0, 50):
+        body = {**ENCOUNTER, "gm_tactics": gm_tactics, "gm_mercy": 0}
+        assert api.post("/api/encounter/predict", json=body).json()["valid"] is True
+    party = [ENCOUNTER["party"][0], {**ENCOUNTER["party"][0], "name": "Outro"}]
+    ruthless = {**ENCOUNTER, "party": party, "n": 300, "gm_tactics": 50, "gm_mercy": 0}
+    merciful = {**ruthless, "gm_mercy": 1}
+    worse = api.post("/api/encounter/simulate", json=ruthless).json()["p_any_death"]["value"]
+    better = api.post("/api/encounter/simulate", json=merciful).json()["p_any_death"]["value"]
+    assert worse != better
+    for wrong in ({"gm_mercy": 1.5}, {"gm_tactics": -1}, {"gm_tactics": 51}):
+        assert api.post("/api/encounter/predict", json={**ENCOUNTER, **wrong}).status_code == 422
+
+
 def test_simulation_has_intervals_rounds_and_model_gap() -> None:
     body = client().post("/api/encounter/simulate", json={**ENCOUNTER, "n": 200, "seed": 3}).json()
     assert body["n"] == 200

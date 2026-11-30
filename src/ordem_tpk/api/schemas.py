@@ -18,6 +18,12 @@ MAX_SIMULATIONS = 10_000
 # sampler draws from (configs/encounters.yaml tactics_sampling).
 DEFAULT_TACTICS = 5.0
 Tactics = Annotated[float, Field(ge=1.0, le=20.0)]
+# The GM's λ also takes 0, threats choosing at random, and 50, the argmax of focus fire
+# (λ = ∞, recorded as 50 like the feature); docs/adr/0019.
+GmTactics = Annotated[float, Field(ge=0.0, le=50.0)]
+# The GM's mercy (rules.gm_style): the interface's "equilibrado", the middle of the draw.
+DEFAULT_GM_MERCY = 0.5
+GmMercy = Annotated[float, Field(ge=0.0, le=1.0)]
 
 
 class Body(BaseModel):
@@ -76,7 +82,8 @@ class Encounter(Body):
     # The side that starts surprised (rulebook p. 83); the model reads it too.
     surprise: Literal["none", "party", "threats"] = "none"
     party_tactics: Tactics = DEFAULT_TACTICS
-    gm_tactics: Tactics = DEFAULT_TACTICS
+    gm_tactics: GmTactics = DEFAULT_TACTICS
+    gm_mercy: GmMercy = DEFAULT_GM_MERCY
 
 
 class SimulationRequest(Encounter):
@@ -91,7 +98,8 @@ class RandomRequest(Body):
     party: list[AgentSheet] | None = Field(default=None, min_length=1)
     # Not drawn: the table's play level is the GM's to set, so the draw echoes it back.
     party_tactics: Tactics = DEFAULT_TACTICS
-    gm_tactics: Tactics = DEFAULT_TACTICS
+    gm_tactics: GmTactics = DEFAULT_TACTICS
+    gm_mercy: GmMercy = DEFAULT_GM_MERCY
 
 
 class RandomEncounter(BaseModel):
@@ -100,6 +108,7 @@ class RandomEncounter(BaseModel):
     surprise: Literal["none", "party", "threats"]
     party_tactics: float
     gm_tactics: float
+    gm_mercy: float
 
 
 class Vary(Body):

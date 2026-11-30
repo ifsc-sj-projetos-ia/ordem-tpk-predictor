@@ -52,6 +52,7 @@ def random_encounter(context: ApiContext, body: schemas.RandomRequest) -> schema
         surprise=surprise.value if surprise else "none",
         party_tactics=body.party_tactics,
         gm_tactics=body.gm_tactics,
+        gm_mercy=body.gm_mercy,
     )
 
 

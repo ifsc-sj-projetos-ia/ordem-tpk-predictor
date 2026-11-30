@@ -87,7 +87,21 @@ O modelo e a simulação levam a surpresa em conta: ela vira as features `party_
 `party_tactics` e `gm_tactics` também são opcionais nos três: o nível de jogo dos agentes e do
 mestre, a precisão λ com que cada lado escolhe alvo, ataque, ritual, PE e reação (ADR 0013).
 Número de 1 a 20, padrão 5 ("atenta"). A interface usa 2 (casual), 5 (atenta) e 15
-(otimizada). Fora da faixa: 422 com `problems`. O modelo e a simulação usam os dois.
+(otimizada) para os agentes. Fora da faixa: 422 com `problems`. O modelo e a simulação usam os
+dois.
+
+`gm_tactics` aceita também 0 (as ameaças escolhem ao acaso) e vai até 50, que vale λ = ∞ (o
+argmax de antes, sempre no agente com menos PV). `gm_mercy`, também opcional nos três, é quanto o
+mestre poupa os agentes ao escolher o alvo, de 0 a 1, padrão 0,5 (ADR 0019): espalha os ataques
+entre quem ainda não apanhou na rodada, evita quem já está machucado e revida em quem mais feriu
+a ameaça. Muda só a escolha do alvo, nunca dado, ficha ou regra. A interface mostra três estilos
+de mestre:
+
+| Estilo | `gm_tactics` | `gm_mercy` |
+|---|---|---|
+| aleatório | 0 | 0 |
+| equilibrado (padrão) | 5 | 0,5 |
+| otimizado | 50 | 0 |
 
 ```jsonc
 {
@@ -167,12 +181,12 @@ Corpo opcional:
 ```jsonc
 {"seed": 7}                                          // sem seed: um sorteio novo a cada chamada
 {"keep_party": true, "party": [AgentSheet], "seed": 7}   // mantém o grupo, sorteia só as ameaças
-{"party_tactics": 2, "gm_tactics": 15}               // opcionais, padrão 5; voltam na resposta
+{"party_tactics": 2, "gm_tactics": 15, "gm_mercy": 0}   // opcionais (padrão 5, 5 e 0,5); voltam na resposta
 ```
 
 Resposta no formato de `/predict`: `{"party": [AgentSheet], "threats": [ThreatPick], "surprise":
-"none", "party_tactics": 5, "gm_tactics": 5}`. O nível de jogo não é sorteado: é o da mesa, e
-volta como veio.
+"none", "party_tactics": 5, "gm_tactics": 5, "gm_mercy": 0.5}`. O nível de jogo e o estilo do
+mestre não são sorteados: são os da mesa, e voltam como vieram.
 Cada agente sorteado leva o nome e o `portrait` de um agente oficial diferente da mesma classe,
 tirado das parties prontas; a ficha é a do sorteio, no NEX sorteado. Com `keep_party` o grupo
 volta como veio (com `portrait`, se tinha). As ameaças com retrato (`/art/threats/<id>.webp`) têm

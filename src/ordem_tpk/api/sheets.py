@@ -23,8 +23,10 @@ from ordem_tpk.dataset.settings import CharacterRules, item_limits_at
 from ordem_tpk.demo.encounter_form import threat_count_problems, threat_lineup
 from ordem_tpk.demo.party_form import ATTACK_GRADES, suggested_attributes
 from ordem_tpk.demo.sources import DemoContext
+from ordem_tpk.model.features import TACTICS_FEATURE_CAP
 from ordem_tpk.rules.agents import AgentBuild
 from ordem_tpk.rules.being import Side
+from ordem_tpk.rules.policy import OPTIMAL
 from ordem_tpk.sheets.legality import build_from_sheet, sheet_field_problems
 from ordem_tpk.sheets.sheet import Adjustment, AgentSheet, SheetOverrides
 
@@ -287,4 +289,5 @@ def encounter_spec(demo: DemoContext, body: schemas.Encounter) -> EncounterSpec:
         counts[pick.id] = counts.get(pick.id, 0) + pick.count
     surprise = None if body.surprise == "none" else Side(body.surprise)
     lineup = threat_lineup(demo.catalog, counts)
-    return EncounterSpec(party, lineup, surprise, body.party_tactics, body.gm_tactics)
+    gm_tactics = OPTIMAL if body.gm_tactics >= TACTICS_FEATURE_CAP else body.gm_tactics
+    return EncounterSpec(party, lineup, surprise, body.party_tactics, gm_tactics, body.gm_mercy)
