@@ -9,6 +9,7 @@ from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.catalog.parsing import build_catalog
 
 POWERS_FILE = "powers.yaml"
+TRAILS_FILE = "trails.yaml"
 
 
 def read_yaml(path: Path) -> Any:
@@ -24,7 +25,19 @@ def read_powers(rules_path: Path) -> Any:
 
     ``read_powers(Path("configs/rules.yaml"))["ritual_dc"]["base"]``
     """
-    path = rules_path.with_name(POWERS_FILE)
+    return _read_beside(rules_path, POWERS_FILE)
+
+
+def read_trails(rules_path: Path) -> Any:
+    """configs/trails.yaml, read from beside configs/rules.yaml; None when the file is missing.
+
+    ``read_trails(Path("configs/rules.yaml"))["trails"]["combatant"]``
+    """
+    return _read_beside(rules_path, TRAILS_FILE)
+
+
+def _read_beside(rules_path: Path, name: str) -> Any:
+    path = rules_path.with_name(name)
     return read_yaml(path) if path.exists() else None
 
 
@@ -40,4 +53,5 @@ def load_catalog(rules_path: Path, threats_path: Path, encounters_path: Path) ->
         read_yaml(threats_path),
         read_yaml(encounters_path),
         read_powers(rules_path),
+        read_trails(rules_path),
     )

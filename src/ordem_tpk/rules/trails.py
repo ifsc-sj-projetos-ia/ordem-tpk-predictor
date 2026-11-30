@@ -1,0 +1,111 @@
+"""Class trails as typed effects (configs/trails.yaml, docs/adr/0009).
+
+A trail gives powers at NEX 10, 40, 65 and 99; each power is a list of effects of a short
+``kind`` vocabulary. These are the plain types; ``trail_build`` applies the passive ones to a
+fresh agent and ``effort_budget`` spends PE on the paid ones during a turn.
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+# The weapon an agent carries is its favorite: the simulator gives each agent one weapon.
+FAVORITE_WEAPON = "favorite_weapon"
+
+
+@dataclass(frozen=True)
+class TrailEffect:
+    """One typed effect of a trail power, active from ``from_nex`` (rulebook p. 24-35).
+
+    ``params`` holds the kind's own fields (value, dice, attribute...), already validated by
+    the catalog parser. ``TrailEffect("threat_range_bonus", 10, {"value": 2}).number("value")``
+    """
+
+    kind: str
+    from_nex: int
+    params: Mapping[str, Any] = field(default_factory=dict)
+    cost: int = 0
+    action: str = "passive"
+    frequency: str = "always"
+    to: str = "self"
+    lasts: str = "instant"
+    condition: str | None = None
+    effect_id: str | None = None
+
+    def number(self, key: str) -> int:
+        """The int field ``key`` of the kind, 0 when absent.
+
+        >>> TrailEffect("defense_bonus", 99, {"value": 5}).number("value")
+        5
+        """
+        return int(self.params.get(key, 0))
+
+
+@dataclass(frozen=True)
+class TrailPower:
+    """A trail power at its NEX; ``modeled`` False = no effect in a mapless simulator."""
+
+    power_id: str
+    nex: int
+    modeled: bool
+    effects: tuple[TrailEffect, ...] = ()
+
+
+@dataclass(frozen=True)
+class TrailRitual:
+    """A ritual form a trail teaches (``trail_rituals`` in configs/trails.yaml)."""
+
+    ritual_id: str
+    circle: int
+    cost: int
+    form: str | None = None
+    # Weapon buff rituals (Amaldiçoar Arma): (dice, sides) added to the weapon's damage.
+    extra_damage: tuple[int, int] | None = None
+    params: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Trail:
+    """One class trail: its powers in NEX order and the ritual forms it teaches."""
+
+    trail_id: str
+    class_name: str
+    powers: tuple[TrailPower, ...]
+    rituals: tuple[TrailRitual, ...] = ()
+
+    @property
+    def playable(self) -> bool:
+        """Whether any power changes combat math, so the sampler may draw the trail.
+
+        >>> Trail("technician", "specialist", (TrailPower("tinker", 10, False),)).playable
+        False
+        """
+        return any(power.modeled and power.effects for power in self.powers)
+
+    def effects_at(self, nex: int) -> tuple[TrailEffect, ...]:
+        """Every effect an agent of this trail has at ``nex``.
+
+        ``annihilator.effects_at(40)`` -> the favorite weapon and secret technique effects.
+        """
+        return tuple(
+            effect
+            for power in self.powers
+            if power.modeled and power.nex <= nex
+            for effect in power.effects
+            if effect.from_nex <= nex
+        )
+
+
+def category_reduction(trail: "Trail | None", nex: int) -> int:
+    """How many categories the favorite weapon drops at ``nex``; a later power replaces the
+    earlier one, so the largest counts (rulebook p. 26).
+
+    >>> category_reduction(None, 99)
+    0
+    """
+    if trail is None:
+        return 0
+    reductions = [
+        e.number("value") for e in trail.effects_at(nex) if e.kind == "category_reduction"
+    ]
+    return max(reductions, default=0)

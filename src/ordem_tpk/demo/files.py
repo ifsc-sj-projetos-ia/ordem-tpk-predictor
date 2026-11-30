@@ -1,6 +1,6 @@
 """File adapter: read the demo's three YAML configs and hand them to the pure parsers."""
 
-from ordem_tpk.catalog.files import read_powers, read_yaml
+from ordem_tpk.catalog.files import read_powers, read_trails, read_yaml
 from ordem_tpk.catalog.parsing import build_catalog
 from ordem_tpk.dataset.settings import parse_sampling_settings
 from ordem_tpk.demo.encounter_form import threat_display_names
@@ -17,7 +17,13 @@ def load_demo_context(source: CatalogSource) -> DemoContext:
     encounters = read_yaml(source.encounters_path)
     return DemoContext(
         source=source,
-        catalog=build_catalog(rules, threats, encounters, read_powers(source.rules_path)),
+        catalog=build_catalog(
+            rules,
+            threats,
+            encounters,
+            read_powers(source.rules_path),
+            read_trails(source.rules_path),
+        ),
         settings=parse_sampling_settings(encounters["sampling"], rules),
         display_names=threat_display_names(threats),
     )

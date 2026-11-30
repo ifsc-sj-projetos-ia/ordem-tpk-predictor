@@ -28,7 +28,11 @@ def read(relative: str) -> Any:
 RULES = read("configs/rules.yaml")
 ENCOUNTERS = read("configs/encounters.yaml")
 CATALOG = build_catalog(
-    RULES, read("configs/generic_threats.yaml"), ENCOUNTERS, read("configs/powers.yaml")
+    RULES,
+    read("configs/generic_threats.yaml"),
+    ENCOUNTERS,
+    read("configs/powers.yaml"),
+    read("configs/trails.yaml"),
 )
 SETTINGS = parse_sampling_settings(ENCOUNTERS["sampling"], RULES)
 PARTIES = parse_party_presets(read("configs/presets/parties.yaml"))

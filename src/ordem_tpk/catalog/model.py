@@ -12,6 +12,7 @@ from ordem_tpk.rules.agents import (
 )
 from ordem_tpk.rules.reactions import ReactionRules
 from ordem_tpk.rules.threats import ThreatSpec
+from ordem_tpk.rules.trails import Trail
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,8 @@ class Catalog:
     protection_modifications: Mapping[str, ProtectionModification] = field(default_factory=dict)
     # Reactions, surprise and conditions of configs/rules.yaml (docs/adr/0009); None without them.
     reaction_rules: ReactionRules | None = None
+    # From configs/trails.yaml (docs/adr/0009): class -> trail id -> trail; empty without it.
+    trails: Mapping[str, Mapping[str, Trail]] = field(default_factory=dict)
 
     @property
     def sampleable_threats(self) -> dict[str, ThreatSpec]:

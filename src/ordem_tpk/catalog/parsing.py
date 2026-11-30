@@ -17,6 +17,7 @@ from ordem_tpk.catalog.generic import GENERIC_ID_PREFIX
 from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.catalog.powers import PowersSection, parse_powers, with_powers
 from ordem_tpk.catalog.reactions import parse_reaction_rules
+from ordem_tpk.catalog.trails import parse_trails
 from ordem_tpk.rules.agents import ClassRules, ProtectionSpec, WeaponSpec
 from ordem_tpk.rules.being import Attack, CheckBonus
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
@@ -384,10 +385,15 @@ def _require_known_ids(threats: Mapping[str, ThreatSpec], key: str, ids: frozens
 
 
 def build_catalog(
-    rules_doc: object, threats_doc: object, encounters_doc: object, powers_doc: object = None
+    rules_doc: object,
+    threats_doc: object,
+    encounters_doc: object,
+    powers_doc: object = None,
+    trails_doc: object = None,
 ) -> Catalog:
     """The full Catalog from the parsed config documents; ``powers_doc`` (configs/powers.yaml)
-    is optional and, when None, leaves agents without powers or item modifications.
+    is optional and, when None, leaves agents without powers or item modifications;
+    ``trails_doc`` (configs/trails.yaml) likewise leaves them without trails.
 
     Raises ValueError when a threat without attacks could be sampled, since combat needs at
     least one attack option per threat, and when an excluded id names no threat in the file.
@@ -421,4 +427,5 @@ def build_catalog(
         weapon_modifications=powers.weapon_modifications,
         protection_modifications=powers.protection_modifications,
         reaction_rules=parse_reaction_rules(require_mapping(rules_doc, "rules")),
+        trails={} if trails_doc is None else parse_trails(trails_doc),
     )
