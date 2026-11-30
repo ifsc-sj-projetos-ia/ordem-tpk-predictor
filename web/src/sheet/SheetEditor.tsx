@@ -8,7 +8,8 @@ import { CLASS_ORDER, GRADE_LEVELS, GRADES } from "../shared/labels";
 import { iconButton } from "../shared/ThemeToggle";
 import { FieldErrors, Hint, micro } from "../shared/ui";
 import { AttributePentagram } from "./AttributePentagram";
-import { withClass, withProtection } from "./sheetEdits";
+import { withClass, withList, withProtection } from "./sheetEdits";
+import { ModificationChips, PowerChips } from "./SheetPicks";
 import { attributeProblems } from "./sheetProblems";
 import { sheetStats } from "./sheetStats";
 
@@ -39,6 +40,8 @@ export function SheetEditor(props: SheetEditorProps) {
   const protections = catalog.protections.filter((p) => cls?.protections.includes(p.id));
   const attributes = attributeProblems(problems, index);
   const stats = sheetStats(agent, catalog);
+  const trailFrom = catalog.limits.trail_from_nex;
+  const trailLocked = agent.nex < trailFrom && !agent.trail;
   const setGrade = (id: GradeId, value: number) =>
     onChange({ ...agent, grades: { ...agent.grades, [id]: value } });
   const suggest = async () =>
@@ -119,6 +122,35 @@ export function SheetEditor(props: SheetEditorProps) {
                 problems={attributes.byAttribute}
               />
               <FieldErrors messages={attributes.general} />
+              <div className="mt-4 grid gap-4">
+                <Underlined label="Trilha" errors={field("trail")}>
+                  {(id, invalid) => (
+                    <select
+                      id={id}
+                      value={agent.trail ?? ""}
+                      aria-invalid={invalid}
+                      disabled={trailLocked}
+                      onChange={(event) =>
+                        onChange(withList(agent, "trail", event.target.value || undefined))
+                      }
+                      className={cn(underline, "disabled:text-muted")}
+                    >
+                      <option value="">{trailLocked ? `NEX ${trailFrom}%+` : "Nenhuma"}</option>
+                      {cls?.trails.map((trail) => (
+                        <option key={trail.id} value={trail.id}>
+                          {trail.label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </Underlined>
+                <PowerChips
+                  catalog={catalog}
+                  agent={agent}
+                  errors={field("powers")}
+                  onChange={onChange}
+                />
+              </div>
             </div>
 
             <div className="grid content-start gap-6">
@@ -173,6 +205,13 @@ export function SheetEditor(props: SheetEditorProps) {
                   </Underlined>
                 </div>
               </div>
+
+              <ModificationChips
+                catalog={catalog}
+                agent={agent}
+                errors={field("modifications")}
+                onChange={onChange}
+              />
 
               <fieldset className="m-0 grid min-w-0 gap-3 border-0 p-0">
                 <legend className={cn(micro, "mb-2")}>Perícias</legend>

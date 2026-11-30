@@ -34,6 +34,10 @@ export interface AgentSheet {
   protection?: string;
   /** Class trail id (configs/trails.yaml), from NEX 10; absent = no trail. */
   trail?: string;
+  /** Class power ids (configs/powers.yaml); absent = none. */
+  powers?: string[];
+  /** Modification and curse ids on the weapon, protection or accessory; absent = none. */
+  modifications?: string[];
   overrides?: Record<string, StatOverride>;
   /** Display only, from GET /api/presets: a URL path to a 512 px square image. Never sent back. */
   portrait?: string;
@@ -60,6 +64,23 @@ export interface CatalogClass {
   label: string;
   weapons: string[];
   protections: string[];
+  trails: Labelled[];
+  powers: Labelled[];
+}
+
+export interface Labelled {
+  id: string;
+  label: string;
+}
+
+/** A modification or curse and the item it goes on; `element` set = a curse. */
+export interface CatalogModification {
+  id: string;
+  label: string;
+  item: "weapon" | "protection" | "accessory";
+  /** Weapon kinds (melee, firing, firearm, bullets) or protection ids; absent on accessories. */
+  applies_to?: string[];
+  element?: string;
 }
 
 export interface CatalogWeapon {
@@ -92,8 +113,14 @@ export interface Catalog {
   classes: CatalogClass[];
   weapons: CatalogWeapon[];
   protections: CatalogProtection[];
+  modifications: CatalogModification[];
   threats: CatalogThreat[];
-  limits: { max_threats: number; party_size: [number, number] };
+  limits: {
+    max_threats: number;
+    party_size: [number, number];
+    trail_from_nex: number;
+    curse_from_nex: number;
+  };
   balance: { easy: number; balanced: number; hard: number };
 }
 

@@ -7,7 +7,7 @@ import { MOCK_CATALOG } from "../api/mockCatalog";
 import { suggestedSheet } from "../api/mockRules";
 import type { AgentSheet, Problem } from "../api/types";
 import { SheetEditor } from "./SheetEditor";
-import { withClass } from "./sheetEdits";
+import { modificationFits, withClass } from "./sheetEdits";
 import { attributeProblems } from "./sheetProblems";
 
 function EditorHarness(props: { start: AgentSheet; problems?: Problem[]; onClose?: () => void }) {
@@ -24,6 +24,13 @@ function EditorHarness(props: { start: AgentSheet; problems?: Problem[]; onClose
       onOpenChange={(open) => !open && props.onClose?.()}
     />
   );
+}
+
+/** The sheet without one optional key, the way the editor leaves an emptied list. */
+function combatantWithout(agent: AgentSheet, key: "modifications" | "powers" | "trail") {
+  const rest = { ...agent };
+  delete rest[key];
+  return rest;
 }
 
 const combatant = () => ({
@@ -102,6 +109,67 @@ describe("SheetEditor", () => {
     expect(names()).not.toContain("sword");
   });
 
+  it("edits the trail, the class powers and the modifications", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const start = { ...combatant(), nex: 30 };
+    const { rerender } = render(
+      <SheetEditor
+        api={new MockTpkApi()}
+        catalog={MOCK_CATALOG}
+        agent={start}
+        index={0}
+        problems={[]}
+        onChange={onChange}
+        open
+        onOpenChange={() => {}}
+      />,
+    );
+    await user.selectOptions(screen.getByLabelText("Trilha"), "annihilator");
+    expect(onChange).toHaveBeenLastCalledWith({ ...start, trail: "annihilator" });
+    await user.click(screen.getByRole("button", { name: "Golpe Pesado" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...start, powers: ["heavy_blow"] });
+    await user.click(screen.getByRole("button", { name: "Energética, maldição de Energia" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...start, modifications: ["energetic"] });
+
+    // a sword takes no firearm modification; below NEX 30 the curses wait
+    const early = { ...start, nex: 15, modifications: ["cruel"] };
+    rerender(
+      <SheetEditor
+        api={new MockTpkApi()}
+        catalog={MOCK_CATALOG}
+        agent={early}
+        index={0}
+        problems={[]}
+        onChange={onChange}
+        open
+        onOpenChange={() => {}}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Mira Laser" })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Energética, maldição de Energia (NEX 30%+)" }),
+    ).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Cruel" }));
+    expect(onChange).toHaveBeenLastCalledWith(combatantWithout(early, "modifications"));
+  });
+
+  it("locks the trail below its NEX and shows the new fields' problems", () => {
+    const problems = [
+      { field: "party[0].trail", message: "A trilha vem no NEX 10%." },
+      { field: "party[0].powers", message: "Poderes demais." },
+      { field: "party[0].modifications", message: "Não serve na arma." },
+      { field: "party[0].grades.will", message: "Grau de Vontade alto." },
+    ];
+    render(<EditorHarness start={combatant()} problems={problems} />);
+    expect(screen.getByLabelText("Trilha")).toBeDisabled();
+    expect(screen.getByLabelText("Trilha")).toHaveDisplayValue("NEX 10%+");
+    expect(screen.getByText("A trilha vem no NEX 10%.")).toBeInTheDocument();
+    expect(screen.getByText("Poderes demais.")).toBeInTheDocument();
+    expect(screen.getByText("Não serve na arma.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Vontade")).toHaveAttribute("aria-invalid", "true");
+  });
+
   it("closes on Escape", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
@@ -113,9 +181,26 @@ describe("SheetEditor", () => {
 
 describe("sheet helpers", () => {
   it("keeps the weapon legal when the class changes", () => {
-    const changed = withClass(suggestedSheet("combatant", 10), "occultist", MOCK_CATALOG);
+    const changed = withClass(
+      { ...suggestedSheet("combatant", 10), trail: "warrior", powers: ["heavy_blow"] },
+      "occultist",
+      MOCK_CATALOG,
+    );
     expect(changed.weapon).not.toBe("sword");
     expect(changed).not.toHaveProperty("protection");
+    expect(changed).not.toHaveProperty("trail");
+    expect(changed).not.toHaveProperty("powers");
+  });
+
+  it("fits modifications to the weapon kind and the protection", () => {
+    const byId = (id: string) => MOCK_CATALOG.modifications.find((mod) => mod.id === id)!;
+    const weapon = (id: string) => MOCK_CATALOG.weapons.find((w) => w.id === id);
+    expect(modificationFits(byId("laser_sight"), weapon("pistol"), undefined)).toBe(true);
+    expect(modificationFits(byId("laser_sight"), weapon("sword"), undefined)).toBe(false);
+    expect(modificationFits(byId("cruel"), undefined, undefined)).toBe(false);
+    expect(modificationFits(byId("armored"), undefined, "light")).toBe(false);
+    expect(modificationFits(byId("armored"), undefined, "heavy")).toBe(true);
+    expect(modificationFits(byId("vitality"), undefined, undefined)).toBe(true);
   });
 
   it("routes attribute problems to the one attribute they name", () => {

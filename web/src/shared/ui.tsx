@@ -23,7 +23,7 @@ export const verdictTextClass = (id?: VerdictId) => (id ? verdictText[id] : "tex
 const pressable = "active:enabled:translate-y-px active:enabled:scale-[.985]";
 
 const chipClass = cn(
-  "figure h-8 min-w-9 cursor-pointer rounded-sm border border-line-strong bg-transparent px-2 text-small text-ink transition-colors duration-150 hover:border-ink max-sm:h-11 max-sm:min-w-11",
+  "h-8 min-w-9 cursor-pointer rounded-sm border border-line-strong bg-transparent px-2 text-small text-ink transition-colors duration-150 hover:border-ink max-sm:h-11 max-sm:min-w-11",
   "data-[state=on]:border-ink data-[state=on]:bg-ink data-[state=on]:text-bg",
   pressable,
 );
@@ -54,10 +54,63 @@ export function NexChips({
         <ToggleGroup.Item
           key={level}
           value={String(level)}
-          className={chipClass}
+          className={cn(chipClass, "figure")}
           aria-label={`NEX ${level}%`}
         >
           {level}
+        </ToggleGroup.Item>
+      ))}
+    </ToggleGroup.Root>
+  );
+}
+
+/**
+ * Several choices as a chip row (Radix ToggleGroup, multiple): each chip is pressed or not.
+ * A chip that is on stays clickable even when `disabled` says it no longer fits, so it can go.
+ */
+export function ToggleChips({
+  options,
+  value,
+  onChange,
+  label,
+  invalid,
+}: {
+  /** `label` is read out and shown on hover; `short`, when given, is what the chip shows. */
+  options: Array<{
+    id: string;
+    label: string;
+    short?: string;
+    icon?: ReactNode;
+    disabled?: boolean;
+  }>;
+  value: string[];
+  onChange: (ids: string[]) => void;
+  label: string;
+  invalid?: boolean;
+}) {
+  return (
+    <ToggleGroup.Root
+      type="multiple"
+      value={value}
+      onValueChange={onChange}
+      aria-label={label}
+      className="flex flex-wrap items-center gap-1"
+    >
+      {options.map((option) => (
+        <ToggleGroup.Item
+          key={option.id}
+          value={option.id}
+          aria-label={option.label}
+          title={option.label}
+          disabled={option.disabled && !value.includes(option.id)}
+          className={cn(
+            chipClass,
+            "inline-flex items-center gap-1 disabled:cursor-default disabled:opacity-35",
+            invalid && value.includes(option.id) && "data-[state=on]:border-danger",
+          )}
+        >
+          {option.icon}
+          <span aria-hidden="true">{option.short ?? option.label}</span>
         </ToggleGroup.Item>
       ))}
     </ToggleGroup.Root>
