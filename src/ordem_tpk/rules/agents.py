@@ -230,14 +230,16 @@ def weapon_modification_fits(mod: WeaponModification, weapon: WeaponSpec) -> boo
 
 
 def modified_item_categories(
-    weapon: WeaponSpec, mods: Sequence[WeaponModification]
+    weapon: WeaponSpec, mods: Sequence[WeaponModification], reduction: int = 0
 ) -> tuple[int, ...]:
-    """Item categories of the weapon and its ammunition once modified (rulebook p. 53, 60).
+    """Item categories of the weapon and its ammunition once modified (rulebook p. 53, 60);
+    ``reduction`` lowers the weapon's, never below 0 (a favorite weapon, p. 26).
 
     A category I katana with two modifications is a category III item:
     ``modified_item_categories(katana, [accurate, cruel]) == (3,)``
     """
-    weapon_category = weapon.category + sum(m.category_increase for m in mods if not m.on_ammo)
+    raised = weapon.category + sum(m.category_increase for m in mods if not m.on_ammo)
+    weapon_category = max(raised - reduction, 0)
     if weapon.ammo_category is None:
         return (weapon_category,)
     ammo_category = weapon.ammo_category + sum(m.category_increase for m in mods if m.on_ammo)

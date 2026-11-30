@@ -17,6 +17,7 @@ from ordem_tpk.dataset.characters import (
     sample_attributes,
     sample_protection,
     sample_save_grades,
+    sample_trail,
     usable_weapons,
     weapon_item_categories,
     weapon_strength,
@@ -30,6 +31,7 @@ from ordem_tpk.rules.agents import (
     WeaponModification,
     WeaponSpec,
 )
+from tests.project_trails import TRAILS
 from tests.tiny_catalog import (
     CHARACTER_RULES,
     COMBATANT,
@@ -301,6 +303,38 @@ def test_bullet_modifications_raise_the_ammo_item() -> None:
     mods = best_weapon_modifications(catalog, PISTOL, {1: 2, 2: 1}, (1, 1))
     assert mods == (ACCURATE,)
     assert best_weapon_modifications(catalog, PISTOL, {1: 3, 2: 1}, ()) == (ACCURATE, HOLLOW_POINT)
+
+
+def test_a_favorite_weapon_takes_more_modifications() -> None:
+    catalog = heavy_catalog()
+    # Sword I minus II = 0: accurate and cruel bring it back to category II, which fits.
+    assert best_weapon_modifications(catalog, SWORD, {1: 3, 2: 1}, (), 2) == (ACCURATE, CRUEL)
+
+
+def trail_catalog() -> Catalog:
+    combatant_and_specialist = {name: TRAILS[name] for name in ("combatant", "specialist")}
+    return replace(heavy_catalog(), trails=combatant_and_specialist)
+
+
+def test_agents_draw_a_playable_trail_of_their_class_from_nex_10() -> None:
+    catalog, rng = trail_catalog(), Random(4)
+    assert sample_trail(rng, catalog, "combatant", 5) is None
+    assert sample_trail(rng, catalog, "occultist", 99) is None
+    drawn = [sample_trail(rng, catalog, "specialist", 10) for _ in range(200)]
+    assert {trail.trail_id for trail in drawn if trail} == {
+        "sniper",
+        "infiltrator",
+        "field_medic",
+        "negotiator",
+    }
+
+
+def test_sampled_builds_carry_their_trail() -> None:
+    catalog, rng = trail_catalog(), Random(5)
+    builds = [sample_agent_build(rng, catalog, tiny_settings(), "agent", nex=40) for _ in range(30)]
+    pairs = [(b.trail.class_name, b.class_rules.name) for b in builds if b.trail is not None]
+    assert pairs
+    assert all(trail_class == class_name for trail_class, class_name in pairs)
 
 
 def test_sampled_builds_carry_weapon_modifications() -> None:

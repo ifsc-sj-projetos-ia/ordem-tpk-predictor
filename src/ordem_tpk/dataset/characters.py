@@ -25,12 +25,14 @@ from ordem_tpk.rules.agents import (
     modified_item_categories,
     weapon_modification_fits,
 )
+from ordem_tpk.rules.trails import Trail, category_reduction
 
 STRENGTH, AGILITY = "strength", "agility"
 # The saves block and dodge need trained (rulebook p. 88).
 SAVE_SKILLS = ("fortitude", "reflexes")
 # Worn instead of the configured protection by agents who may (Proteção Pesada, p. 25).
 HEAVY_PROTECTION = "heavy"
+TRAIL_FROM_NEX = 10  # rulebook p. 24, 28, 33
 
 
 def sample_agent_build(
@@ -58,6 +60,9 @@ def sample_agent_build(
     skill = "melee" if weapon.kind == "melee" else "ranged"
     grade = sample_attack_grade(rng, settings, class_rules.name, nex)
     saves = sample_save_grades(rng, settings, class_rules.name, nex, attributes)
+    # Drawn last, so every earlier draw stays what it was before trails existed.
+    trail = sample_trail(rng, catalog, class_rules.name, nex)
+    reduction = category_reduction(trail, nex)
     return AgentBuild(
         name,
         class_rules,
@@ -66,19 +71,42 @@ def sample_agent_build(
         weapon,
         protection,
         {skill: grade} | saves,
-        weapon_modifications=best_weapon_modifications(catalog, weapon, limits, worn),
+        weapon_modifications=best_weapon_modifications(catalog, weapon, limits, worn, reduction),
+        trail=trail,
     )
 
 
+def sample_trail(rng: Random, catalog: Catalog, class_name: str, nex: int) -> Trail | None:
+    """A trail of the class, uniform among those with a modeled power, from NEX 10
+    (rulebook p. 24, 28, 33); None below it or when the class has none.
+
+    shortcut: the weapon is drawn before the trail, so a sniper never gets the tactical
+    long-bullet rifles Mira de Elite allows and the favorite weapon's lower category only
+    buys modifications; upgrade if those builds matter.
+    ``sample_trail(Random(1), catalog, "combatant", nex=10).class_name == "combatant"``
+    """
+    if nex < TRAIL_FROM_NEX:
+        return None
+    playable = sorted(
+        trail_id for trail_id, trail in catalog.trails.get(class_name, {}).items() if trail.playable
+    )
+    return catalog.trails[class_name][rng.choice(playable)] if playable else None
+
+
 def best_weapon_modifications(
-    catalog: Catalog, weapon: WeaponSpec, limits: CategoryLimits, worn_categories: Sequence[int]
+    catalog: Catalog,
+    weapon: WeaponSpec,
+    limits: CategoryLimits,
+    worn_categories: Sequence[int],
+    reduction: int = 0,
 ) -> tuple[WeaponModification, ...]:
     """The modifications a sensible player puts on ``weapon`` within the rank's item limits.
 
-    Hitting comes first, since high-Defense threats are what high-NEX agents miss: attack
-    bonus, then weapon dice, flat damage, extra dice, threat range, multiplier. Each one that
-    still fits with the worn items is kept (rulebook p. 53, 60).
-    ``best_weapon_modifications(catalog, katana, {1: 3, 2: 2, 3: 1}, (2,))`` -> accurate, cruel
+        Hitting comes first, since high-Defense threats are what high-NEX agents miss: attack
+        bonus, then weapon dice, flat damage, extra dice, threat range, multiplier. Each one that
+        still fits with the worn items is kept (rulebook p. 53, 60); ``reduction`` is the
+    favorite weapon's lower category (Aniquilador, p. 26), which leaves room for more.
+        ``best_weapon_modifications(catalog, katana, {1: 3, 2: 2, 3: 1}, (2,))`` -> accurate, cruel
     """
     candidates = sorted(
         (
@@ -91,7 +119,7 @@ def best_weapon_modifications(
     )
     chosen: list[WeaponModification] = []
     for mod in candidates:
-        categories = modified_item_categories(weapon, [*chosen, mod])
+        categories = modified_item_categories(weapon, [*chosen, mod], reduction)
         if loadout_fits(limits, (*categories, *worn_categories)):
             chosen.append(mod)
     return tuple(chosen)
