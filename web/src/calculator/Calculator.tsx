@@ -3,7 +3,7 @@ import type { AgentSheet, Catalog, Encounter, Presets, ThreatPick, TpkApi } from
 import { CLASS_ORDER } from "../shared/labels";
 import { TopBar } from "../shared/TopBar";
 import { useBackend } from "../shared/useBackend";
-import { AgentDrawer } from "./AgentDrawer";
+import { SheetEditor } from "../sheet/SheetEditor";
 import { AgentRoster } from "./AgentRoster";
 import { EMPTY_ENCOUNTER, encounterReducer, nextAgentName, sharedNex } from "./encounterState";
 import { PartySide } from "./PartySide";
@@ -167,7 +167,7 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
         />
       )}
       {editingAgent && editing !== null && (
-        <AgentDrawer
+        <SheetEditor
           api={api}
           catalog={catalog}
           agent={editingAgent}
@@ -176,7 +176,8 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
           onChange={(agent: AgentSheet) =>
             dispatch({ type: "replace_agent", index: editing, agent })
           }
-          onClose={() => setEditing(null)}
+          open
+          onOpenChange={(open) => !open && setEditing(null)}
         />
       )}
     </>

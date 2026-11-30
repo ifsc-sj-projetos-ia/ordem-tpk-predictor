@@ -5,7 +5,7 @@ import { renderScreen } from "../test-render";
 import { MOCK_CATALOG } from "../api/mockCatalog";
 import { suggestedSheet } from "../api/mockRules";
 import type { Presets } from "../api/types";
-import { withClass } from "./AgentDrawer";
+import { withClass } from "../sheet/sheetEdits";
 import { Calculator } from "./Calculator";
 import { nextAgentName, sharedNex, stepThreat, withThreatCount } from "./encounterState";
 import { messagesAt, messagesUnder } from "./problems";
@@ -197,8 +197,8 @@ describe("Calculator", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Editar ficha de Agente 1/ }));
     const drawer = await screen.findByRole("dialog", { hidden: true });
     expect(within(drawer).getByText("Ficha de Agente 1")).toBeInTheDocument();
-    const raise = within(drawer).getByRole("button", { name: "Aumentar Força", hidden: true });
-    fireEvent.click(raise);
+    const strength = within(drawer).getByRole("spinbutton", { name: "Força", hidden: true });
+    fireEvent.keyDown(strength, { key: "ArrowUp" });
     expect(
       await within(drawer).findByText(
         "Força acima de 3 só com aumento de NEX.",
