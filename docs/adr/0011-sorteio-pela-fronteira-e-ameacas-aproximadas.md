@@ -35,15 +35,20 @@ dano esperado por rodada (com poderes e rituais),
 x = log(rodadas para as ameaças derrubarem o grupo / rodadas para o grupo derrubar as ameaças).
 
 Se |x| ≤ 1,5 o encontro sempre fica; fora disso fica com probabilidade 0,2, para o modelo ver
-também as caudas. Medido no dataset de 50 mil combates com o catálogo real: 12% das linhas
-estão fora da faixa, a taxa de TPK é 0,54 no geral e, por NEX médio, 0,22 (5-10%), 0,39
-(15-20%), 0,49 (25-30%), 0,54 (35-40%), 0,59 (45-50%), 0,57 (55-60%), 0,61 (65-70%), 0,61
-(75-80%), 0,60 (85-90%) e 0,60 (95-99%). 12,7% dos encontros têm uma ameaça de VD ≥ 180.
+também as caudas. Medido no dataset de 50 mil combates com o catálogo real e o simulador
+completo (ADRs 0009 a 0013): 14% das linhas estão fora da faixa, a taxa de TPK é 0,28 no geral
+e, por NEX médio, 0,15 (5-10%), 0,25 (15-20%), 0,32 (25-30%), 0,28 (35-40%), 0,30 (45-50%), 0,25
+(55-60%), 0,26 (65-70%), 0,28 (75-80%), 0,29 (85-90%) e 0,30 (95-99%). 17% dos encontros têm uma
+ameaça de VD ≥ 180. No conjunto de referência, 29% dos encontros ficam com P(TPK) entre 0,1 e
+0,9. Com o simulador da ADR 0008, sem cura e reações, a taxa era 0,54 e o meio da referência,
+26%: a taxa caiu, mas a fatia de encontros em jogo ficou.
 
-O P(TPK) não é 0,5 em x = 0: fica perto de 0,9 em x entre −0,75 e 0 e de 0,4 entre 0 e 0,75.
-Para as ameaças de VD ≥ 180 a fronteira está ainda mais para a direita (0,94 em
-|x| ≤ 0,25), e quase todo encontro com elas é TPK certo. O dano esperado médio subestima a
-ameaça única e grande, que derruba um agente por vez.
+Com o simulador completo, a fronteira fica perto de x = 0: P(TPK) de 0,78 em x entre −1,5 e
+−0,75, 0,47 entre −0,75 e 0, 0,21 entre 0 e 0,75 e 0,05 entre 0,75 e 1,5. Para as ameaças de
+VD ≥ 180 ela está um pouco mais para a direita (0,52 em |x| ≤ 0,25), e 65% dos encontros com
+elas são TPK. Com o simulador da ADR 0008 esses valores eram 0,9 e 0,4 nas duas faixas do meio e
+0,94 no VD alto, quase todo encontro com elas TPK certo: o dano esperado médio subestimava a
+ameaça única e grande. Com cura, reações e trilhas essa diferença diminuiu.
 
 ### Fichas variadas (randomização de domínio)
 
@@ -63,11 +68,9 @@ em vez de Força ou Agilidade (`focus_attribute_by_class`), com os mesmos limite
 
 ## Consequências
 
-- Os números desta ADR (taxas de TPK, caudas, fronteira) são do simulador da ADR 0008, antes
-  das reações, da surpresa e das trilhas (ADR 0009); o piloto do retreino final os confere.
-
 - As faixas por NEX da ADR 0005 saem; o resto daquela ADR (patente, foco de ataque) segue.
-- A taxa de TPK do dataset sobe de 0,16 para 0,54, e as métricas de teste não são comparáveis
+- A taxa de TPK do dataset subiu de 0,16 para 0,54 com o simulador da ADR 0008 (0,28 com o
+  simulador completo), e as métricas de teste não são comparáveis
   com as anteriores: o teste agora concentra encontros perto da fronteira, onde errar é mais
   fácil. A comparação justa é contra os conjuntos Monte Carlo (relatório, seção de resultados).
 - Encontros com ameaças de VD 180 a 400 entram na região de treino; o aviso de "fora do treino"

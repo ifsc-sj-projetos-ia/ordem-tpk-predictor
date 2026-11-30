@@ -97,15 +97,33 @@ O erro padrão de cada célula é 0,003.
 - **∞ não é o extremo** em nenhum dos dois lados: o argmax puro dá um TPK um pouco diferente de
   λ = 10. Focar sempre o alvo com menos PV não é a melhor jogada em todo encontro.
 
+Com o catálogo real (`uv run python scripts/policy_sensitivity.py --threats
+livro/creatures.yaml --out reports/policy_sensitivity_real`, mesmos 20 encontros sorteados,
+erro padrão 0,003):
+
+| λ agentes \ λ mestre | 1 | 2 | 5 | 10 | ∞ |
+|---|---|---|---|---|---|
+| 1 | 0,27 | 0,29 | 0,32 | 0,33 | 0,31 |
+| 2 | 0,21 | 0,23 | 0,27 | 0,28 | 0,25 |
+| 5 | 0,09 | 0,11 | 0,13 | 0,14 | 0,12 |
+| 10 | 0,08 | 0,09 | 0,11 | 0,12 | 0,11 |
+| ∞ | 0,06 | 0,07 | 0,08 | 0,09 | 0,08 |
+
+O efeito dos agentes é o dobro do genérico (21 a 24 pontos de 1 a ∞) e o do mestre fica entre 3
+e 6 pontos, de novo com pico em λ = 10. Aqui o ∞ dos agentes é o extremo.
+
 Nenhum dos dois é plano, então as duas colunas ficam. O estudo previa tirar a coluna e fixar λ = 5
-se a curva fosse plana. Se o modelo treinado der importância desprezível a `gm_tactics`, esse
-é o candidato.
+se a curva fosse plana, ou se o modelo treinado desse importância desprezível a `gm_tactics`.
+Não deu: no boosting do catálogo real, a média do |SHAP| para TPK põe `party_tactics` em 6º
+lugar entre 22 features (0,27) e `gm_tactics` em 11º (0,17), à frente de `party_damage_per_round`
+e dos PV do grupo; para pelo menos uma morte, 6º e 7º. A coluna do mestre fica.
 
 ## Consequências
 
 - O dataset precisa ser gerado e o modelo treinado de novo. O modelo atual foi treinado sem as
-  duas colunas e não serve para as features novas. As faixas de `configs/training_region.yaml`
-  para as duas foram escritas à mão ([1, 50]) até o próximo `compute_training_region.py`.
+  duas colunas e não serve para as features novas. O retreino recalculou as faixas de
+  `configs/training_region.yaml`: λ de 1,016 a 50. Um λ de exatamente 1 fica fora por pouco
+  nessa regra por feature, que só vale para um modelo salvo sem o detector da ADR 0010.
 - Gerar fica uns 14% mais lento (de 336 para ~290 linhas por segundo num núcleo, catálogo
   genérico), por causa do `exp` e do sorteio a cada decisão. Com λ = ∞ o custo não muda.
 - `party_damage_per_round` e as outras features de dano continuam supondo a jogada ótima. Com λ
