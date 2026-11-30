@@ -21,7 +21,7 @@ class Catalog:
 
     ``excluded_threats`` lists threat ids kept in the catalog but never sampled into
     encounters (docs/adr/0003); ``approximated_threats`` maps the ids whose special abilities
-    the simulator only approximates to the reason (docs/adr/0009); they are sampled as usual.
+    the simulator only approximates to the reason (docs/adr/0011); they are sampled as usual.
     ``encounter_balance`` maps easy/balanced/hard to the ratio
     of summed threat VD over summed party NEX (rulebook p. 177).
     """
@@ -45,7 +45,7 @@ class Catalog:
 
     @property
     def sampleable_threats(self) -> dict[str, ThreatSpec]:
-        """Threats the encounter sampler may draw: since docs/adr/0009, the selectable ones.
+        """Threats the encounter sampler may draw: since docs/adr/0011, the selectable ones.
 
         ``catalog.sampleable_threats["blood_zombie"].challenge_value``
         """

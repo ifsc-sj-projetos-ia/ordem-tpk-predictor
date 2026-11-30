@@ -39,7 +39,7 @@ reference:
 	uv run python scripts/generate_dataset.py --reference --encounters-count $(REFERENCE_K) \
 		--simulations $(REFERENCE_M) --seed 1 --out data/reference/reference.parquet
 
-# High-VD Monte Carlo sets (docs/adr/0009): encounters around one approximated threat (VD
+# High-VD Monte Carlo sets (docs/adr/0011): encounters around one approximated threat (VD
 # 180-400), as drawn (200) and kept near the boundary (1000), 1000 simulations each.
 high-vd:
 	uv run python scripts/generate_dataset.py --reference --high-vd --no-boundary \

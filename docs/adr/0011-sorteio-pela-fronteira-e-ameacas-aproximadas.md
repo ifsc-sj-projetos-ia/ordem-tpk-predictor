@@ -1,4 +1,4 @@
-# 0009 — Sorteio pela fronteira, fichas variadas e ameaças aproximadas
+# 0011 — Sorteio pela fronteira, fichas variadas e ameaças aproximadas
 
 **Status:** proposta
 

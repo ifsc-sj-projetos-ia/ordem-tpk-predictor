@@ -1,4 +1,4 @@
-"""Domain randomization: random but sane variations of threat stat blocks (docs/adr/0009).
+"""Domain randomization: random but sane variations of threat stat blocks (docs/adr/0011).
 
 Only the training set uses it. The model then sees stat blocks the book never printed with
 the same VD, and has to learn the outcome from HP, Defense, attack and damage rather than

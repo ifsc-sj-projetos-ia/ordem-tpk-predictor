@@ -24,7 +24,7 @@ excluded_threats:
   silhouette: no attacks; hurts only by its touch aura (rulebook p. 250)
 
 # Threats sampled like any other whose special abilities the simulator only approximates
-# (docs/adr/0007, docs/adr/0009): the calculator flags the number as a simplified simulation.
+# (docs/adr/0007, docs/adr/0011): the calculator flags the number as a simplified simulation.
 approximated_threats:
   enpap_x: VD 180; starts as an Existido, only this second form is simulated (rulebook p. 193)
   shadow_crawler: VD 180; mental damage on every touch is not simulated (rulebook p. 248)
@@ -63,17 +63,17 @@ sampling:
   nex_offset_probability: 0.2
   # Target summed VD / summed NEX (the rulebook p. 177 measure), drawn uniformly from the range
   # of the step at or below the party's mean NEX. One broad range: the boundary sampling below,
-  # not the VD ratio, decides which encounters stay (docs/adr/0009; the per-NEX bands it
+  # not the VD ratio, decides which encounters stay (docs/adr/0011; the per-NEX bands it
   # replaces are in docs/adr/0005).
   challenge_ratio_by_nex:
     5: [0.05, 1.5]
-  # Keeps encounters near the decision boundary by physics, not VD (docs/adr/0009): always
+  # Keeps encounters near the decision boundary by physics, not VD (docs/adr/0011): always
   # when |log(rounds for the threats to drop the party / rounds for the party to drop the
   # threats)| <= the band, else with outside_acceptance_probability (the tails, 10-20% of rows).
   boundary_sampling:
     max_abs_log_rounds_ratio: 1.5
     outside_acceptance_probability: 0.2
-  # Domain randomization of threat stat blocks, training set only (docs/adr/0009): the model
+  # Domain randomization of threat stat blocks, training set only (docs/adr/0011): the model
   # learns the outcome from stat blocks, not from the VD label.
   stat_perturbation:
     probability: 0.4
@@ -92,7 +92,7 @@ sampling:
   # Spending everything at random made builds far weaker than real players' (docs/adr/0005).
   attack_attribute_focus_probability: 0.8
   # A focused occultist raises Presence instead: the ritual DC is 10 + PE limit + Presence
-  # (rulebook p. 121, configs/powers.yaml ritual_dc; docs/adr/0009).
+  # (rulebook p. 121, configs/powers.yaml ritual_dc; docs/adr/0011).
   focus_attribute_by_class: {occultist: presence}
   # Agents pick uniformly among this many of their best weapons for their attack attribute.
   weapon_choice_top: 3

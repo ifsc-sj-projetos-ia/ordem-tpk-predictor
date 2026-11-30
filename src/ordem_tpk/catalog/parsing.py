@@ -362,7 +362,7 @@ def parse_excluded_threats(doc: object) -> frozenset[str]:
 
 def parse_approximated_threats(doc: object) -> dict[str, str]:
     """Id -> reason under the optional ``approximated_threats`` of configs/encounters.yaml
-    (docs/adr/0009).
+    (docs/adr/0011).
 
     ``"kerberos" in parse_approximated_threats(yaml.safe_load(encounters_text))``
     """

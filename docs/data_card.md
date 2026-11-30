@@ -34,7 +34,7 @@ ainda tem esse ruído de até ±4,4 pontos (IC 95%), e parte do "erro" medido é
 
 ## Como os encontros são sorteados
 
-Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições nas ADRs 0005 e 0009.
+Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições nas ADRs 0005 e 0011.
 
 1. **Tamanho da party**: pesos 1:2:4:4:2 para 1 a 5 agentes (3-4 é a mesa comum).
 2. **NEX**: um NEX comum sorteado entre 5% e 99% (a tabela inteira); cada agente tem 20% de
@@ -54,11 +54,11 @@ Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições 
    têm habilidades especiais que o simulador só aproxima.
 7. **Fichas variadas**: em 40% dos encontros as fichas das ameaças sorteadas mudam (PV ×
    U(0,6; 1,6), Defesa ± 3, bônus de ataque ± 3, dano × U(0,7; 1,5), ataques por ação ± 1; o VD
-   fica o impresso). Só no dataset de treino; a referência usa as fichas impressas (ADR 0009).
+   fica o impresso). Só no dataset de treino; a referência usa as fichas impressas (ADR 0011).
 8. **Sorteio pela fronteira**: com x = log(rodadas para as ameaças derrubarem o grupo ÷ rodadas
    para o grupo derrubar as ameaças), calculado com o dano esperado por rodada das features, o
    encontro fica sempre que |x| ≤ 1,5 e com probabilidade 0,2 fora disso; senão sorteia de novo
-   (ADR 0009). 12% das linhas ficam fora da faixa, para o modelo ver as caudas.
+   (ADR 0011). 12% das linhas ficam fora da faixa, para o modelo ver as caudas.
 
 ## Tamanho e faixas
 
@@ -116,7 +116,7 @@ usa esses limites. Uma ameaça excluída continua fora.
   especiais que o simulador não tem anotadas (`approximated_threats`); para elas o número é de
   uma simulação simplificada. Quase todo encontro com elas é TPK certo no simulador.
 - **Fichas variadas.** 40% das linhas de treino têm fichas que o livro não imprimiu (ADR
-  0009). É de propósito: o modelo aprende pela ficha, não pelo VD.
+  0011). É de propósito: o modelo aprende pela ficha, não pelo VD.
 - **Política de alvo fixa.** Todos atacam o inimigo de pé com menos PV; ninguém ataca quem já
   caiu. Um mestre real pode ser mais ou menos tático.
 - **Catálogo real × genérico.** O dataset local usa as fichas reais (`livro/creatures.yaml`,

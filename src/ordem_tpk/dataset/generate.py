@@ -41,7 +41,7 @@ type EncounterSampler = Callable[[Random, Catalog, SamplingSettings], EncounterS
 class GenerationJob:
     """What every worker needs to rebuild any encounter from its index; must pickle.
 
-    ``sampler`` draws the encounters; the high-VD set swaps in its own (docs/adr/0009).
+    ``sampler`` draws the encounters; the high-VD set swaps in its own (docs/adr/0011).
     """
 
     catalog: Catalog

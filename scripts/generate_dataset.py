@@ -74,7 +74,7 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--high-vd",
         action="store_true",
-        help="reference: every encounter around one approximated threat (docs/adr/0009)",
+        help="reference: every encounter around one approximated threat (docs/adr/0011)",
     )
     parser.add_argument(
         "--no-boundary", action="store_true", help="keep every draw, off the boundary or not"

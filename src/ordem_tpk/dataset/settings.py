@@ -40,7 +40,7 @@ type NexSteps[T] = tuple[tuple[int, T], ...]
 
 @dataclass(frozen=True)
 class BoundarySampling:
-    """Keep encounters near the decision boundary, judged by physics (docs/adr/0009).
+    """Keep encounters near the decision boundary, judged by physics (docs/adr/0011).
 
     Inside the band, |log(rounds for the threats to drop the party / rounds for the party to
     drop the threats)| <= ``max_abs_log_rounds_ratio``, an encounter is always kept; outside
@@ -53,7 +53,7 @@ class BoundarySampling:
 
 @dataclass(frozen=True)
 class StatPerturbation:
-    """Domain randomization of threat stat blocks, for training data only (docs/adr/0009).
+    """Domain randomization of threat stat blocks, for training data only (docs/adr/0011).
 
     With ``probability`` an encounter's threats get new stats: HP and damage scaled by a
     factor drawn from their range, Defense, attack bonus and attacks per action shifted by
@@ -94,7 +94,7 @@ class SamplingSettings:
     character_rules: CharacterRules
     boundary: BoundarySampling | None = None
     perturbation: StatPerturbation | None = None
-    # The attribute a class focuses instead of Strength or Agility (docs/adr/0009).
+    # The attribute a class focuses instead of Strength or Agility (docs/adr/0011).
     focus_attribute_by_class: Mapping[str, str] = field(default_factory=dict)
 
 

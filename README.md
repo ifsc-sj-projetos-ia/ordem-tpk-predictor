@@ -30,7 +30,7 @@ Os dados são **simulados**, não coletados. Resumo (detalhes, vieses e usos pro
   1 a 12 ameaças de VD 10 a 400. O encontro fica quando está perto da fronteira de decisão pela
   física do combate (rodadas para cada lado derrubar o outro), com 12% de caudas; em 40% dos
   encontros as fichas das ameaças variam em torno das impressas, para o modelo aprender pela
-  ficha e não pelo VD (ADR 0009). As 17 ameaças que um combate só de ataques não representa
+  ficha e não pelo VD (ADR 0011). As 17 ameaças que um combate só de ataques não representa
   ficam de fora (ADRs 0003 e 0007).
 - **Variáveis**: 20 features conhecidas antes do combate (party, ameaças e features cruzadas
   como dano esperado por rodada e rodadas para cada lado derrubar o outro). Rótulos: `tpk` e
@@ -68,7 +68,7 @@ boosting, limitadas a [0,005; 0,995].
 MAE vs Monte Carlo é o erro médio absoluto entre a probabilidade prevista e a estimada com 500
 simulações em cada um de 300 encontros de referência. Estes números não se comparam com os de
 versões anteriores: o sorteio agora concentra os encontros perto da fronteira, onde errar é
-mais fácil (ADR 0009). A comparação justa, antes e depois, nos mesmos conjuntos Monte Carlo
+mais fácil (ADR 0011). A comparação justa, antes e depois, nos mesmos conjuntos Monte Carlo
 ([reports/experiments/evaluation.md](reports/experiments/evaluation.md)):
 
 | Conjunto Monte Carlo | Antes (sorteio por faixas) | Depois (fronteira + fichas variadas) |
@@ -282,7 +282,7 @@ falhar, as funções de `ordem_tpk.demo` rodam direto numa célula do notebook.
   com dano mental ou habilidades não modeladas.
 - **Ameaças aproximadas.** As 22 ameaças de VD 180 a 400 estão no treino, mas as habilidades
   especiais delas (regeneração, auras, ações extras) o simulador só aproxima
-  (`approximated_threats`, ADR 0009).
+  (`approximated_threats`, ADR 0011).
 - **Fora do treino.** O modelo só viu NEX 5% a 99%, 1 a 5 agentes e as 50 ameaças sorteáveis.
   Fora disso, confie no Monte Carlo, não na previsão.
 - **Apoio, não veredito.** O número não substitui a conversa da mesa nem o combinado da sessão

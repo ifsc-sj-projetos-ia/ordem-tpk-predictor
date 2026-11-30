@@ -20,7 +20,7 @@ commit em que é usado pela primeira vez.
 | Ficha | `stat block` (`ThreatSpec`) | Estatísticas impressas de uma ameaça |
 | Fácil, equilibrado, difícil | `easy`, `balanced`, `hard` | Faixas do combate pela razão soma de VD / soma de NEX (livro p. 177) |
 | Muito fácil, muito difícil | `very_easy`, `very_hard` | Razão abaixo de fácil ou acima de difícil; o livro manda evitar |
-| Ameaça aproximada | `approximated_threats` | Ameaça sorteada como as outras, mas com habilidades especiais que o simulador só aproxima (ADR 0009) |
+| Ameaça aproximada | `approximated_threats` | Ameaça sorteada como as outras, mas com habilidades especiais que o simulador só aproxima (ADR 0011) |
 | Ameaça genérica | `generic_threat` | Ameaça sintética de um VD, derivada das fichas reais (ADR 0004) |
 
 ## Personagem

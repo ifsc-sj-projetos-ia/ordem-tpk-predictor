@@ -1,6 +1,6 @@
 # 0005 — Suposições do sorteio de encontros
 
-**Status:** aceita (29/11/2026); em parte substituída pela ADR 0009
+**Status:** aceita (29/11/2026); em parte substituída pela ADR 0011
 
 ## Contexto
 
@@ -54,7 +54,7 @@ Agilidade como atributo de ataque, leva esse atributo ao máximo de criação (3
 ele primeiro nos aumentos de NEX 20/50/80/95 até 5 (livro p. 13-14 e p. 26); o resto vai ao
 acaso. Quem foca nunca reduz a 0 o atributo de ataque. Toda ficha continua legal.
 
-### Faixa de razão VD/NEX por NEX (substituída pela ADR 0009)
+### Faixa de razão VD/NEX por NEX (substituída pela ADR 0011)
 
 Com uma faixa única de razão (soma de VD / soma de NEX, livro p. 177) em [0,25; 2,25] e NEX até
 50%, um piloto de 20 mil combates com o catálogo real deu taxa de TPK de 0,24 em NEX médio

@@ -52,7 +52,7 @@ def suggested_attributes(
     """A legal attribute set at ``nex`` to prefill the form, built around ``focus``.
 
     ``focus`` takes Strength's place in the creation points and the increase order; an
-    occultist focuses Presence, its ritual DC (rulebook p. 121, docs/adr/0009).
+    occultist focuses Presence, its ritual DC (rulebook p. 121, docs/adr/0011).
     ``attribute_problems(rules, suggested_attributes(rules, 50, "presence"), 50) == []``
     """
     attributes = dict(SUGGESTED_CREATION)

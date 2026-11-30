@@ -1,6 +1,6 @@
 # 0007 — Ameaças acima de VD 160 só na calculadora
 
-**Status:** aceita (29/11/2026); em parte substituída pela ADR 0009
+**Status:** aceita (29/11/2026); em parte substituída pela ADR 0011
 
 ## Contexto
 

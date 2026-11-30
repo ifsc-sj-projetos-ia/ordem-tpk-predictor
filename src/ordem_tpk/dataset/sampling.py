@@ -69,7 +69,7 @@ def sample_surprise(rng: Random, settings: SamplingSettings) -> Side | None:
 def sample_approximated_encounter(
     rng: Random, catalog: Catalog, settings: SamplingSettings
 ) -> EncounterSpec:
-    """One approximated threat (docs/adr/0009) against a sampled party, plus whatever other
+    """One approximated threat (docs/adr/0011) against a sampled party, plus whatever other
     threats the rest of the drawn VD budget buys: the high-VD evaluation set.
 
     ``sample_approximated_encounter(Random(3), catalog, settings).threat_ids[0] == "kerberos"``

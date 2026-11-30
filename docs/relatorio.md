@@ -26,7 +26,7 @@ Não existe base de mesas reais com encontros e desfechos. Por isso o projeto te
    crítico, dano, resistência, morrendo, dano massivo), com cada número em `configs/` citando a
    página, com um recorte dos poderes de classe e rituais (ADR 0008). Um sorteador gera parties
    legais e encontros perto da fronteira de decisão, julgada pela física do combate, com as
-   fichas das ameaças variadas em 40% deles (ADR 0009). Cada combate vira uma linha com 20 features calculadas antes da luta e os rótulos
+   fichas das ameaças variadas em 40% deles (ADR 0011). Cada combate vira uma linha com 20 features calculadas antes da luta e os rótulos
    `tpk` e `any_agent_death`. O dataset tem 50.000 combates (detalhes no
    [data card](data_card.md)).
 2. **Surrogate** (`src/ordem_tpk/model`): um modelo que aprende a probabilidade que o simulador
@@ -57,7 +57,7 @@ Para P(morte): regra do livro com MAE 0,225, modelo final com 0,055.
 **Por que os números pioraram em relação à versão anterior, e por que isso é bom.** Com os
 poderes de classe (ADR 0008) o sorteio antigo ficou fácil demais: taxa de TPK de 0,16, de 0,34
 em NEX baixo a 0,06 em NEX 90–99%, com 48% dos encontros longe da fronteira. Um teste cheio de
-encontros óbvios dá métricas altas. O sorteio novo (ADR 0009) põe a maior parte dos encontros
+encontros óbvios dá métricas altas. O sorteio novo (ADR 0011) põe a maior parte dos encontros
 onde o desfecho está em jogo (taxa de TPK 0,54), então o mesmo modelo erra mais no teste. A
 comparação justa é nos mesmos conjuntos Monte Carlo, antes e depois
 (`reports/experiments/evaluation.md`; "antes" é o modelo treinado com o sorteio antigo no
@@ -147,7 +147,7 @@ maior parte das habilidades especiais das criaturas. Sem cura e reações, o ris
 tende a sair **superestimado**; contra ameaças cuja força é dano mental ou uma habilidade não
 modelada, **subestimado**. As 22 ameaças de VD 180 a 400 estão no treino com essas habilidades
 só aproximadas (`approximated_threats`), e 40% das fichas do treino são variações que o livro
-não imprimiu, de propósito (ADR 0009). A política de alvo é fixa (todos focam o inimigo de pé com menos PV) e pode ser menos
+não imprimiu, de propósito (ADR 0011). A política de alvo é fixa (todos focam o inimigo de pé com menos PV) e pode ser menos
 tática que um mestre. A versão pública usa ameaças genéricas por VD, sem imunidades nem
 habilidades; dois encontros com a mesma soma de VD podem ter riscos muito diferentes.
 
