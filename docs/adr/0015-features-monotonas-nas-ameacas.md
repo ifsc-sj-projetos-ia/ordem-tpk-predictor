@@ -91,3 +91,5 @@ simulações em nenhum dos presets: era ruído.
   É a parte da compra de trilha que um mínimo por ameaça não consegue representar.
 - A monotonicidade vale para mais uma ameaça com o resto fixo. Trocar uma ameaça por outra mais
   forte em VD mas mais fácil de acertar ainda pode baixar o risco, e deve.
+- A ADR 0017 trocou a definição das duas features de rodadas pelo turno prévio do grupo e pelo
+  foco das ameaças, mantendo a monotonicidade. A tabela acima é da versão anterior.
