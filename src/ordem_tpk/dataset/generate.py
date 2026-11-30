@@ -90,6 +90,17 @@ def build_encounter(
     return party, threats
 
 
+def spec_features(catalog: Catalog, spec: EncounterSpec) -> dict[str, float]:
+    """The model features of ``spec``: its fresh beings plus both sides' tactics.
+
+    ``spec_features(catalog, spec)["party_tactics"]``
+    """
+    party, threats = build_encounter(catalog, spec)
+    return encounter_features(
+        party, threats, party_tactics=spec.party_tactics, gm_tactics=spec.gm_tactics
+    )
+
+
 def fight(rng: Random, catalog: Catalog, spec: EncounterSpec) -> CombatResult:
     """Run one combat of ``spec`` with fresh beings, its surprised side included.
 
@@ -98,7 +109,14 @@ def fight(rng: Random, catalog: Catalog, spec: EncounterSpec) -> CombatResult:
     party, threats = build_encounter(catalog, spec)
     reactions = CombatReactions(catalog.reaction_rules, spec.surprise, catalog.care_rules)
     agents, enemies = [being for _, being in party], [being for _, being in threats]
-    return run_combat(rng, agents, enemies, reactions=reactions)
+    return run_combat(
+        rng,
+        agents,
+        enemies,
+        reactions=reactions,
+        party_tactics=spec.party_tactics,
+        gm_tactics=spec.gm_tactics,
+    )
 
 
 def balance_log_ratio(features: dict[str, float]) -> float:
@@ -135,7 +153,7 @@ def draw_encounter(rng: Random, job: GenerationJob) -> DrawnEncounter:
     for _ in range(MAX_BOUNDARY_ATTEMPTS):
         spec = job.sampler(rng, job.catalog, settings)
         catalog = perturb_catalog(rng, job.catalog, spec.threat_ids, settings.perturbation)
-        features = encounter_features(*build_encounter(catalog, spec))
+        features = spec_features(catalog, spec)
         if accepts_balance(rng, features, settings.boundary):
             return DrawnEncounter(catalog, spec, features)
     raise ValueError(

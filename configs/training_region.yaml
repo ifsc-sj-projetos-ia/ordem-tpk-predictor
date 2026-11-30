@@ -67,6 +67,14 @@ bounds:
   rounds_for_party_to_drop_threats:
     low: 0.1388
     high: 18.492
+  # Hand-written from configs/encounters.yaml tactics_sampling until the next training run
+  # recomputes them: λ log-uniform in [1, 20], λ = ∞ stored as the 50 cap (docs/adr/0013).
+  party_tactics:
+    low: 1.0
+    high: 50.0
+  gm_tactics:
+    low: 1.0
+    high: 50.0
 maxima:
   party_size: 5.0
   nex_mean: 99.0
@@ -88,3 +96,5 @@ maxima:
   challenge_to_nex_ratio: 1.4948
   rounds_for_threats_to_drop_party: 100.0
   rounds_for_party_to_drop_threats: 100.0
+  party_tactics: 50.0
+  gm_tactics: 50.0

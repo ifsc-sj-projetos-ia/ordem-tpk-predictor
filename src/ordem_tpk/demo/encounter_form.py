@@ -4,11 +4,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from ordem_tpk.catalog.model import Catalog
-from ordem_tpk.dataset.generate import build_encounter
+from ordem_tpk.dataset.generate import spec_features
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.dataset.settings import CharacterRules
 from ordem_tpk.demo.party_form import AgentChoice, build_from_choice, choice_problems
-from ordem_tpk.model.features import encounter_features
 
 
 @dataclass(frozen=True)
@@ -174,7 +173,7 @@ def assess_encounter(catalog: Catalog, spec: EncounterSpec) -> EncounterAssessme
 
     ``assess_encounter(catalog, EncounterSpec(party, ("zombie",))).balance.category``
     """
-    features = encounter_features(*build_encounter(catalog, spec))
+    features = spec_features(catalog, spec)
     ratio = features["challenge_to_nex_ratio"]
     return EncounterAssessment(
         features, BalanceVerdict(ratio, classify_balance(catalog.encounter_balance, ratio))

@@ -24,6 +24,7 @@ medido durante a luta vira feature.
 | Party | `party_size`, `nex_mean`, `nex_min`, `nex_sum`, contagem por classe, PV total e mínimo, Defesa média |
 | Ameaças | `threat_count`, soma e máximo de VD, PV total, Defesa média |
 | Cruzadas (engenheiradas) | dano esperado por rodada de cada lado contra a Defesa e a RD do outro, razão VD/NEX do livro (p. 177), rodadas para cada lado derrubar o outro (PV total ÷ dano esperado por rodada) |
+| Nível de jogo (ADR 0013) | `party_tactics` e `gm_tactics`: o λ do softmax com que agentes e mestre escolhem, sorteado por encontro (log-uniforme em [1, 20]; 10% dos encontros com os dois em ∞, gravado como 50) |
 
 ## Rótulos
 

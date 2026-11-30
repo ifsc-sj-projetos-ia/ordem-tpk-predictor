@@ -12,9 +12,12 @@ from ordem_tpk.dataset.sampling import (
     sample_encounter,
     sample_party_nex,
     sample_surprise,
+    sample_tactics,
     sample_threat_ids,
 )
+from ordem_tpk.dataset.settings import TacticsSampling
 from ordem_tpk.rules.being import Side
+from ordem_tpk.rules.policy import OPTIMAL
 from tests.tiny_catalog import NEX_LEVELS, tiny_catalog, tiny_settings
 
 SEEDS = range(300)
@@ -169,3 +172,17 @@ def test_approximated_encounter_with_room_for_one_threat_has_only_the_anchor() -
 def test_approximated_encounter_needs_an_approximated_threat() -> None:
     with pytest.raises(ValueError, match="no approximated_threats"):
         sample_approximated_encounter(Random(1), tiny_catalog(), tiny_settings())
+
+
+def test_tactics_are_optimal_without_settings_and_drawn_log_uniform_with_them() -> None:
+    assert {spec.party_tactics for spec in encounters()} == {OPTIMAL}
+    settings = tiny_settings(tactics=TacticsSampling((1.0, 20.0), 0.1))
+    draws = [sample_tactics(Random(seed), settings) for seed in range(2000)]
+    optimal = [pair for pair in draws if pair == (OPTIMAL, OPTIMAL)]
+    finite = [value for pair in draws if pair not in optimal for value in pair]
+    assert 150 < len(optimal) < 250
+    assert all(1.0 <= value <= 20.0 for value in finite)
+    # Log-uniform: half the draws below the geometric middle, sqrt(20) ~ 4.5.
+    assert 0.45 < sum(value < 20**0.5 for value in finite) / len(finite) < 0.55
+    spec = sample_encounter(Random(3), tiny_catalog(), settings)
+    assert spec.party == sample_encounter(Random(3), tiny_catalog(), tiny_settings()).party

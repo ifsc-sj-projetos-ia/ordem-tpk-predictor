@@ -3,6 +3,7 @@
 Every choice comes from the injected ``random.Random``, so one seed fixes one encounter.
 """
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from random import Random
@@ -12,6 +13,7 @@ from ordem_tpk.dataset.characters import sample_agent_build
 from ordem_tpk.dataset.settings import SamplingSettings, challenge_ratio_range_at
 from ordem_tpk.rules.agents import AgentBuild
 from ordem_tpk.rules.being import Side
+from ordem_tpk.rules.policy import OPTIMAL
 
 # Redraws of party and ratio before giving up. A redraw is rejection sampling: it truncates
 # the party-size mix and the ratio at low NEX (a NEX 5 solo agent passes only with ratio >= 2;
@@ -25,11 +27,14 @@ class EncounterSpec:
 
     ``threat_ids`` may repeat an id; each repeat is another copy of that threat.
     ``surprise`` is the side that starts surprised, None for neither (rulebook p. 83).
+    ``party_tactics`` and ``gm_tactics`` are each side's softmax precision λ (rules.policy).
     """
 
     party: tuple[AgentBuild, ...]
     threat_ids: tuple[str, ...]
     surprise: Side | None = None
+    party_tactics: float = OPTIMAL
+    gm_tactics: float = OPTIMAL
 
 
 def sample_encounter(rng: Random, catalog: Catalog, settings: SamplingSettings) -> EncounterSpec:
@@ -45,7 +50,8 @@ def sample_encounter(rng: Random, catalog: Catalog, settings: SamplingSettings) 
         if budget >= lowest:
             party = sample_party(rng, catalog, settings, levels)
             threat_ids = sample_threat_ids(rng, catalog, budget, settings.max_threats)
-            return EncounterSpec(party, threat_ids, sample_surprise(rng, settings))
+            surprise = sample_surprise(rng, settings)
+            return EncounterSpec(party, threat_ids, surprise, *sample_tactics(rng, settings))
     raise ValueError(
         f"no VD budget reached the lowest threat VD {lowest} in {MAX_ENCOUNTER_ATTEMPTS} "
         f"draws; expected challenge_ratio_by_nex {settings.challenge_ratio_by_nex} x summed NEX "
@@ -66,6 +72,20 @@ def sample_surprise(rng: Random, settings: SamplingSettings) -> Side | None:
     return None
 
 
+def sample_tactics(rng: Random, settings: SamplingSettings) -> tuple[float, float]:
+    """The party's and the GM's λ for one encounter (docs/adr/0013); both OPTIMAL with no
+    ``tactics_sampling`` or on the optimal draw. Drawn last, so the rest of the encounter
+    is what the same seed gave before.
+
+    ``sample_tactics(Random(1), settings)`` -> ``(3.7, 12.1)``, say.
+    """
+    tactics = settings.tactics
+    if tactics is None or rng.random() < tactics.optimal_probability:
+        return OPTIMAL, OPTIMAL
+    low, high = (math.log(bound) for bound in tactics.tactics_range)
+    return math.exp(rng.uniform(low, high)), math.exp(rng.uniform(low, high))
+
+
 def sample_approximated_encounter(
     rng: Random, catalog: Catalog, settings: SamplingSettings
 ) -> EncounterSpec:
@@ -83,7 +103,8 @@ def sample_approximated_encounter(
     others: tuple[str, ...] = ()
     if remaining >= lowest_challenge_value(catalog) and settings.max_threats > 1:
         others = sample_threat_ids(rng, catalog, remaining, settings.max_threats - 1)
-    return EncounterSpec(party, (anchor, *others), sample_surprise(rng, settings))
+    surprise = sample_surprise(rng, settings)
+    return EncounterSpec(party, (anchor, *others), surprise, *sample_tactics(rng, settings))
 
 
 def sample_party(

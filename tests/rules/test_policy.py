@@ -18,7 +18,7 @@ from ordem_tpk.dataset.settings import parse_sampling_settings
 from ordem_tpk.rules.attack import best_attack
 from ordem_tpk.rules.being import Side
 from ordem_tpk.rules.combat import run_combat, target_by_policy
-from ordem_tpk.rules.policy import OPTIMAL_POLICY, DecisionPolicy
+from ordem_tpk.rules.policy import OPTIMAL, OPTIMAL_POLICY, DecisionPolicy
 from ordem_tpk.rules.reactions import best_reaction
 from ordem_tpk.rules.scoring import Option, best_option
 from ordem_tpk.rules.tactics import TurnPlan, choose_ritual, plan_turn
@@ -154,6 +154,7 @@ def test_optimal_tactics_reproduce_the_greedy_simulator_exactly() -> None:
     outcomes = []
     for seed in range(60):
         spec = sample_encounter(Random(seed), catalog, settings)
+        spec = replace(spec, party_tactics=OPTIMAL, gm_tactics=OPTIMAL)
         result = fight(Random(1000 + seed), catalog, spec)
         outcomes.append((result.tpk, result.rounds, result.agent_statuses, result.threat_damage))
     digest = hashlib.sha256(repr(outcomes).encode()).hexdigest()

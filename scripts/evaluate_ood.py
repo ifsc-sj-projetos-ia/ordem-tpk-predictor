@@ -20,12 +20,11 @@ from matplotlib.figure import Figure
 from sklearn.metrics import roc_auc_score
 
 from ordem_tpk.catalog.files import read_yaml
-from ordem_tpk.dataset.generate import build_encounter, encounter_seed
+from ordem_tpk.dataset.generate import encounter_seed, spec_features
 from ordem_tpk.dataset.sampling import EncounterSpec, sample_encounter
 from ordem_tpk.demo.files import load_demo_context
 from ordem_tpk.demo.simulation import estimate_by_simulation
 from ordem_tpk.demo.sources import DemoContext, catalog_source
-from ordem_tpk.model.features import encounter_features
 from ordem_tpk.model.predictor import TpkPredictor
 from ordem_tpk.model.report_figures import save_figure
 from ordem_tpk.sheets.approximated_threats import parse_approximated_threats
@@ -75,7 +74,7 @@ def approximated_rows(arguments: argparse.Namespace) -> pd.DataFrame:
         for threat_id in threat_ids:
             spec = replace(party, threat_ids=(threat_id,))
             estimate = estimate_by_simulation(catalog, spec, arguments.simulations, seed=11)
-            features = encounter_features(*build_encounter(catalog, spec))
+            features = spec_features(catalog, spec)
             rows.append(features | {"p_tpk_mc": estimate.p_tpk})
     return pd.DataFrame(rows)
 

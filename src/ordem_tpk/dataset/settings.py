@@ -52,6 +52,19 @@ class BoundarySampling:
 
 
 @dataclass(frozen=True)
+class TacticsSampling:
+    """How well each side plays, drawn per encounter (docs/adr/0013).
+
+    With ``optimal_probability`` both sides play the argmax (λ = ∞, the simulator before
+    the softmax policy); otherwise the party's and the GM's λ are drawn apart, log-uniform
+    over ``tactics_range``.
+    """
+
+    tactics_range: tuple[float, float]
+    optimal_probability: float
+
+
+@dataclass(frozen=True)
 class StatPerturbation:
     """Domain randomization of threat stat blocks, for training data only (docs/adr/0011).
 
@@ -94,6 +107,8 @@ class SamplingSettings:
     character_rules: CharacterRules
     boundary: BoundarySampling | None = None
     perturbation: StatPerturbation | None = None
+    # None plays both sides at λ = ∞ in every encounter.
+    tactics: TacticsSampling | None = None
     # The attribute a class focuses instead of Strength or Agility (docs/adr/0011).
     focus_attribute_by_class: Mapping[str, str] = field(default_factory=dict)
     # Chance per class of training Medicine, what first aid needs to carry a kit (p. 46).
@@ -152,6 +167,7 @@ def parse_sampling_settings(
         character_rules=parse_character_rules(rules),
         boundary=_optional(sampling, "boundary_sampling", _boundary_sampling),
         perturbation=_optional(sampling, "stat_perturbation", _stat_perturbation),
+        tactics=_optional(sampling, "tactics_sampling", _tactics_sampling),
         focus_attribute_by_class={
             str(class_name): str(attribute)
             for class_name, attribute in sampling.get("focus_attribute_by_class", {}).items()
@@ -171,6 +187,11 @@ def _boundary_sampling(raw: Mapping[str, Any]) -> BoundarySampling:
     if band <= 0:
         raise ValueError(f"max_abs_log_rounds_ratio must be > 0, got {raw!r}")
     return BoundarySampling(band, _probability(raw["outside_acceptance_probability"]))
+
+
+def _tactics_sampling(raw: Mapping[str, Any]) -> TacticsSampling:
+    # _ratio_range keeps low > 0, which the log-uniform draw needs.
+    return TacticsSampling(_ratio_range(raw["range"]), _probability(raw["optimal_probability"]))
 
 
 def _stat_perturbation(raw: Mapping[str, Any]) -> StatPerturbation:

@@ -14,10 +14,12 @@ from ordem_tpk.dataset.generate import (
     encounter_seed,
     generate_rows,
     run_indexed,
+    spec_features,
 )
 from ordem_tpk.dataset.sampling import EncounterSpec, sample_encounter
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS, LABEL_COLUMNS, METADATA_COLUMNS
-from ordem_tpk.dataset.settings import BoundarySampling, StatPerturbation
+from ordem_tpk.dataset.settings import BoundarySampling, StatPerturbation, TacticsSampling
+from ordem_tpk.model.features import TACTICS_FEATURE_CAP
 from ordem_tpk.rules.being import Status
 from tests.tiny_catalog import tiny_catalog, tiny_settings
 
@@ -129,3 +131,13 @@ def test_training_rows_use_the_varied_stat_blocks() -> None:
     varied = GenerationJob(tiny_catalog(), tiny_settings(perturbation=always), 11)
     printed_hp = encounter_row(job(), 0)["threat_hit_points_total"]
     assert encounter_row(varied, 0)["threat_hit_points_total"] > printed_hp
+
+
+def test_rows_record_each_side_tactics_with_optimal_at_the_cap() -> None:
+    settings = tiny_settings(tactics=TacticsSampling((1.0, 20.0), 0.5))
+    rows = generate_rows(GenerationJob(tiny_catalog(), settings, 4), 30, workers=1)
+    levels = {row["party_tactics"] for row in rows} | {row["gm_tactics"] for row in rows}
+    assert TACTICS_FEATURE_CAP in levels
+    assert all(1.0 <= level <= 20.0 for level in levels - {TACTICS_FEATURE_CAP})
+    spec = EncounterSpec(sample_encounter(Random(1), tiny_catalog(), settings).party, ("zombie",))
+    assert spec_features(tiny_catalog(), spec)["gm_tactics"] == TACTICS_FEATURE_CAP

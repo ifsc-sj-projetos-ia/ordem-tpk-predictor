@@ -29,3 +29,9 @@ def test_effect_has_direction_and_size() -> None:
     assert factor_effect(1.0) == "aumenta muito o perigo"
     assert factor_effect(0.2) == "aumenta um pouco o perigo"
     assert factor_effect(-2.0) == "reduz muito o perigo"
+
+
+def test_tactics_read_as_the_interface_play_levels() -> None:
+    assert factor_fact("party_tactics", 2.0) == "Os agentes jogam de forma casual"
+    assert factor_fact("gm_tactics", 5.0) == "O mestre joga as ameaças de forma atenta"
+    assert factor_fact("gm_tactics", 50.0) == "O mestre joga as ameaças de forma otimizada"

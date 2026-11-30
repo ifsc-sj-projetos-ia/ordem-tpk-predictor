@@ -25,6 +25,8 @@ FEATURE_COLUMNS: tuple[str, ...] = (
     "challenge_to_nex_ratio",  # challenge_value_sum / nex_sum, the rulebook p. 177 measure
     "rounds_for_threats_to_drop_party",  # party HP total / threat damage per round
     "rounds_for_party_to_drop_threats",  # threat HP total / party damage per round
+    "party_tactics",  # softmax precision λ of the agents' choices (docs/adr/0013), capped
+    "gm_tactics",  # softmax precision λ of the threats' choices, capped
 )
 
 LABEL_COLUMNS: tuple[str, ...] = ("tpk", "any_agent_death")
@@ -64,6 +66,9 @@ TPK_RISK_DIRECTION: dict[str, int] = {
     "challenge_to_nex_ratio": 1,
     "rounds_for_threats_to_drop_party": -1,
     "rounds_for_party_to_drop_threats": 1,
+    # Left to the model until the sensitivity pilot (reports/policy_sensitivity) settles a sign.
+    "party_tactics": 0,
+    "gm_tactics": 0,
 }
 
 # "At least one agent dies" has its own directions: a bigger party gives the threats more

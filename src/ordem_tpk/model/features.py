@@ -11,6 +11,7 @@ from ordem_tpk.dataset.schema import FEATURE_COLUMNS
 from ordem_tpk.rules.agents import AgentBuild
 from ordem_tpk.rules.being import Being
 from ordem_tpk.rules.combat import DEFAULT_MAX_ROUNDS
+from ordem_tpk.rules.policy import OPTIMAL
 from ordem_tpk.rules.tactics import expected_turn_damage
 from ordem_tpk.rules.threats import ThreatSpec
 
@@ -20,6 +21,9 @@ ThreatMember = tuple[ThreatSpec, Being]
 # "Rounds to drop" features are capped at the simulator's round cap: past it the combat is a
 # stalemate anyway, and the cap keeps a zero damage per round from producing inf.
 ROUNDS_CAP = float(DEFAULT_MAX_ROUNDS)
+# λ = ∞ as a feature value: at 50 the softmax already takes an option worth 10% less than
+# the best one less than 1% of the time, and a finite number keeps every estimator usable.
+TACTICS_FEATURE_CAP = 50.0
 
 
 def damage_per_round(attackers: Sequence[Being], targets: Sequence[Being]) -> float:
@@ -53,9 +57,14 @@ def rounds_to_drop(hit_points: float, damage: float) -> float:
 
 
 def encounter_features(
-    party: Sequence[PartyMember], threats: Sequence[ThreatMember]
+    party: Sequence[PartyMember],
+    threats: Sequence[ThreatMember],
+    *,
+    party_tactics: float = OPTIMAL,
+    gm_tactics: float = OPTIMAL,
 ) -> dict[str, float]:
-    """Every FEATURE_COLUMNS value for one encounter, from fresh (full HP) beings.
+    """Every FEATURE_COLUMNS value for one encounter, from fresh (full HP) beings and the
+    tactics level (λ, rules.policy) each side plays at, capped at ``TACTICS_FEATURE_CAP``.
 
     ``encounter_features([(build, build_agent(build, levels))], [(spec, spawn_threat(spec))])``
     """
@@ -69,6 +78,8 @@ def encounter_features(
     features["party_damage_per_round"] = damage_per_round(agents, enemies)
     features["threat_damage_per_round"] = damage_per_round(enemies, agents)
     features |= _balance_features(features)
+    features["party_tactics"] = min(party_tactics, TACTICS_FEATURE_CAP)
+    features["gm_tactics"] = min(gm_tactics, TACTICS_FEATURE_CAP)
     return {column: features[column] for column in FEATURE_COLUMNS}
 
 

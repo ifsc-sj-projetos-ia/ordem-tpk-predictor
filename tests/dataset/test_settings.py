@@ -5,6 +5,7 @@ import pytest
 import yaml
 
 from ordem_tpk.dataset.settings import (
+    TacticsSampling,
     challenge_ratio_range_at,
     item_limits_at,
     parse_character_rules,
@@ -72,6 +73,13 @@ def test_stat_perturbation_is_optional() -> None:
     section = sampling_section()
     section.pop("stat_perturbation")
     assert parse_sampling_settings(section, load_config("rules.yaml")).perturbation is None
+
+
+def test_repo_config_draws_tactics_levels() -> None:
+    settings = parse_sampling_settings(sampling_section(), load_config("rules.yaml"))
+    assert settings.tactics == TacticsSampling((1.0, 20.0), 0.1)
+    without = sampling_section(tactics_sampling=None)
+    assert parse_sampling_settings(without, load_config("rules.yaml")).tactics is None
 
 
 def test_repo_item_limits_follow_the_rank_table() -> None:

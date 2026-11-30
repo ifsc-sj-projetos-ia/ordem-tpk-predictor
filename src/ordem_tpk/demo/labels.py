@@ -112,6 +112,8 @@ FEATURE_LABELS: Mapping[str, str] = {
     "challenge_to_nex_ratio": "Razão VD/NEX",
     "rounds_for_threats_to_drop_party": "Rodadas para as ameaças derrubarem o grupo",
     "rounds_for_party_to_drop_threats": "Rodadas para o grupo derrubar as ameaças",
+    "party_tactics": "Nível de jogo dos agentes",
+    "gm_tactics": "Nível de jogo do mestre",
 }
 
 # Model names as reports/metrics.json keys them; established ML names stay in English.

@@ -21,6 +21,19 @@ def _one_place(value: float) -> str:
     return format_decimal(value, 1)
 
 
+# Geometric midpoints between the interface's play levels, λ 2 / 5 / 15 (docs/adr/0013).
+PLAY_LEVELS = ((10**0.5, "casual"), (75**0.5, "atenta"))
+
+
+def _play_level(tactics: float) -> str:
+    """The interface's name for a tactics level: casual, atenta or otimizada.
+
+    >>> _play_level(2.0), _play_level(5.0), _play_level(50.0)
+    ('casual', 'atenta', 'otimizada')
+    """
+    return next((name for top, name in PLAY_LEVELS if tactics < top), "otimizada")
+
+
 # feature -> (sentence template with {value}, how to print the value)
 FACTOR_SENTENCES: Mapping[str, tuple[str, Callable[[float], str]]] = {
     "rounds_for_threats_to_drop_party": (
@@ -49,6 +62,8 @@ FACTOR_SENTENCES: Mapping[str, tuple[str, Callable[[float], str]]] = {
     "n_specialist": ("Especialistas no grupo: {value}", _whole),
     "n_occultist": ("Ocultistas no grupo: {value}", _whole),
     "nex_mean": ("O NEX médio do grupo é {value}%", _whole),
+    "party_tactics": ("Os agentes jogam de forma {value}", _play_level),
+    "gm_tactics": ("O mestre joga as ameaças de forma {value}", _play_level),
 }
 
 

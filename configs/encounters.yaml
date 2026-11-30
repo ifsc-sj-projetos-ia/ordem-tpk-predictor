@@ -75,6 +75,12 @@ sampling:
     outside_acceptance_probability: 0.2
   # Domain randomization of threat stat blocks, training set only (docs/adr/0011): the model
   # learns the outcome from stat blocks, not from the VD label.
+  # How tactically each side plays (docs/adr/0013): the softmax precision λ of the party and
+  # of the GM, each log-uniform over range per encounter; with optimal_probability both play
+  # the argmax (λ = ∞), the simulator as it was before the softmax policy.
+  tactics_sampling:
+    range: [1, 20]
+    optimal_probability: 0.1
   stat_perturbation:
     probability: 0.4
     hit_points_factor: [0.6, 1.6]
