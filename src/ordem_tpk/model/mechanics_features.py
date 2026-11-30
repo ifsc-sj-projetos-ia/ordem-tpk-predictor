@@ -153,10 +153,15 @@ def reaction_damage_saved(
     """
     if rules is None:
         return 0.0
-    return sum(min(_guard_saving(agent, threat, rules) for threat in threats) for agent in party)
+    return sum(min(guard_saving(agent, threat, rules) for threat in threats) for agent in party)
 
 
-def _guard_saving(agent: Being, threat: Being, rules: ReactionRules) -> float:
+def guard_saving(agent: Being, threat: Being, rules: ReactionRules) -> float:
+    """Damage ``agent``'s best reaction (dodge or block) keeps off one strike of ``threat``'s
+    best attack; 0 when it has neither.
+
+    ``guard_saving(dodger, zombie, catalog.reaction_rules) > 0``
+    """
     attack = best_attack(threat, agent)
     scores = guard_scores(attack, threat, agent, rules.reactions, last=True)
     return max(scores.get("dodge", 0.0), scores.get("block", 0.0))

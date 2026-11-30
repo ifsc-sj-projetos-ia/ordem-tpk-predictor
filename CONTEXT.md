@@ -177,7 +177,11 @@ Cada feature que olha as ameaças só pode piorar quando entra mais uma ameaça 
 | Ameaça mais resistente | sufixo `_min` | O valor do grupo contra a ameaça em que ele rende menos, cada uma tomada sozinha |
 | Dano do grupo na ameaça mais resistente | `party_damage_per_round_min` | Dano esperado do grupo por rodada contra a ameaça que ele menos fere |
 | Maior Defesa das ameaças | `threat_defense_max` | A Defesa mais alta entre as ameaças |
-| Rodadas para derrubar as ameaças | `rounds_for_party_to_drop_threats` | Soma, ameaça por ameaça, dos PV dela sobre o dano do grupo nela; teto em `ROUNDS_CAP` |
+| Rodadas para derrubar as ameaças | `rounds_for_party_to_drop_threats` | Tempo para o grupo tirar os PV de cada ameaça, a de menos PV primeiro, com o dano dos turnos prévios dos agentes que ainda estão de pé; teto em `ROUNDS_CAP` (ADR 0017) |
+| Rodadas para derrubar o grupo | `rounds_for_threats_to_drop_party` | Soma, agente por agente, dos PV dele sobre a pressão das ameaças nele, nunca menos de um turno de ameaça; teto em `ROUNDS_CAP` (ADR 0017) |
+| Turno prévio | `party_damage_schedule` | Dano esperado de cada um dos primeiros `PREVIEW_ROUNDS` turnos de cada agente contra uma ameaça, jogado pelo código do simulador sem rolar dado |
+| Pressão das ameaças | `_pressure` | Dano esperado por rodada de todas as ameaças num agente, menos a reação que mais salva |
+| Vantagem de iniciativa | `initiative_edge` | Chance do agente agir antes da ameaça mais rápida |
 
 ## Registro de runs
 

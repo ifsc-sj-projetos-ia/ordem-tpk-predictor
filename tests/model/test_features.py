@@ -4,15 +4,13 @@ from dataclasses import replace
 import pytest
 
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
+from ordem_tpk.model.drop_times import ROUNDS_CAP
 from ordem_tpk.model.features import (
-    ROUNDS_CAP,
     PartyMember,
     TableRules,
     ThreatMember,
     damage_per_round,
     encounter_features,
-    rounds_to_drop,
-    rounds_to_drop_each,
 )
 from ordem_tpk.rules.agents import AgentBuild, ClassRules, WeaponSpec, build_agent
 from ordem_tpk.rules.attack import expected_damage
@@ -99,14 +97,14 @@ def test_threat_damage_uses_best_option_per_agent() -> None:
     assert damage_per_round([caiman], [agent]) == pytest.approx(max(options))
 
 
-def test_rounds_to_drop_divides_hit_points_by_damage() -> None:
+def test_rounds_to_drop_reads_the_previewed_turns() -> None:
     features = encounter_features([member(COMBATANT, SWORD, 10)], [threat(ZOMBIE)])
+    # One agent, no trail: the zombie's 40 HP at the main action's damage each turn.
     assert features["rounds_for_party_to_drop_threats"] == pytest.approx(
         40 / features["party_damage_per_round_min"]
     )
-    assert rounds_to_drop_each([60, 30], [20.0, 0.0]) == ROUNDS_CAP
     assert features["rounds_for_threats_to_drop_party"] == pytest.approx(
-        28 / features["threat_damage_per_round"]
+        max(28 / features["threat_damage_per_round"], 1.0)
     )
 
 
@@ -115,14 +113,6 @@ def test_unbeatable_threat_caps_rounds_instead_of_growing() -> None:
     features = encounter_features([member(COMBATANT, SWORD, 10)], [threat(colossus)])
     assert features["rounds_for_party_to_drop_threats"] == ROUNDS_CAP
     assert all(math.isfinite(value) for value in features.values())
-
-
-@pytest.mark.parametrize(
-    ("hit_points", "damage", "expected"),
-    [(60, 20.0, 3.0), (60, 0.0, ROUNDS_CAP), (1000, 1.0, ROUNDS_CAP), (60, 0.5, 100.0)],
-)
-def test_rounds_to_drop_is_capped(hit_points: float, damage: float, expected: float) -> None:
-    assert rounds_to_drop(hit_points, damage) == expected
 
 
 @pytest.mark.parametrize(("agents", "threats"), [(0, 1), (1, 0)])
