@@ -272,3 +272,40 @@ def test_project_buff_rituals_reach_the_occultist() -> None:
 def test_malformed_buff_ritual_names_the_value(entry: dict[str, Any], message: str) -> None:
     with pytest.raises(ValueError, match=message):
         parse_powers(powers_doc(buff_rituals=[entry]))
+
+
+def hex_row(**overrides: Any) -> dict[str, Any]:
+    entry = {"id": "wither", "form": "basic", "circle": 1, "from_nex": 5, "cost": 1}
+    entry |= {"element": "death", "action": "standard", "save": "fortitude"}
+    return entry | {"on_fail": {"defense": -2}} | overrides
+
+
+def test_project_hex_rituals_reach_the_occultist() -> None:
+    hexes = parse_powers(read("powers.yaml")).rituals.hex_rituals
+    # Definhar discente, p. 129: exausto, or fatigado on a passed save; needs the 2nd circle.
+    wither = next(h for h in hexes if h.ritual_id == "wither" and h.form == "discente")
+    assert (wither.cost, wither.from_nex, wither.on_fail.attack_dice) == (3, 25, 2)
+    assert (wither.on_pass.defense, wither.oppresses) == (-2, "blood")
+    catalog = build_catalog(
+        read("rules.yaml"),
+        read("generic_threats.yaml"),
+        read("encounters.yaml"),
+        powers_doc(hex_rituals=[hex_row(save="none")]),
+    )
+    occultist_hexes = catalog.classes["occultist"].powers.hex_rituals
+    assert [(h.ritual_id, h.on_pass.defense) for h in occultist_hexes] == [("wither", 0)]
+    assert catalog.classes["combatant"].powers.hex_rituals == ()
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        (hex_row(luck=1), r"has keys \['luck'\]"),
+        (hex_row(on_fail={"stun": 1}), r"on_fail has keys \['stun'\]"),
+        (hex_row(on_pass={"defense": "lots"}), "on_pass.defense"),
+        (hex_row(cost=2), "expected \\(5, 1\\) for circle 1"),
+    ],
+)
+def test_malformed_hex_ritual_names_the_value(entry: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        parse_powers(powers_doc(hex_rituals=[entry]))

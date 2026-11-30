@@ -12,7 +12,7 @@ from ordem_tpk.catalog.fields import (
     require_str,
 )
 from ordem_tpk.rules.damage import DamageComponent
-from ordem_tpk.rules.powers import BuffRitual, DamageRitual, HealingRitual
+from ordem_tpk.rules.powers import BuffRitual, DamageRitual, HealingRitual, Hex, HexRitual
 
 SAVES = ("fortitude", "reflexes", "will", "none")
 # partial = a passed save takes the row's pass_damage instead (Inexistir, p. 134).
@@ -39,6 +39,10 @@ BUFF_NUMBERS = (
 BUFF_FLAGS = ("melee_only", "extra_melee_attack", "bars_casting")
 # Row keys besides the effects; element and action document the row.
 BUFF_KEYS = frozenset({"id", "form", "circle", "from_nex", "cost", "to", "element", "action"})
+HEX_NUMBERS = ("attack_dice", "physical_save_dice", "defense")
+HEX_KEYS = frozenset(
+    {"id", "form", "circle", "from_nex", "cost", "element", "action", "save", "on_fail", "on_pass"}
+)
 
 
 @dataclass(frozen=True)
@@ -47,6 +51,7 @@ class RitualRules:
 
     rituals: tuple[DamageRitual, ...] = ()
     buff_rituals: tuple[BuffRitual, ...] = ()
+    hex_rituals: tuple[HexRitual, ...] = ()
     healing_rituals: tuple[HealingRitual, ...] = ()
     dc_base: int = 0
     dc_terms: tuple[str, ...] = ()
@@ -79,6 +84,11 @@ def parse_ritual_rules(powers: Mapping[str, Any]) -> RitualRules:
         rituals=rituals,
         buff_rituals=tuple(
             parse_buff_ritual(entry) for entry in _mappings(powers, "buff_rituals", optional=True)
+        ),
+        hex_rituals=tuple(
+            _checked(replace(hex_ritual, **elements(hex_ritual.element)), unlocks, costs)
+            for entry in _mappings(powers, "hex_rituals", optional=True)
+            for hex_ritual in (parse_hex_ritual(entry),)
         ),
         healing_rituals=healing,
         dc_base=_int(dc, "base", "ritual_dc"),
@@ -141,6 +151,40 @@ def parse_buff_ritual(fields: Mapping[str, Any]) -> BuffRitual:
         to=_require_choice(fields, "to", BUFF_TARGETS, where),
     )
     return replace(buff, **effects)
+
+
+def parse_hex_ritual(fields: Mapping[str, Any]) -> HexRitual:
+    """One hex ritual row (rulebook p. 129, 132): what a failed and a passed save leave on
+    the target; absent numbers are 0, an absent ``on_pass`` leaves nothing.
+
+    ``parse_hex_ritual({"id": "wither", ..., "on_fail": {"defense": -2}}).on_fail.defense``
+    """
+    where = f"hex ritual {require_str(require_key(fields, 'id', 'hex ritual'), 'id')!r}"
+    unknown = sorted(set(fields) - HEX_KEYS)
+    if unknown:
+        raise ValueError(f"{where} has keys {unknown}; expected some of {sorted(HEX_KEYS)}")
+    _require_choice(fields, "action", ACTIONS, where)
+    return HexRitual(
+        ritual_id=fields["id"],
+        form=_require_choice(fields, "form", ("basic", *FORMS), where),
+        circle=_int(fields, "circle", where),
+        from_nex=_int(fields, "from_nex", where),
+        cost=_int(fields, "cost", where),
+        save=_require_choice(fields, "save", SAVES, where),
+        on_fail=_hex(fields, "on_fail", where),
+        on_pass=_hex(fields, "on_pass", where) if "on_pass" in fields else Hex(),
+        element=_require_choice(fields, "element", ELEMENTS, where),
+    )
+
+
+def _hex(fields: Mapping[str, Any], key: str, where: str) -> Hex:
+    numbers = require_mapping(require_key(fields, key, where), f"{where}.{key}")
+    unknown = sorted(set(numbers) - set(HEX_NUMBERS))
+    if unknown:
+        raise ValueError(f"{where}.{key} has keys {unknown}; expected some of {list(HEX_NUMBERS)}")
+    return Hex(
+        **{name: require_int(numbers.get(name, 0), f"{where}.{key}.{name}") for name in HEX_NUMBERS}
+    )
 
 
 def _damage(fields: Mapping[str, Any], key: str, where: str) -> DamageComponent:
@@ -224,7 +268,7 @@ def _heal_roll(heal: Mapping[str, Any], where: str) -> DamageComponent:
     )
 
 
-def _checked[R: (DamageRitual, HealingRitual)](
+def _checked[R: (DamageRitual, HealingRitual, HexRitual)](
     ritual: R, unlocks: Mapping[int, int], costs: Mapping[Any, Any]
 ) -> R:
     expected = (unlocks.get(ritual.circle), costs.get(ritual.circle))

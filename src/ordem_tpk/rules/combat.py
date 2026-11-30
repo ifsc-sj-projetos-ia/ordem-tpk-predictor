@@ -174,7 +174,7 @@ def _take_turn(
         advance_insanity(being, reactions.care.sanity)
     if not begin_turn(being):
         return
-    for _ in range(start_turn(being, order, sanity_payer(rng, reactions))):
+    for _ in range(start_turn(being, order, sanity_payer(rng, reactions), rng)):
         _take_attack_action(rng, being, order, choose_target, reactions)
 
 

@@ -13,7 +13,7 @@ from ordem_tpk.rules.attack import hit_probability
 from ordem_tpk.rules.being import Being, CheckBonus, SustainedRitual
 from ordem_tpk.rules.damage import average_damage_taken, damage_taken, roll_component
 from ordem_tpk.rules.dice import roll_test
-from ordem_tpk.rules.powers import DamageRitual
+from ordem_tpk.rules.powers import DamageRitual, HexRitual
 from ordem_tpk.rules.wounds import apply_damage
 
 SUSTAIN_COST = 1  # rulebook p. 120
@@ -32,7 +32,7 @@ def save_check(being: Being, save: str) -> CheckBonus:
     return saves[save]
 
 
-def element_dice(ritual: DamageRitual, target: Being) -> int:
+def element_dice(ritual: DamageRitual | HexRitual, target: Being) -> int:
     """Dice the target's save against ``ritual`` gains or loses from the elements: fewer
     when the ritual's element oppresses the creature's, more when both match (p. 118).
 
@@ -45,7 +45,7 @@ def element_dice(ritual: DamageRitual, target: Being) -> int:
     return ritual.element_save_dice if target.element == ritual.element else 0
 
 
-def save_chance(ritual: DamageRitual, dc: int, target: Being) -> float:
+def save_chance(ritual: DamageRitual | HexRitual, dc: int, target: Being) -> float:
     """Probability that ``target`` passes its save against ``ritual``.
 
     ``save_chance(decay_discente, 20, zombie) == 0.0`` (no save)
@@ -108,7 +108,7 @@ def tick_sustained(rng: Random, being: Being) -> None:
 
 def _strike(rng: Random, ritual: DamageRitual, dc: int, target: Being, amount: int) -> bool:
     """Apply one strike; True when the target passed its save."""
-    passed = _passes(rng, ritual, dc, target)
+    passed = passes_save(rng, ritual, dc, target)
     if passed:
         amount = amount // 2 if ritual.half_on_save else 0
     if passed and ritual.pass_damage is not None:
@@ -117,7 +117,11 @@ def _strike(rng: Random, ritual: DamageRitual, dc: int, target: Being, amount: i
     return passed
 
 
-def _passes(rng: Random, ritual: DamageRitual, dc: int, target: Being) -> bool:
+def passes_save(rng: Random, ritual: DamageRitual | HexRitual, dc: int, target: Being) -> bool:
+    """Roll ``target``'s save against ``ritual``; never passes a ritual without one.
+
+    ``passes_save(rng, electrocution, 16, zombie)``
+    """
     if ritual.save == NO_SAVE:
         return False
     check = save_check(target, ritual.save)

@@ -88,6 +88,41 @@ class BuffRitual:
 
 
 @dataclass(frozen=True)
+class Hex:
+    """What a hex ritual leaves on one enemy for the scene (conditions, rulebook p. 310-311):
+    d20 lost on its attack tests and on its Fortitude and Reflexes saves (fraco, debilitado),
+    and a Defense change (vulnerável -2)."""
+
+    attack_dice: int = 0
+    physical_save_dice: int = 0
+    defense: int = 0
+
+
+@dataclass(frozen=True)
+class HexRitual:
+    """A ritual that weakens one enemy for the scene, in one form (Espirais da Perdição,
+    Definhar; rulebook p. 129, 132). The target saves with ``save`` against the ritual DC
+    ("none": it cannot) and takes ``on_pass`` instead of ``on_fail`` when it passes; the
+    element fields move its save as a damage ritual's do (p. 118).
+
+    >>> HexRitual("doom_spirals", "basic", 1, 5, 1, "none", Hex(attack_dice=1)).on_pass
+    Hex(attack_dice=0, physical_save_dice=0, defense=0)
+    """
+
+    ritual_id: str
+    form: str
+    circle: int
+    from_nex: int
+    cost: int
+    save: str
+    on_fail: Hex
+    on_pass: Hex = Hex()
+    element: str = ""
+    oppresses: str = ""
+    element_save_dice: int = 0
+
+
+@dataclass(frozen=True)
 class HealingRitual:
     """A healing ritual form (rulebook p. 126, 142): heals ``heal`` HP, or moves up to
     ``transfer_max`` HP from the caster (never below 1 HP) to the target.
@@ -115,6 +150,7 @@ class ClassPowers:
     effort_limits: tuple[tuple[int, int], ...] = ()
     rituals: tuple[DamageRitual, ...] = ()
     buff_rituals: tuple[BuffRitual, ...] = ()
+    hex_rituals: tuple[HexRitual, ...] = ()
     healing_rituals: tuple[HealingRitual, ...] = ()
     ritual_dc_base: int = 0
     # Each term is "effort_limit" or an attribute name (rulebook p. 78, 121).
@@ -132,6 +168,7 @@ class Powers:
     special_attack: tuple[AttackBoost, ...] = ()
     rituals: tuple[DamageRitual, ...] = ()
     buff_rituals: tuple[BuffRitual, ...] = ()
+    hex_rituals: tuple[HexRitual, ...] = ()
     healing_rituals: tuple[HealingRitual, ...] = ()
     ritual_dc: int = 0
     # Trail effects spent or checked during combat (docs/adr/0009); the passive ones are
@@ -176,6 +213,9 @@ def agent_powers(
         special_attack=tuple(step for step in powers.special_attack if nex >= step.from_nex),
         rituals=tuple(ritual for ritual in powers.rituals if nex >= ritual.from_nex),
         buff_rituals=tuple(buff for buff in powers.buff_rituals if nex >= buff.from_nex),
+        hex_rituals=tuple(
+            hex_ritual for hex_ritual in powers.hex_rituals if nex >= hex_ritual.from_nex
+        ),
         healing_rituals=tuple(r for r in powers.healing_rituals if nex >= r.from_nex),
         ritual_dc=powers.ritual_dc_base + sum(dc_terms),
     )

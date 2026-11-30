@@ -72,6 +72,8 @@ commit em que é usado pela primeira vez.
 | Elemento (de ritual ou criatura) | `element` | Sangue, Morte, Conhecimento, Energia ou Medo; pessoas e ameaças genéricas não têm |
 | Elemento opressor | `oppresses` (`element_save_dice`) | Ritual do elemento que oprime o da criatura tira 2 dados do teste de resistência dela; do mesmo elemento, dá 2 |
 | Ritual de buff | `buff_ritual` | Ritual que melhora os números de um membro da party pela cena (Arma Atroz, Aprimorar Físico, Armadura de Sangue, Ódio Incontrolável); custa a ação padrão do ocultista |
+| Ritual de debuff | `hex_ritual` (`Hex`) | Ritual que enfraquece um inimigo pela cena (Espirais da Perdição, Definhar): dados a menos no ataque e em Fortitude e Reflexos, Defesa a menos; custa a ação padrão do ocultista |
+| Fraco, debilitado, vulnerável, fatigado, exausto | `physical_save_dice`, `attack_dice`, `defense` (`Hex`) | Condições que um ritual de debuff deixa: –1d20 ou –2d20 em testes de Agilidade, Força e Vigor; –2 na Defesa; fatigado = fraco + vulnerável; exausto = debilitado + lento + vulnerável |
 | Resistência parcial | `partial` (`pass_damage`) | Quem passa no teste sofre um dano menor fixo do ritual, em vez da metade (Inexistir) |
 
 ## Combate

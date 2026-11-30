@@ -12,6 +12,8 @@ follow what a sensible player of each trail does, in this order:
   (each ally acts once more, for this agent's action), Discurso Motivador (the party's
   tests get dice for the scene, for this agent's action), the occultist's buff rituals (a
   party member's numbers for the scene, for this agent's action, ``rules.ritual_buffs``),
+  the hex rituals (an enemy's numbers for the scene, for this agent's action,
+  ``rules.ritual_hexes``),
   Amaldiçoar Arma (scene, as a move action). A scene buff counts ``SCENE_ROUNDS`` rounds of
   gain;
 - on each weapon attack: the Aniquilador's techniques (Letal, Destruidor, Perfurante), the
@@ -40,9 +42,10 @@ from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side
 from ordem_tpk.rules.damage import DamageComponent
 from ordem_tpk.rules.healing import CareTurn, care_options
 from ordem_tpk.rules.policy import OPTIMAL_POLICY
-from ordem_tpk.rules.powers import BuffRitual, DamageRitual
+from ordem_tpk.rules.powers import BuffRitual, DamageRitual, HexRitual
 from ordem_tpk.rules.reactions import CombatReactions
 from ordem_tpk.rules.ritual_buffs import apply_buff, buff_candidates
+from ordem_tpk.rules.ritual_hexes import cast_hex, hex_candidates
 from ordem_tpk.rules.rituals import cast_ritual, expected_ritual_damage
 from ordem_tpk.rules.sanity import pay_ritual_sanity
 from ordem_tpk.rules.scoring import SCENE_ROUNDS, Option, best_option
@@ -60,7 +63,7 @@ BOOST_KINDS = frozenset(
 IGNORE_ALL_RESISTANCE = 10**6
 FREE_RITUAL = "ritual_as_free_action"
 # Turn-start options that are ritual casts, by name prefix: they cost SAN (p. 121).
-TURN_START_RITUALS = ("buff:", "curse_weapon")
+TURN_START_RITUALS = ("buff:", "hex:", "curse_weapon")
 
 
 @dataclass(frozen=True)
@@ -105,9 +108,12 @@ def attack_value(attack: Attack, target: Being) -> float:
 SanityPayer = Callable[[Being, int], None] | None
 
 
-def start_turn(being: Being, order: Sequence[Being], pay_sanity: SanityPayer = None) -> int:
+def start_turn(
+    being: Being, order: Sequence[Being], pay_sanity: SanityPayer = None, rng: Random | None = None
+) -> int:
     """Reset the turn's PE count, buy what the turn start offers, and return how many
     standard actions the being takes this turn; rituals it buys go through ``pay_sanity``.
+    Hex rituals need ``rng`` for the target's save and are not offered without it.
 
     ``start_turn(operator_at_nex_65, order)`` -> 2 after Surto de Adrenalina.
     """
@@ -120,19 +126,28 @@ def start_turn(being: Being, order: Sequence[Being], pay_sanity: SanityPayer = N
     state.turns += 1
     actions, state.granted_actions = 1 + state.granted_actions, 0
     enemies = enemies_of(being, order)
-    if not (being.powers.trail_effects or being.powers.buff_rituals) or not enemies:
+    powers = being.powers
+    if not (powers.trail_effects or powers.buff_rituals or powers.hex_rituals) or not enemies:
         return actions
     if state.turns == 1:
         starts = effects_of(being, "extra_action")
         actions += sum(effect.frequency == "combat_start" for effect in starts)
-    return _buy_turn_start(being, allies_of(being, order), enemies, actions, pay_sanity)
+    party = allies_of(being, order)
+    return _buy_turn_start(being, (party, enemies), actions, pay_sanity, rng)
 
 
 def _buy_turn_start(
-    being: Being, allies: list[Being], enemies: list[Being], actions: int, pay_sanity: SanityPayer
+    being: Being,
+    sides: tuple[list[Being], list[Being]],
+    actions: int,
+    pay_sanity: SanityPayer,
+    rng: Random | None,
 ) -> int:
+    allies, enemies = sides
     while True:
         options = _turn_start_options(being, allies, enemies, actions)
+        if rng is not None and actions >= 1:
+            options += _hex_options(rng, being, [being, *allies], enemies)
         option = best_option((o for o in options if can_spend(being, o.cost)), being.policy)
         if option is None:
             return actions
@@ -148,7 +163,7 @@ def _turn_start_options(
     target = min(enemies, key=lambda enemy: enemy.hit_points)
     # The agent's own turn is what an action-costing option gives up; skip it when unused.
     own_kinds = {"extra_action", "dice_bonus"}
-    uses_own = bool(being.powers.buff_rituals) or any(
+    uses_own = bool(being.powers.buff_rituals or being.powers.hex_rituals) or any(
         effect.kind in own_kinds for effect in being.powers.trail_effects
     )
     own = expected_turn_damage(being, target) if uses_own else 0.0
@@ -170,6 +185,30 @@ def _buff_options(
         )
         for buff, member, gain in buff_candidates(being, party, enemies, target)
     ]
+
+
+def _hex_options(
+    rng: Random, being: Being, party: list[Being], enemies: list[Being]
+) -> list[Option[Callable[[], int]]]:
+    target = min(enemies, key=lambda enemy: enemy.hit_points)
+    own = expected_turn_damage(being, target)
+    return [
+        Option(
+            f"hex:{hexed.ritual_id}",
+            hexed.cost,
+            SCENE_ROUNDS * gain - own,
+            _hexer(rng, being, hexed, enemy),
+        )
+        for hexed, enemy, gain in hex_candidates(being, party, enemies)
+    ]
+
+
+def _hexer(rng: Random, being: Being, hex_ritual: HexRitual, enemy: Being) -> Callable[[], int]:
+    def cast() -> int:
+        cast_hex(rng, being, hex_ritual, enemy)
+        return -1
+
+    return cast
 
 
 def _buffer(buff: BuffRitual, member: Being) -> Callable[[], int]:

@@ -383,6 +383,29 @@ buff_rituals:
   - {id: uncontrollable_hatred, element: blood, form: basic, circle: 1, from_nex: 5, cost: 1, action: standard, to: any, melee_only: true, attack_bonus: 2, damage_bonus: 2, physical_resistance: 5, bars_casting: true}  # odio incontrolavel, p. 136
   - {id: uncontrollable_hatred, element: blood, form: discente, circle: 1, from_nex: 5, cost: 3, action: standard, to: any, melee_only: true, attack_bonus: 2, damage_bonus: 2, physical_resistance: 5, bars_casting: true, extra_melee_attack: true}  # p. 136
 
+# Occultist hex rituals: one enemy weakened for the scene, at the cost of the caster's
+# standard action (docs/adr/0017). One row per form; as in healing_rituals, an advanced form's
+# circle is the one it requires and its cost the base plus the form's extra PE.  # p. 121
+# save: none or the save that picks on_pass over on_fail. Each outcome lists the d20 the
+# target loses on attack tests (attack_dice) and on Fortitude and Reflexes (physical_save_dice)
+# and its Defense change.
+# Conditions (p. 310-311): fraco = -1d20 in Agility, Strength and Vigor tests; debilitado =
+# -2d20 in them; vulneravel = -2 Defense; fatigado = fraco + vulneravel; exausto = debilitado,
+# lento and vulneravel (lento only halves movement, nothing without a map). Attack tests (Luta
+# on Strength, Pontaria on Agility) and Fortitude and Reflexes roll those attributes' dice.
+# Left out: Contencao Fantasmagorica (p. 127; agarrado until the target spends its action to
+# break free), Zerar Entropia (p. 143; a creature only at 4th circle), and the control rituals
+# that take only a person (Perturbacao, Enfeiticar, Controle Mental).
+hex_rituals:
+  # Espirais da Perdicao: no save, -1d20 on attack tests.
+  - {id: doom_spirals, element: death, form: basic, circle: 1, from_nex: 5, cost: 1, action: standard, save: none, on_fail: {attack_dice: 1}}  # espirais da perdicao, p. 132
+  # Discente (+2 PE): -2d20; needs 2nd circle.
+  - {id: doom_spirals, element: death, form: discente, circle: 2, from_nex: 25, cost: 3, action: standard, save: none, on_fail: {attack_dice: 2}}  # p. 132
+  # Definhar: fatigado; a passed Fortitude save leaves it vulneravel.
+  - {id: wither, element: death, form: basic, circle: 1, from_nex: 5, cost: 1, action: standard, save: fortitude, on_fail: {attack_dice: 1, physical_save_dice: 1, defense: -2}, on_pass: {defense: -2}}  # definhar, p. 129
+  # Discente (+2 PE): exausto; a passed save leaves it fatigado. Needs 2nd circle.
+  - {id: wither, element: death, form: discente, circle: 2, from_nex: 25, cost: 3, action: standard, save: fortitude, on_fail: {attack_dice: 2, physical_save_dice: 2, defense: -2}, on_pass: {attack_dice: 1, physical_save_dice: 1, defense: -2}}  # p. 129
+
 # Element against creature: a ritual of the element that oppresses the creature's makes
 # its save lose 2 dice; a ritual of the creature's own element gives it 2 more. Fear is
 # neutral: it oppresses nothing and nothing oppresses it.  # p. 118
