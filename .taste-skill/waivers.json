@@ -21,7 +21,7 @@
   },
   {
     "check": "heading-scale",
-    "target": "p.result__pct",
+    "target": "p.result-pct",
     "reason": "the brief makes the probability the hero (a huge percentage read at a glance, F1-timing style); the h1 is only the app's title line"
   }
 ]
