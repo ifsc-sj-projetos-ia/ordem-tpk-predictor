@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import type { AgentSheet, Catalog, TpkApi } from "../api/types";
 import { CLASS_ORDER } from "../shared/labels";
 import { TopBar } from "../shared/TopBar";
@@ -12,13 +12,23 @@ import { usePrediction, useSimulation } from "./usePrediction";
 
 export function CalculatorPage() {
   const backend = useBackend();
+  useEffect(() => {
+    document.title = "Ordem · TPK: calculadora de risco para mestres de Ordem Paranormal";
+  }, []);
   return (
     <>
-      <TopBar screen="calculator" mocked={backend.status === "ready" && backend.api.mocked} />
-      <section className="hero calc" data-enter aria-labelledby="calc-title">
-        <div className="wrap">
-          <div className="hero-text calc__grid">
-            <h1 id="calc-title" className="calc__title">
+      <TopBar mocked={backend.status === "ready" && backend.api.mocked} />
+      <section
+        className="hero calc max-xl:h-auto max-xl:min-h-svh"
+        data-enter
+        aria-labelledby="calc-title"
+      >
+        <div className="wrap max-xl:h-auto">
+          <div className="hero-text grid grid-cols-12 gap-x-[var(--gutter)] gap-y-4 max-sm:flex max-sm:flex-col xl:h-full xl:grid-rows-[auto_minmax(0,1fr)]">
+            <h1
+              id="calc-title"
+              className="col-span-full text-[22px] font-medium tracking-[-0.02em] sm:text-h3"
+            >
               Risco de TPK para mestres de Ordem Paranormal
             </h1>
             {backend.status === "ready" ? (
@@ -40,12 +50,12 @@ function BackendStatus({
 }) {
   if (backend.status === "loading")
     return (
-      <p className="calc__status" role="status">
+      <p className="col-span-full text-muted" role="status">
         Carregando o catálogo…
       </p>
     );
   return (
-    <div className="calc__status" role="alert">
+    <div className="col-span-full grid justify-items-start gap-4 text-muted" role="alert">
       <p>O servidor não respondeu. Rode o backend e tente de novo.</p>
       <button type="button" className="btn btn--secondary" onClick={backend.retry}>
         Tentar de novo
@@ -70,10 +80,7 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
     };
   }, [api, catalog]);
 
-  const problems = useMemo(
-    () => (prediction.status === "ready" ? prediction.prediction.problems : []),
-    [prediction],
-  );
+  const problems = prediction.prediction?.problems ?? [];
 
   const addAgent = async () => {
     const cls = CLASS_ORDER[encounter.party.length % CLASS_ORDER.length] ?? "combatant";

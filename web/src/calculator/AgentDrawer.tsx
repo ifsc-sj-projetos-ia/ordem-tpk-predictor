@@ -1,4 +1,7 @@
-import { useEffect, useRef } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import * as ToggleGroup from "@radix-ui/react-toggle-group";
+import { X } from "lucide-react";
+import type { ReactNode } from "react";
 import type {
   AgentSheet,
   AttributeId,
@@ -8,7 +11,10 @@ import type {
   Problem,
   TpkApi,
 } from "../api/types";
+import { cn } from "../shared/cn";
 import { ATTRIBUTES, CLASS_ORDER, GRADE_LEVELS, GRADES } from "../shared/labels";
+import { iconButton } from "../shared/TopBar";
+import { FieldErrors, NexChips, Stepper } from "../shared/ui";
 import { agentField, messagesAt } from "./problems";
 
 interface AgentDrawerProps {
@@ -28,28 +34,25 @@ export function withClass(agent: AgentSheet, cls: ClassId, catalog: Catalog): Ag
   const weapon = allowed.weapons.includes(agent.weapon)
     ? agent.weapon
     : (allowed.weapons[0] ?? agent.weapon);
-  const protection =
-    agent.protection !== null && allowed.protections.includes(agent.protection)
-      ? agent.protection
-      : null;
-  return { ...agent, class: cls, weapon, protection };
+  const kept = agent.protection && allowed.protections.includes(agent.protection);
+  return withProtection({ ...agent, class: cls, weapon }, kept ? agent.protection : undefined);
 }
 
-export function AgentDrawer({
-  api,
-  catalog,
-  agent,
-  index,
-  problems,
-  onChange,
-  onClose,
-}: AgentDrawerProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current;
-    if (element && !element.open) element.showModal?.();
-  }, []);
+/** The sheet with this protection, or with no `protection` key at all (the API never sends null). */
+export function withProtection(agent: AgentSheet, protection?: string): AgentSheet {
+  const rest = { ...agent };
+  delete rest.protection;
+  return protection ? { ...rest, protection } : rest;
+}
 
+const fieldLabel = "mb-2 p-0 text-small font-medium text-muted";
+const control =
+  "h-12 rounded-sm border border-line-strong bg-panel px-3 text-body text-ink transition-[border-color,box-shadow] duration-150 focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--action)_25%,transparent)]";
+const segment =
+  "min-h-11 flex-1 cursor-pointer border-l border-line-strong bg-transparent px-2 text-small text-ink transition-colors duration-150 first:border-l-0 hover:bg-ink/8 data-[state=on]:bg-ink data-[state=on]:text-bg";
+
+export function AgentDrawer(props: AgentDrawerProps) {
+  const { api, catalog, agent, index, problems, onChange, onClose } = props;
   const field = (path: string) => messagesAt(problems, agentField(index, path));
   const cls = catalog.classes.find((c) => c.id === agent.class);
   const weapons = catalog.weapons.filter((w) => cls?.weapons.includes(w.id));
@@ -62,181 +65,172 @@ export function AgentDrawer({
     onChange({ ...(await api.suggestAgent(agent.class, agent.nex)), name: agent.name });
 
   return (
-    <dialog ref={dialog} className="drawer" aria-labelledby="drawer-h" onClose={onClose}>
-      <div className="drawer__head">
-        <h2 id="drawer-h" className="drawer__title">
-          Ficha de {agent.name}
-        </h2>
-        <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar a ficha">
-          <svg viewBox="0 0 12 12" aria-hidden="true">
-            <path
-              d="M3 3l6 6M9 3l-6 6"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
-      </div>
-
-      <div className="drawer__body">
-        <div className="field">
-          <label htmlFor="agent-name">Nome</label>
-          <input
-            id="agent-name"
-            type="text"
-            value={agent.name}
-            onChange={(event) => onChange({ ...agent, name: event.target.value })}
-          />
-        </div>
-
-        <fieldset className="field">
-          <legend>Classe</legend>
-          <div className="segmented">
-            {CLASS_ORDER.map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={agent.class === id}
-                onClick={() => onChange(withClass(agent, id, catalog))}
-              >
-                {catalog.classes.find((c) => c.id === id)?.label ?? id}
-              </button>
-            ))}
+    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/55" />
+        <Dialog.Content
+          className="fixed inset-y-0 right-0 z-[61] flex h-dvh w-[min(480px,100vw)] animate-drawer-in flex-col border-l border-hairline bg-bg text-ink motion-reduce:animate-none"
+          aria-describedby={undefined}
+        >
+          <div className="flex items-center justify-between gap-4 border-b border-hairline px-6 py-4">
+            <Dialog.Title className="text-[22px] font-medium">Ficha de {agent.name}</Dialog.Title>
+            <Dialog.Close className={iconButton} aria-label="Fechar a ficha">
+              <X className="size-[18px]" aria-hidden="true" />
+            </Dialog.Close>
           </div>
-        </fieldset>
 
-        <fieldset className="field">
-          <legend>NEX</legend>
-          <div className="nex-chips nex-chips--wrap">
-            {catalog.nex_levels.map((level) => (
-              <button
-                key={level}
-                type="button"
-                className="chip num"
-                aria-pressed={agent.nex === level}
-                onClick={() => onChange({ ...agent, nex: level })}
+          <div className="grid flex-1 content-start gap-6 overflow-y-auto p-6">
+            <div className="grid gap-2">
+              <label htmlFor="agent-name" className={fieldLabel}>
+                Nome
+              </label>
+              <input
+                id="agent-name"
+                type="text"
+                value={agent.name}
+                onChange={(event) => onChange({ ...agent, name: event.target.value })}
+                className={control}
+              />
+            </div>
+
+            <Group legend="Classe">
+              <ToggleGroup.Root
+                type="single"
+                value={agent.class}
+                onValueChange={(value) =>
+                  value && onChange(withClass(agent, value as ClassId, catalog))
+                }
+                aria-label="Classe"
+                className="flex overflow-hidden rounded-sm border border-line-strong"
               >
-                {level}
-              </button>
-            ))}
-          </div>
-          <FieldErrors messages={field("nex")} />
-        </fieldset>
+                {CLASS_ORDER.map((id) => (
+                  <ToggleGroup.Item key={id} value={id} className={segment}>
+                    {catalog.classes.find((c) => c.id === id)?.label ?? id}
+                  </ToggleGroup.Item>
+                ))}
+              </ToggleGroup.Root>
+            </Group>
 
-        <fieldset className="field">
-          <legend>Atributos</legend>
-          <div className="attr-grid">
-            {ATTRIBUTES.map((attribute) => (
-              <div
-                key={attribute.id}
-                className="attr-edit"
-                data-invalid={field(`attributes.${attribute.id}`).length > 0 || undefined}
-              >
-                <span className="attr-edit__label">{attribute.label}</span>
-                <span className="stepper">
-                  <button
-                    type="button"
-                    aria-label={`Diminuir ${attribute.label}`}
-                    disabled={agent.attributes[attribute.id] <= 0}
-                    onClick={() => setAttribute(attribute.id, agent.attributes[attribute.id] - 1)}
-                  >
-                    −
-                  </button>
-                  <span className="stepper__value num">{agent.attributes[attribute.id]}</span>
-                  <button
-                    type="button"
-                    aria-label={`Aumentar ${attribute.label}`}
-                    disabled={agent.attributes[attribute.id] >= 5}
-                    onClick={() => setAttribute(attribute.id, agent.attributes[attribute.id] + 1)}
-                  >
-                    +
-                  </button>
-                </span>
-                <FieldErrors messages={field(`attributes.${attribute.id}`)} />
-              </div>
-            ))}
-          </div>
-          <FieldErrors messages={field("attributes")} />
-        </fieldset>
+            <Group legend="NEX">
+              <NexChips
+                levels={catalog.nex_levels}
+                current={agent.nex}
+                onPick={(nex) => onChange({ ...agent, nex })}
+                label={`NEX de ${agent.name}`}
+              />
+              <FieldErrors messages={field("nex")} />
+            </Group>
 
-        <fieldset className="field">
-          <legend>Perícias</legend>
-          <div className="grade-grid">
-            {GRADES.map((grade) => (
-              <div key={grade.id} className="grade-row">
-                <span className="grade-row__label">{grade.label}</span>
-                <div className="segmented segmented--small" role="group" aria-label={grade.label}>
-                  {GRADE_LEVELS.map((level) => (
-                    <button
-                      key={level.value}
-                      type="button"
-                      aria-pressed={agent.grades[grade.id] === level.value}
-                      title={level.label}
-                      onClick={() => setGrade(grade.id, level.value)}
+            <Group legend="Atributos">
+              <div className="grid gap-2">
+                {ATTRIBUTES.map((attribute) => {
+                  const errors = field(`attributes.${attribute.id}`);
+                  return (
+                    <div
+                      key={attribute.id}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1"
                     >
-                      {level.label}
-                    </button>
-                  ))}
-                </div>
-                <FieldErrors messages={field(`grades.${grade.id}`)} />
+                      <span>{attribute.label}</span>
+                      <Stepper
+                        value={agent.attributes[attribute.id]}
+                        max={5}
+                        onChange={(value) => setAttribute(attribute.id, value)}
+                        decreaseLabel={`Diminuir ${attribute.label}`}
+                        increaseLabel={`Aumentar ${attribute.label}`}
+                        invalid={errors.length > 0}
+                      />
+                      <FieldErrors messages={errors} className="col-span-full" />
+                    </div>
+                  );
+                })}
               </div>
-            ))}
+              <FieldErrors messages={field("attributes")} />
+            </Group>
+
+            <Group legend="Perícias">
+              <div className="grid gap-3">
+                {GRADES.map((grade) => (
+                  <div key={grade.id} className="grid gap-1">
+                    <span className="text-small">{grade.label}</span>
+                    <ToggleGroup.Root
+                      type="single"
+                      value={String(agent.grades[grade.id])}
+                      onValueChange={(value) => value && setGrade(grade.id, Number(value))}
+                      aria-label={grade.label}
+                      className="flex overflow-hidden rounded-sm border border-line-strong"
+                    >
+                      {GRADE_LEVELS.map((level) => (
+                        <ToggleGroup.Item
+                          key={level.value}
+                          value={String(level.value)}
+                          className={cn(segment, "text-label")}
+                        >
+                          {level.label}
+                        </ToggleGroup.Item>
+                      ))}
+                    </ToggleGroup.Root>
+                    <FieldErrors messages={field(`grades.${grade.id}`)} />
+                  </div>
+                ))}
+              </div>
+            </Group>
+
+            <div className="grid gap-2">
+              <label htmlFor="agent-weapon" className={fieldLabel}>
+                Arma
+              </label>
+              <select
+                id="agent-weapon"
+                value={agent.weapon}
+                onChange={(event) => onChange({ ...agent, weapon: event.target.value })}
+                className={control}
+              >
+                {weapons.map((weapon) => (
+                  <option key={weapon.id} value={weapon.id}>
+                    {weapon.label} · {weapon.damage} · {weapon.critical}
+                  </option>
+                ))}
+              </select>
+              <FieldErrors messages={field("weapon")} />
+            </div>
+
+            <div className="grid gap-2">
+              <label htmlFor="agent-protection" className={fieldLabel}>
+                Proteção
+              </label>
+              <select
+                id="agent-protection"
+                value={agent.protection ?? ""}
+                onChange={(event) => onChange(withProtection(agent, event.target.value))}
+                className={control}
+              >
+                <option value="">Nenhuma</option>
+                {protections.map((protection) => (
+                  <option key={protection.id} value={protection.id}>
+                    {protection.label} · Defesa +{protection.defense}
+                  </option>
+                ))}
+              </select>
+              <FieldErrors messages={field("protection")} />
+            </div>
           </div>
-        </fieldset>
 
-        <div className="field">
-          <label htmlFor="agent-weapon">Arma</label>
-          <select
-            id="agent-weapon"
-            value={agent.weapon}
-            onChange={(event) => onChange({ ...agent, weapon: event.target.value })}
-          >
-            {weapons.map((weapon) => (
-              <option key={weapon.id} value={weapon.id}>
-                {weapon.label} · {weapon.damage} · {weapon.critical}
-              </option>
-            ))}
-          </select>
-          <FieldErrors messages={field("weapon")} />
-        </div>
-
-        <div className="field">
-          <label htmlFor="agent-protection">Proteção</label>
-          <select
-            id="agent-protection"
-            value={agent.protection ?? ""}
-            onChange={(event) => onChange({ ...agent, protection: event.target.value || null })}
-          >
-            <option value="">Nenhuma</option>
-            {protections.map((protection) => (
-              <option key={protection.id} value={protection.id}>
-                {protection.label} · Defesa +{protection.defense}
-              </option>
-            ))}
-          </select>
-          <FieldErrors messages={field("protection")} />
-        </div>
-      </div>
-
-      <div className="drawer__foot">
-        <button type="button" className="btn btn--secondary" onClick={suggest}>
-          Usar ficha sugerida
-        </button>
-      </div>
-    </dialog>
+          <div className="border-t border-hairline px-6 py-4">
+            <button type="button" className="btn btn--secondary" onClick={suggest}>
+              Usar ficha sugerida
+            </button>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
-function FieldErrors({ messages }: { messages: string[] }) {
-  if (!messages.length) return null;
+function Group({ legend, children }: { legend: string; children: ReactNode }) {
   return (
-    <>
-      {messages.map((message) => (
-        <p key={message} className="field-error">
-          {message}
-        </p>
-      ))}
-    </>
+    <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
+      <legend className={fieldLabel}>{legend}</legend>
+      {children}
+    </fieldset>
   );
 }

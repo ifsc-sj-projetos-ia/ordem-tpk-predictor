@@ -17,10 +17,12 @@ import type {
   Encounter,
   Notice,
   Prediction,
+  PresentationEncounter,
   PresentationScript,
   Presets,
   Simulation,
   SimulationRequest,
+  ThreatPick,
   TpkApi,
 } from "./types";
 
@@ -111,42 +113,49 @@ export class MockTpkApi implements TpkApi {
   }
 
   async presentation(): Promise<PresentationScript> {
+    const encounter = (
+      key: string,
+      role: PresentationEncounter["role"],
+      title: string,
+      threats: ThreatPick[],
+    ): PresentationEncounter => ({
+      key,
+      role,
+      title,
+      story: "Quatro agentes de NEX 15% contra o roteiro de exemplo.",
+      takeaway: "Texto de exemplo: o servidor traz o fechamento de cada combate.",
+      party: party(FULL_PARTY, 15),
+      threats,
+    });
     return {
+      source: "generic",
+      simulations: 1000,
+      seed: 2026,
       encounters: [
-        {
-          id: "balanced_but_deadly",
-          role: "book_says_balanced_but_deadly",
-          party: party(FULL_PARTY, 25),
-          threats: [
+        encounter(
+          "balanced_but_deadly",
+          "book_says_balanced_but_deadly",
+          "Equilibrado pelo livro",
+          [
             { id: "generic_vd_60", count: 1 },
-            { id: "generic_vd_20", count: 2 },
+            { id: "generic_vd_10", count: 1 },
           ],
-        },
-        {
-          id: "easy",
-          role: "easy",
-          party: party(FULL_PARTY, 10),
-          threats: [{ id: "generic_vd_10", count: 1 }],
-        },
-        {
-          id: "near_certain_tpk",
-          role: "near_certain_tpk",
-          party: party(["combatant", "occultist"], 40),
-          threats: [{ id: "generic_vd_80", count: 2 }],
-        },
+        ),
+        encounter("clearly_easy", "easy", "Um combate tranquilo", [
+          { id: "generic_vd_10", count: 1 },
+        ]),
+        encounter("near_certain_tpk", "near_certain_tpk", "TPK quase certo", [
+          { id: "generic_vd_80", count: 1 },
+          { id: "generic_vd_60", count: 1 },
+        ]),
       ],
-      metrics: {
-        train_encounters: 40000,
-        test_encounters: 10000,
-        labels: {
-          tpk: {
-            test_metrics: {
-              rulebook: { roc_auc: 0.71, pr_auc: 0.58, brier: 0.21, log_loss: 0.62 },
-              boosting_calibrated: { roc_auc: 0.93, pr_auc: 0.89, brier: 0.09, log_loss: 0.29 },
-            },
-            reference_error: { rulebook: 0.19, boosting_calibrated: 0.04 },
-          },
-        },
+      scoreboard: {
+        columns: ["Medida (rótulo TPK)", "Regra do livro (p. 177)", "Modelo treinado"],
+        rows: [
+          ["Separa encontros perigosos de seguros (AUC; 1 é perfeito)", "0,71", "0,93"],
+          ["Erro médio contra 500 simulações (menor é melhor)", "0,19", "0,04"],
+        ],
+        caption: "Valores de exemplo: o servidor traz as métricas do treino.",
       },
     };
   }
@@ -196,8 +205,8 @@ function notices(band: string, tpk: number, ratio: number): Notice[] {
     });
   if (ratio > 2.75)
     list.push({
-      id: "out_of_range",
-      text: "Encontro fora da faixa de treino: trate o número com cautela.",
+      id: "outside_training",
+      text: "Encontro fora do que o modelo viu no treino: trate o número com cautela.",
     });
   return list;
 }

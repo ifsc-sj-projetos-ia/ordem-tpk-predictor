@@ -1,18 +1,18 @@
+import { Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { NavLink } from "react-router";
+import { cn } from "./cn";
 import { Mark } from "./Mark";
 import { applyTheme, rememberTheme, safeLocalStorage, type Theme } from "./theme";
 
-type Screen = "calculator" | "presentation";
-
 interface TopBarProps {
-  screen: Screen;
   mocked: boolean;
 }
 
-const LINKS: Array<{ screen: Screen; href: string; label: string }> = [
-  { screen: "calculator", href: "/", label: "Calculadora" },
-  { screen: "presentation", href: "/apresentacao/", label: "Apresentação" },
+const LINKS = [
+  { to: "/", label: "Calculadora" },
+  { to: "/apresentacao", label: "Apresentação" },
 ];
 
 /**
@@ -29,33 +29,44 @@ export function TopBar(props: TopBarProps) {
   );
 }
 
-function TopBarContent({ screen, mocked }: TopBarProps) {
+function TopBarContent({ mocked }: TopBarProps) {
   return (
-    <div className="wrap topbar">
+    <div className="wrap flex h-full items-center gap-2 sm:gap-6">
       <a className="skip-link" href="#top">
         Pular para o conteúdo
       </a>
-      <a className="nav__logo" href="/" aria-label="Ordem · TPK, calculadora">
-        <Mark className="topbar__mark" />
-        <span>Ordem · TPK</span>
-      </a>
-      <nav className="topbar__links" aria-label="Telas">
+      <NavLink
+        className="nav__logo gap-3 text-lg tracking-normal"
+        to="/"
+        aria-label="Ordem · TPK, calculadora"
+      >
+        <Mark className="size-[22px] text-accent" />
+        <span className="max-sm:hidden">Ordem · TPK</span>
+      </NavLink>
+      <nav className="ml-auto flex items-center sm:gap-1" aria-label="Telas">
         {LINKS.map((link) => (
-          <a
-            key={link.screen}
-            className="nav__link"
-            href={link.href}
-            aria-current={link.screen === screen ? "page" : undefined}
+          <NavLink
+            key={link.to}
+            to={link.to}
+            end
+            className="nav__link h-11 max-sm:px-1.5 max-sm:text-label max-sm:before:inset-x-1.5 max-sm:aria-[current=page]:after:inset-x-1.5"
           >
             {link.label}
-          </a>
+          </NavLink>
         ))}
       </nav>
-      {mocked && <span className="topbar__badge">dados de exemplo</span>}
+      {mocked && (
+        <span className="whitespace-nowrap rounded-sm border border-dashed border-line-strong px-2 py-1.5 text-label leading-none text-muted max-sm:hidden">
+          dados de exemplo
+        </span>
+      )}
       <ThemeToggle />
     </div>
   );
 }
+
+export const iconButton =
+  "inline-grid size-11 flex-none cursor-pointer place-items-center rounded-[var(--r-btn)] border border-line-strong bg-transparent text-ink transition-colors duration-150 hover:bg-ink/8 active:translate-y-px active:scale-[.985]";
 
 function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(() =>
@@ -67,43 +78,16 @@ function ThemeToggle() {
     rememberTheme(safeLocalStorage(), next);
     setTheme(next);
   };
+  const Icon = theme === "dark" ? Sun : Moon;
   return (
     <button
       type="button"
-      className="icon-btn"
+      className={cn(iconButton)}
       onClick={toggle}
       aria-label={next === "light" ? "Usar tema claro" : "Usar tema escuro"}
       aria-pressed={theme === "light"}
     >
-      {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+      <Icon className="size-[18px]" strokeWidth={1.5} aria-hidden="true" />
     </button>
-  );
-}
-
-function SunIcon() {
-  return (
-    <svg viewBox="0 0 18 18" aria-hidden="true">
-      <circle cx="9" cy="9" r="3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2M3.7 3.7l1.4 1.4M12.9 12.9l1.4 1.4M3.7 14.3l1.4-1.4M12.9 5.1l1.4-1.4"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function MoonIcon() {
-  return (
-    <svg viewBox="0 0 18 18" aria-hidden="true">
-      <path
-        d="M14.5 11.2A6 6 0 0 1 6.8 3.5a6 6 0 1 0 7.7 7.7z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }

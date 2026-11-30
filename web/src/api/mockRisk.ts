@@ -45,7 +45,7 @@ export function bookVerdict(encounter: Encounter, catalog: Catalog): BookVerdict
 function pressure(encounter: Encounter, catalog: Catalog): number {
   const { ratio } = bookVerdict(encounter, catalog);
   const meanNex = encounter.party.length ? nexSum(encounter) / encounter.party.length : 0;
-  const armored = encounter.party.filter((agent) => agent.protection !== null).length;
+  const armored = encounter.party.filter((agent) => agent.protection !== undefined).length;
   const armorShare = encounter.party.length ? armored / encounter.party.length : 0;
   const smallParty = Math.max(0, 3 - encounter.party.length) * 0.25;
   return ratio * (1 + meanNex / 40) + smallParty - armorShare * 0.15;
@@ -71,7 +71,7 @@ export function mockFactors(encounter: Encounter, catalog: Catalog): Factor[] {
     factors.push({ text: "Sem rituais e poderes, NEX alto rende menos aqui.", direction: "up" });
   if (encounter.party.length <= 2)
     factors.push({ text: "Grupo pequeno: cada agente recebe mais ataques.", direction: "up" });
-  if (encounter.party.some((agent) => agent.protection !== null))
+  if (encounter.party.some((agent) => agent.protection !== undefined))
     factors.push({ text: "Proteção faz parte dos ataques errar.", direction: "down" });
   return factors.slice(0, 3);
 }

@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import { MockTpkApi } from "../api/mock";
+import { renderScreen } from "../test-render";
 import { MOCK_CATALOG } from "../api/mockCatalog";
 import { Presentation } from "./PresentationPage";
-import { mainModelName, metricRows } from "./script";
 import { buildSteps, isRevealed, keyDelta, moveStep, stepFromHash, stepHash } from "./steps";
 
 describe("steps", () => {
@@ -47,33 +47,11 @@ describe("steps", () => {
   });
 });
 
-describe("metric rows", () => {
-  it("puts the shipped model against the rulebook in plain words", async () => {
-    const script = await new MockTpkApi().presentation();
-    const rows = metricRows(script.metrics!);
-    expect(rows[0]).toEqual({
-      label: "Acerta qual de dois combates é o mais perigoso",
-      rulebook: "71%",
-      model: "93%",
-    });
-    expect(rows[1]).toMatchObject({ rulebook: "19,0 p.p.", model: "4,0 p.p." });
-  });
-
-  it("falls back to the best other model", () => {
-    const auc: Record<string, number> = { logistic: 0.8, random_forest: 0.9 };
-    expect(mainModelName(["rulebook", "logistic", "random_forest"], (n) => auc[n] ?? 0)).toBe(
-      "random_forest",
-    );
-  });
-});
-
 describe("Presentation", () => {
   const noSleep = async () => undefined;
-  // The component keeps its step in the address; each test starts from the intro.
-  beforeEach(() => window.history.replaceState(null, "", "/apresentacao/"));
 
   it("walks the script with the keyboard and the buttons", async () => {
-    render(<Presentation api={new MockTpkApi(undefined, noSleep)} catalog={MOCK_CATALOG} />);
+    renderScreen(<Presentation api={new MockTpkApi(undefined, noSleep)} catalog={MOCK_CATALOG} />);
     expect(await screen.findByText("1 / 20")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(await screen.findByText("Equilibrado pelo livro")).toBeInTheDocument();
@@ -84,11 +62,12 @@ describe("Presentation", () => {
     expect(screen.getByText("2 / 20")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "End" });
     expect(await screen.findByText("Modelo contra a regra do livro")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Modelo treinado" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Próximo" })).toBeDisabled();
   });
 
   it("runs the live simulation at the simulator step", async () => {
-    render(<Presentation api={new MockTpkApi(undefined, noSleep)} catalog={MOCK_CATALOG} />);
+    renderScreen(<Presentation api={new MockTpkApi(undefined, noSleep)} catalog={MOCK_CATALOG} />);
     await screen.findByText("1 / 20");
     for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(await screen.findByText(/\d+(–\d+)?% · \d+ ms/)).toBeInTheDocument();

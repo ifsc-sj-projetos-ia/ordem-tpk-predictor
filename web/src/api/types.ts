@@ -20,7 +20,8 @@ export interface AgentSheet {
   attributes: Record<AttributeId, number>;
   grades: Record<GradeId, number>;
   weapon: string;
-  protection: string | null;
+  /** Absent when the agent wears none: the API omits optional fields, never sends null. */
+  protection?: string;
   overrides?: Record<string, StatOverride>;
 }
 
@@ -154,36 +155,33 @@ export interface Presets {
 
 export type PresentationRole = "book_says_balanced_but_deadly" | "easy" | "near_certain_tpk";
 
-// docs/api.md describes GET /api/presentation in words only; this is the shape the UI reads:
-// one entry per scripted encounter, and `metrics` as reports/metrics.json writes it (a
-// TrainingReport serialised with dataclasses.asdict), or null before training.
 export interface PresentationEncounter extends Encounter {
-  id: string;
+  key: string;
   role: PresentationRole;
-  label?: string;
+  title: string;
+  story: string;
+  takeaway: string;
 }
 
-export interface ClassificationMetrics {
-  roc_auc: number;
-  pr_auc: number;
-  brier: number;
-  log_loss: number;
-}
-
-export interface LabelReport {
-  test_metrics: Record<string, ClassificationMetrics>;
-  reference_error: Record<string, number>;
-}
-
-export interface TrainingReport {
-  train_encounters: number;
-  test_encounters: number;
-  labels: Record<string, LabelReport>;
+/** The model-against-rulebook table, already in Portuguese and formatted by the server. */
+export interface Scoreboard {
+  columns: string[];
+  rows: string[][];
+  caption: string;
 }
 
 export interface PresentationScript {
+  source: "real" | "generic";
+  simulations: number;
+  seed: number;
   encounters: PresentationEncounter[];
-  metrics: TrainingReport | null;
+  scoreboard?: Scoreboard;
+}
+
+/** A 422 answer: the body is `{"valid": false, "problems": [...]}` on every endpoint. */
+export interface ProblemsBody {
+  valid: false;
+  problems: Problem[];
 }
 
 /** Everything the screens need from the backend; the real and the mock client both implement it. */

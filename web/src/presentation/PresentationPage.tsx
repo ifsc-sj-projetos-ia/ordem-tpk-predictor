@@ -1,187 +1,197 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type {
-  Catalog,
-  Prediction,
-  PresentationEncounter,
-  PresentationScript,
-  Simulation,
-  TpkApi,
-} from "../api/types";
-import { SIMULATION_COUNT, SIMULATION_SEED } from "../calculator/usePrediction";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router";
+import type { Catalog, PresentationEncounter, TpkApi } from "../api/types";
+import { cn } from "../shared/cn";
 import { TopBar } from "../shared/TopBar";
+import { micro } from "../shared/ui";
 import { useBackend } from "../shared/useBackend";
-import { EncounterSlide } from "./EncounterSlide";
-import { ROLE_TITLES } from "./script";
-import { IntroSlide, MetricsSlide, type EncounterPreview } from "./StaticSlides";
+import { EncounterSlide, type SimulationSlot } from "./EncounterSlide";
+import { IntroSlide, ScoreboardSlide, type EncounterPreview } from "./StaticSlides";
 import { buildSteps, keyDelta, moveStep, stepFromHash, stepHash, type Step } from "./steps";
 
 export function PresentationPage() {
   const backend = useBackend();
+  useEffect(() => {
+    document.title = "Ordem · TPK: apresentação de risco de TPK em três combates";
+  }, []);
   return (
     <>
-      <TopBar screen="presentation" mocked={backend.status === "ready" && backend.api.mocked} />
+      <TopBar mocked={backend.status === "ready" && backend.api.mocked} />
       {backend.status === "ready" ? (
         <Presentation api={backend.api} catalog={backend.catalog} />
       ) : (
-        <section className="hero pres" data-enter aria-labelledby="pres-title">
-          <div className="wrap">
-            <div className="hero-text pres__stage">
-              <IntroSlide
-                status={
-                  backend.status === "loading"
-                    ? "Carregando os encontros…"
-                    : "O servidor não respondeu."
-                }
-              />
-            </div>
-          </div>
-        </section>
+        <Stage>
+          <IntroSlide
+            status={
+              backend.status === "loading"
+                ? "Carregando os encontros…"
+                : "O servidor não respondeu."
+            }
+          />
+        </Stage>
       )}
     </>
   );
 }
 
-export type SimulationSlot =
-  { status: "running" } | { status: "done"; simulation: Simulation } | { status: "error" };
+/** The full-screen frame: at least the screen, taller rather than overlapping if a list wraps. */
+function Stage({ children }: { children: ReactNode }) {
+  return (
+    <section
+      className="hero pres h-auto min-h-svh pt-[calc(var(--nav)+32px)] pb-8 max-lg:h-auto"
+      data-enter
+      aria-labelledby="pres-title"
+    >
+      <div className="wrap flex h-auto min-h-[calc(100svh-var(--nav)-64px)] flex-col">
+        <div className="hero-text grid flex-1 grid-rows-[minmax(0,1fr)_auto] gap-6">{children}</div>
+      </div>
+    </section>
+  );
+}
+
+const encounterKey = (encounter: PresentationEncounter) =>
+  JSON.stringify({ party: encounter.party, threats: encounter.threats });
 
 export function Presentation({ api, catalog }: { api: TpkApi; catalog: Catalog }) {
-  const [script, setScript] = useState<PresentationScript | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [predictions, setPredictions] = useState<Record<number, Prediction>>({});
-  const [simulations, setSimulations] = useState<Record<number, SimulationSlot>>({});
-  const [index, setIndex] = useState(() => stepFromHash(window.location.hash));
+  const script = useQuery({
+    queryKey: ["presentation", api.mocked],
+    queryFn: () => api.presentation(),
+    staleTime: Infinity,
+  });
+  const encounters = useMemo(() => script.data?.encounters ?? [], [script.data]);
+  // Same key as the calculator's prediction, so both screens share the cache.
+  const predictions = useQueries({
+    queries: encounters.map((encounter) => ({
+      queryKey: ["predict", api.mocked, encounterKey(encounter)],
+      queryFn: () => api.predict({ party: encounter.party, threats: encounter.threats }),
+      staleTime: Infinity,
+    })),
+  });
 
-  useEffect(() => {
-    let live = true;
-    api
-      .presentation()
-      .then((loaded) => {
-        if (!live) return;
-        setScript(loaded);
-        loaded.encounters.forEach((encounter, i) =>
-          api
-            .predict({ party: encounter.party, threats: encounter.threats })
-            .then((prediction) => live && setPredictions((all) => ({ ...all, [i]: prediction }))),
-        );
-      })
-      .catch(() => live && setFailed(true));
-    return () => {
-      live = false;
-    };
-  }, [api]);
-
-  const steps = useMemo(() => buildSteps(script?.encounters.length ?? 0), [script]);
-  const step: Step = steps[index] ?? { kind: "intro" };
   // The step lives in the address (#passo-5), so a reload during the presentation resumes in place.
-  useEffect(() => {
-    window.history.replaceState(null, "", stepHash(index));
-  }, [index]);
-
-  const go = useCallback(
-    (delta: number) => setIndex((i) => moveStep(i, delta, steps.length)),
-    [steps.length],
+  const location = useLocation();
+  const navigate = useNavigate();
+  const steps = useMemo(() => buildSteps(encounters.length), [encounters.length]);
+  // Until the script loads only the intro exists; the address keeps the step to resume to.
+  const index = script.data ? Math.min(stepFromHash(location.hash), steps.length - 1) : 0;
+  const step: Step = steps[index] ?? { kind: "intro" };
+  const goTo = useCallback(
+    (next: number) => navigate({ hash: stepHash(next) }, { replace: true }),
+    [navigate],
   );
+  const go = useCallback(
+    (delta: number) => goTo(moveStep(index, delta, steps.length)),
+    [goTo, index, steps.length],
+  );
+  useSlideKeys(index, steps.length, go);
 
+  // The live call happens once the "O simulador confirma" step is reached, once per encounter.
+  const [reached, setReached] = useState<ReadonlySet<number>>(new Set());
+  const simulateAt = step.kind === "encounter" && step.phase >= 3 ? step.encounter : null;
+  useEffect(() => {
+    if (simulateAt !== null)
+      setReached((all) => (all.has(simulateAt) ? all : new Set([...all, simulateAt])));
+  }, [simulateAt]);
+  const simulations = useQueries({
+    queries: encounters.map((encounter, i) => ({
+      queryKey: ["simulate", api.mocked, encounterKey(encounter)],
+      queryFn: () =>
+        api.simulate({
+          party: encounter.party,
+          threats: encounter.threats,
+          n: script.data?.simulations ?? 1000,
+          seed: script.data?.seed ?? 42,
+        }),
+      enabled: reached.has(i),
+      staleTime: Infinity,
+      retry: false,
+    })),
+  });
+
+  const slot = (i: number): SimulationSlot | undefined => {
+    const query = simulations[i];
+    if (!query || !reached.has(i)) return undefined;
+    if (query.data) return { status: "done", simulation: query.data };
+    return query.isError ? { status: "error" } : { status: "running" };
+  };
+
+  return (
+    <Stage>
+      {step.kind === "intro" && (
+        <IntroSlide
+          status={
+            script.isError
+              ? "Os encontros não carregaram."
+              : script.data
+                ? undefined
+                : "Carregando os encontros…"
+          }
+          previews={encounters.map((encounter) => encounterPreview(encounter, catalog))}
+          onJump={(encounter) =>
+            goTo(steps.findIndex((s) => s.kind === "encounter" && s.encounter === encounter))
+          }
+        />
+      )}
+      {step.kind === "encounter" && encounters[step.encounter] && (
+        <EncounterSlide
+          key={step.encounter}
+          catalog={catalog}
+          step={step}
+          encounter={encounters[step.encounter]!}
+          prediction={predictions[step.encounter]?.data}
+          simulation={slot(step.encounter)}
+        />
+      )}
+      {step.kind === "metrics" && <ScoreboardSlide scoreboard={script.data?.scoreboard} />}
+      <div
+        className="flex items-center justify-end gap-4 max-lg:justify-between"
+        role="group"
+        aria-label="Passos da apresentação"
+      >
+        <span className={cn(micro, "mr-auto text-pres-small max-lg:hidden")}>
+          {step.kind === "encounter" ? `Combate ${step.encounter + 1} de ${encounters.length}` : ""}
+        </span>
+        <button
+          type="button"
+          className="btn btn--secondary disabled:cursor-default disabled:opacity-40"
+          onClick={() => go(-1)}
+          disabled={index === 0}
+        >
+          Anterior
+        </button>
+        <span className="min-w-[5ch] text-center font-mono text-xl text-muted" aria-live="polite">
+          {index + 1} / {steps.length}
+        </span>
+        <button
+          type="button"
+          className="btn btn--primary disabled:cursor-default disabled:opacity-40"
+          onClick={() => go(1)}
+          disabled={index >= steps.length - 1}
+        >
+          Próximo
+        </button>
+      </div>
+    </Stage>
+  );
+}
+
+/** ←/→, PageUp/PageDown (presentation clickers), Space, Enter, Home and End move the slides. */
+function useSlideKeys(index: number, total: number, go: (delta: number) => void) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest("input, select, textarea")) return;
       // A focused button already answers Enter and Space with its own click.
-      if ((event.key === " " || event.key === "Enter") && target?.closest("button, a, summary"))
-        return;
-      const delta = keyDelta(event.key, index, steps.length);
+      if ((event.key === " " || event.key === "Enter") && target?.closest("button, a")) return;
+      const delta = keyDelta(event.key, index, total);
       if (delta === null) return;
       event.preventDefault();
       go(delta);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, index, steps.length]);
-
-  // The live call happens when the "O simulador confirma" step is reached, once per encounter.
-  const simulateAt = step.kind === "encounter" && step.phase >= 3 ? step.encounter : null;
-  useEffect(() => {
-    if (simulateAt === null || !script || simulations[simulateAt]) return;
-    const encounter = script.encounters[simulateAt];
-    if (!encounter) return;
-    setSimulations((all) => ({ ...all, [simulateAt]: { status: "running" } }));
-    api
-      .simulate({
-        party: encounter.party,
-        threats: encounter.threats,
-        n: SIMULATION_COUNT,
-        seed: SIMULATION_SEED,
-      })
-      .then((simulation) =>
-        setSimulations((all) => ({ ...all, [simulateAt]: { status: "done", simulation } })),
-      )
-      .catch(() => setSimulations((all) => ({ ...all, [simulateAt]: { status: "error" } })));
-  }, [api, script, simulateAt, simulations]);
-
-  return (
-    <section className="hero pres" data-enter aria-labelledby="pres-title">
-      <div className="wrap">
-        <div className="hero-text pres__stage">
-          {step.kind === "intro" && (
-            <IntroSlide
-              status={
-                failed
-                  ? "Os encontros não carregaram."
-                  : script
-                    ? undefined
-                    : "Carregando os encontros…"
-              }
-              previews={script?.encounters.map((encounter) => encounterPreview(encounter, catalog))}
-              onJump={(encounter) =>
-                setIndex(
-                  steps.findIndex((s) => s.kind === "encounter" && s.encounter === encounter),
-                )
-              }
-            />
-          )}
-          {step.kind === "encounter" && script?.encounters[step.encounter] && (
-            <EncounterSlide
-              key={step.encounter}
-              catalog={catalog}
-              step={step}
-              number={step.encounter + 1}
-              total={script.encounters.length}
-              encounter={script.encounters[step.encounter]!}
-              prediction={predictions[step.encounter]}
-              simulation={simulations[step.encounter]}
-            />
-          )}
-          {step.kind === "metrics" && <MetricsSlide metrics={script?.metrics ?? null} />}
-          <div className="pres__controls" role="group" aria-label="Passos da apresentação">
-            <span className="pres__where micro">
-              {step.kind === "encounter" && script
-                ? `Combate ${step.encounter + 1} de ${script.encounters.length}`
-                : ""}
-            </span>
-            <button
-              type="button"
-              className="btn btn--secondary"
-              onClick={() => go(-1)}
-              disabled={index === 0}
-            >
-              Anterior
-            </button>
-            <span className="pres__counter num" aria-live="polite">
-              {index + 1} / {steps.length}
-            </span>
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={() => go(1)}
-              disabled={index >= steps.length - 1}
-            >
-              Próximo
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+  }, [go, index, total]);
 }
 
 /** "4 agentes · NEX 25 · VD 100": the size of a scripted fight, for the intro list. */
@@ -198,7 +208,7 @@ export function encounterPreview(
   );
   const agents = encounter.party.length === 1 ? "1 agente" : `${encounter.party.length} agentes`;
   return {
-    title: encounter.label ?? ROLE_TITLES[encounter.role],
+    title: encounter.title,
     summary: `${agents} · NEX ${nex} · VD ${vd}`,
   };
 }

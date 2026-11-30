@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { apiMode, resolveApi } from "../api";
 import type { Catalog, TpkApi } from "../api/types";
 
@@ -9,23 +9,23 @@ export type Backend =
 
 /** Picks the client (real or fixtures) and loads the catalog every screen starts from. */
 export function useBackend(): Backend {
-  const [attempt, setAttempt] = useState(0);
-  const [backend, setBackend] = useState<Backend>({ status: "loading" });
-
-  useEffect(() => {
-    let live = true;
-    const retry = () => {
-      setBackend({ status: "loading" });
-      setAttempt((n) => n + 1);
+  const client = useQuery({
+    queryKey: ["api-client"],
+    queryFn: () => resolveApi(apiMode(import.meta.env)),
+    staleTime: Infinity,
+  });
+  const api = client.data;
+  const catalog = useQuery({
+    queryKey: ["catalog", api?.mocked],
+    queryFn: () => api!.catalog(),
+    enabled: api !== undefined,
+    staleTime: Infinity,
+  });
+  if (api && catalog.data) return { status: "ready", api, catalog: catalog.data };
+  if (client.isError || catalog.isError)
+    return {
+      status: "error",
+      retry: () => void (client.isError ? client.refetch() : catalog.refetch()),
     };
-    resolveApi(apiMode(import.meta.env))
-      .then(async (api) => ({ api, catalog: await api.catalog() }))
-      .then(({ api, catalog }) => live && setBackend({ status: "ready", api, catalog }))
-      .catch(() => live && setBackend({ status: "error", retry }));
-    return () => {
-      live = false;
-    };
-  }, [attempt]);
-
-  return backend;
+  return { status: "loading" };
 }

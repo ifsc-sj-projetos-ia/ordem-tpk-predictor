@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MockTpkApi } from "../api/mock";
+import { renderScreen } from "../test-render";
 import { MOCK_CATALOG } from "../api/mockCatalog";
 import { suggestedSheet } from "../api/mockRules";
 import { withClass } from "./AgentDrawer";
@@ -30,7 +31,7 @@ describe("encounter state", () => {
     const fighter = suggestedSheet("combatant", 10);
     const changed = withClass(fighter, "occultist", MOCK_CATALOG);
     expect(changed.weapon).not.toBe("sword");
-    expect(changed.protection).toBeNull();
+    expect(changed).not.toHaveProperty("protection");
   });
 });
 
@@ -60,7 +61,7 @@ describe("problems and notices", () => {
       },
       { status: "idle" },
     );
-    expect(notices.map((n) => n.id)).toEqual(["model_unavailable", "out_of_range"]);
+    expect(notices.map((n) => n.id)).toEqual(["model_unavailable", "outside_training"]);
   });
 
   it("searches threats without accents", () => {
@@ -79,21 +80,21 @@ describe("problems and notices", () => {
 
 describe("Calculator", () => {
   it("shows the risk and updates it when a threat is added", async () => {
-    render(
+    renderScreen(
       <Calculator api={new MockTpkApi(undefined, async () => undefined)} catalog={MOCK_CATALOG} />,
     );
     const result = await screen.findByRole("region", { name: "Risco de TPK" });
     await within(result).findByText("Tenso");
-    const before = within(result).getByText(/^\d+%$/, { selector: ".result__pct" }).textContent;
+    const before = within(result).getByText(/^\d+%$/, { selector: ".result-pct" }).textContent;
     fireEvent.click(screen.getByRole("button", { name: "Mais uma Ameaça genérica VD 80" }));
     await within(result).findByText("Mortal", {}, { timeout: 2000 });
-    expect(within(result).getByText(/%$/, { selector: ".result__pct" }).textContent).not.toBe(
+    expect(within(result).getByText(/%$/, { selector: ".result-pct" }).textContent).not.toBe(
       before,
     );
   });
 
   it("confirms with a live simulation", async () => {
-    render(
+    renderScreen(
       <Calculator api={new MockTpkApi(undefined, async () => undefined)} catalog={MOCK_CATALOG} />,
     );
     await screen.findByText("Tenso");
@@ -102,7 +103,7 @@ describe("Calculator", () => {
   });
 
   it("edits a sheet in the drawer and shows the problem next to the field", async () => {
-    render(
+    renderScreen(
       <Calculator api={new MockTpkApi(undefined, async () => undefined)} catalog={MOCK_CATALOG} />,
     );
     await screen.findByText("Tenso");

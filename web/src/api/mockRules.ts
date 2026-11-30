@@ -51,7 +51,6 @@ const BUILDS: Record<ClassId, Build & { focus: AttributeId }> = {
     attributes: { agility: 2, strength: 0, intellect: 3, presence: 3, vigor: 2 },
     grades: { melee: 0, ranged: 5, fortitude: 0, initiative: 0 },
     weapon: "revolver",
-    protection: null,
   },
 };
 
@@ -69,7 +68,7 @@ export function suggestedSheet(cls: ClassId, nex: number, name = "Agente"): Agen
     attributes,
     grades,
     weapon: build.weapon,
-    protection: build.protection,
+    ...(build.protection ? { protection: build.protection } : {}),
   };
 }
 
@@ -106,7 +105,7 @@ function equipmentProblems(agent: AgentSheet, at: string, catalog: Catalog): Pro
   const cls = catalog.classes.find((c) => c.id === agent.class);
   if (cls && !cls.weapons.includes(agent.weapon))
     problems.push({ field: `${at}.weapon`, message: `${cls.label} não usa essa arma.` });
-  if (cls && agent.protection !== null && !cls.protections.includes(agent.protection))
+  if (cls && agent.protection !== undefined && !cls.protections.includes(agent.protection))
     problems.push({ field: `${at}.protection`, message: `${cls.label} não usa essa proteção.` });
   for (const [grade, value] of Object.entries(agent.grades))
     if (!GRADE_VALUES.includes(value))

@@ -1,75 +1,70 @@
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { ProblemsError } from "../api/http";
 import type { Encounter, Prediction, Simulation, TpkApi } from "../api/types";
 
 const DEBOUNCE_MS = 220;
 const EMPTY_KEY = JSON.stringify({ party: [], threats: [] });
 
-export type PredictionState =
-  | { status: "idle" }
-  | { status: "loading"; previous?: Prediction }
-  | { status: "ready"; prediction: Prediction }
-  | { status: "error" };
+export const SIMULATION_COUNT = 1000;
+export const SIMULATION_SEED = 42; // the API's default seed
 
-/** The model's answer for the encounter, refreshed a moment after each change; stale answers are dropped. */
-export function usePrediction(api: TpkApi, encounter: Encounter): PredictionState {
-  const [state, setState] = useState<PredictionState>({ status: "idle" });
-  const key = JSON.stringify(encounter);
-
+function useDebounced<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value);
   useEffect(() => {
-    const controller = new AbortController();
-    // Nothing picked yet (the first render, before the starting encounter loads).
-    if (key === EMPTY_KEY) {
-      setState({ status: "idle" });
-      return;
-    }
-    setState((current) => ({
-      status: "loading",
-      previous: current.status === "ready" ? current.prediction : undefined,
-    }));
-    const timer = setTimeout(() => {
-      api
-        .predict(JSON.parse(key) as Encounter, controller.signal)
-        .then((prediction) => setState({ status: "ready", prediction }))
-        .catch((error: unknown) => {
-          if (!controller.signal.aborted) setState({ status: "error" });
-          return error;
-        });
-    }, DEBOUNCE_MS);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [api, key]);
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
+}
 
-  return state;
+export interface PredictionState {
+  /** The last answer, kept on screen while the next one loads. */
+  prediction?: Prediction;
+  busy: boolean;
+  failed: boolean;
+}
+
+/** The model's answer for the encounter, asked a moment after each change (TanStack Query). */
+export function usePrediction(api: TpkApi, encounter: Encounter): PredictionState {
+  const key = JSON.stringify(encounter);
+  const settledKey = useDebounced(key, DEBOUNCE_MS);
+  const query = useQuery({
+    queryKey: ["predict", api.mocked, settledKey],
+    queryFn: ({ signal }) => api.predict(JSON.parse(settledKey) as Encounter, signal),
+    enabled: settledKey !== EMPTY_KEY,
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+  });
+  return {
+    prediction: query.data,
+    busy: key !== settledKey || query.isFetching,
+    failed: query.isError,
+  };
 }
 
 export type SimulationState =
   | { status: "idle" }
   | { status: "running" }
   | { status: "done"; simulation: Simulation }
-  | { status: "error" };
+  | { status: "error"; message?: string };
 
-export const SIMULATION_COUNT = 1000;
-export const SIMULATION_SEED = 0;
-
-/** A live Monte Carlo run on demand; any change to the encounter clears the old result. */
+/** A live Monte Carlo run on demand; a result only shows for the encounter it was run on. */
 export function useSimulation(api: TpkApi, encounter: Encounter) {
-  // The result is stored with the encounter it belongs to, so a late answer for an older
-  // encounter is never shown as the current one.
-  const [run, setRun] = useState<{ key: string; state: SimulationState } | null>(null);
   const key = JSON.stringify(encounter);
-  const state: SimulationState = run && run.key === key ? run.state : { status: "idle" };
-
-  const start = () => {
-    const settle = (next: SimulationState) =>
-      setRun((current) => (current?.key === key ? { key, state: next } : current));
-    setRun({ key, state: { status: "running" } });
-    api
-      .simulate({ ...encounter, n: SIMULATION_COUNT, seed: SIMULATION_SEED })
-      .then((simulation) => settle({ status: "done", simulation }))
-      .catch(() => settle({ status: "error" }));
-  };
-
-  return { state, run: start };
+  const mutation = useMutation({
+    mutationFn: (request: { key: string; encounter: Encounter }) =>
+      api.simulate({ ...request.encounter, n: SIMULATION_COUNT, seed: SIMULATION_SEED }),
+  });
+  const current = mutation.variables?.key === key;
+  let state: SimulationState = { status: "idle" };
+  if (current && mutation.isPending) state = { status: "running" };
+  if (current && mutation.isError)
+    state = {
+      status: "error",
+      message:
+        mutation.error instanceof ProblemsError ? mutation.error.problems[0]?.message : undefined,
+    };
+  if (current && mutation.isSuccess) state = { status: "done", simulation: mutation.data };
+  return { state, run: () => mutation.mutate({ key, encounter }) };
 }

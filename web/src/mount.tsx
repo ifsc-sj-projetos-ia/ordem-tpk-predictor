@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import "./shared/theme.css";
-import "./shared/app.css";
 
 /**
  * Renders synchronously, so the hero is in the DOM before DOMContentLoaded: the kit's motion.js

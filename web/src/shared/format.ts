@@ -18,10 +18,15 @@ export function formatCount(value: number): string {
   return integer.format(value);
 }
 
-/** "x em 100 combates": the probability as a count out of 100. */
+/**
+ * "x em 100 combates": the probability as a count out of 100, halves rounded up like the
+ * backend's per_hundred (src/ordem_tpk/demo/messages.py). Never "0" or "100" for a chance that
+ * is neither. `perHundred(0.125) === "13 em 100 combates"`
+ */
 export function perHundred(probability: number): string {
-  const count = Math.round(probability * 100);
+  const count = Math.floor(probability * 100 + 0.5);
   if (count === 0 && probability > 0) return "Menos de 1 em 100 combates";
+  if (count === 100 && probability < 1) return "Mais de 99 em 100 combates";
   return `${count} em 100 combates`;
 }
 
