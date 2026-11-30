@@ -67,6 +67,30 @@ Nos 112 pares de preset canônico com uma ou duas ameaças (300 combates cada), 
 0,044, com o modelo novo otimista em presets de NEX baixo (Segredo na Floresta contra o
 Anárquico: Monte Carlo 0,48, modelo 0,14).
 
+**Retreino completo, junto com as ADRs 0017 e 0019.** O dataset, os três conjuntos de Monte Carlo e
+o modelo foram regerados com o simulador novo. Para isolar estas features, um segundo modelo foi
+treinado nos **mesmos** encontros e rótulos, só trocando as duas colunas de rodadas pelas
+fórmulas de antes (refeitas a partir da semente de cada encontro, conferidas linha a linha). Os
+encontros vieram do sorteio pela fronteira com as features novas, o que favorece um pouco as
+novas. Diferença pareada do erro absoluto por encontro, com IC 95% por bootstrap:
+
+| Conjunto | MAE novas | MAE antigas | Novas − antigas [IC 95%] | Faixa 0,1–0,9 novas | antigas |
+|---|---|---|---|---|---|
+| Referência (300) | 0,060 | 0,058 | +0,002 [−0,006; +0,009] | 0,132 (67) | 0,118 |
+| VD alto, como sorteados (200) | 0,057 | 0,048 | +0,009 [+0,001; +0,018] | 0,238 (15) | 0,169 |
+| VD alto perto da fronteira (1.000) | 0,081 | 0,077 | +0,004 [−0,001; +0,009] | 0,220 (154) | 0,213 |
+
+ROC-AUC no teste: 0,935 com as novas, 0,936 com as antigas. Nos mesmos 112 pares de preset
+canônico, com o Monte Carlo refeito no simulador novo e o mestre equilibrado da API: MAE 0,039 com
+as novas e 0,033 com as antigas, 6 erros acima de 20 pontos nos dois. O Calamidade contra um
+Carniçal, o caso que abriu esta ADR, dá 0,01 com as novas e 0,05 com as antigas, contra 0,00 do
+Monte Carlo: o retreino resolveu esse caso com qualquer uma das duas. Nos 1.000 pares de
+ameaça a mais, nenhum dos dois modelos baixa a P(TPK).
+
+**As features novas não melhoraram o modelo.** Empatam na referência e no VD alto perto da
+fronteira e pioram um pouco no VD alto como sorteado, o único intervalo que não cruza o zero.
+Custam uns 45 ms por encontro, contra quase nada das antigas.
+
 ## Consequências
 
 - As features continuam 28 e com os mesmos nomes, mas mudaram de definição: modelos salvos antes
