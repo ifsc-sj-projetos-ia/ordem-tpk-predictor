@@ -141,6 +141,24 @@ describe("model replay", () => {
     expect(litTrees()).toBe(24);
   });
 
+  // A browser stamps a frame with the time it began, which can be before the effect that asked
+  // for it read performance.now(): the first frame came in with a negative elapsed and threw.
+  it("starts both figures cleanly when the first frame is stamped before the request", () => {
+    allowMotion(true);
+    const frame = requestAnimationFrame;
+    vi.stubGlobal("requestAnimationFrame", (step: FrameRequestCallback) =>
+      frame(() => step(performance.now() - 20)),
+    );
+    landPrediction(WALKED);
+    const pending = render(<SimulationFigure state={{ status: "running" }} onRetry={() => {}} />);
+    pending.rerender(
+      <SimulationFigure state={{ status: "done", simulation: SIMULATED }} onRetry={() => {}} />,
+    );
+    act(() => vi.advanceTimersByTime(16));
+    expect(route()?.getAttribute("data-tree")).toBe("1");
+    expect(shownPercent()).toBe("0%");
+  });
+
   it("skips the routes when the reader asked for less motion", () => {
     allowMotion(false);
     landPrediction(WALKED);

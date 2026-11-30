@@ -73,7 +73,8 @@ export function useSettle(key: object | undefined): number {
     let frame = 0;
     const start = performance.now();
     const step = (now: number) => {
-      const progress = Math.min(1, (now - start) / SETTLE_MS);
+      // a frame is stamped with when it began, which can be before `start`
+      const progress = Math.min(1, Math.max(0, now - start) / SETTLE_MS);
       setSettle({ key, progress });
       if (progress < 1) frame = requestAnimationFrame(step);
     };

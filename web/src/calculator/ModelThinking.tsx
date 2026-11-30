@@ -99,7 +99,8 @@ export function useModelReveal(model?: ModelEstimate): RevealFrame | undefined {
     let frame = 0;
     const start = performance.now();
     const step = (now: number) => {
-      const elapsed = now - start;
+      // a frame is stamped with when it began, which can be before `start`
+      const elapsed = Math.max(0, now - start);
       setReveal({ model, elapsed });
       if (elapsed < total) frame = requestAnimationFrame(step);
     };
