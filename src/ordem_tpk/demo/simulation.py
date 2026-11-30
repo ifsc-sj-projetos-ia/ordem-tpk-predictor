@@ -28,6 +28,8 @@ class MonteCarloEstimate:
     seconds: float
     # Rounds each combat lasted, in run order, for the duration summary.
     rounds: tuple[int, ...] = ()
+    # Agents down when each combat ended, in run order, for the downed histogram.
+    downed: tuple[int, ...] = ()
 
 
 def estimate_by_simulation(
@@ -55,4 +57,5 @@ def estimate_by_simulation(
         simulations=simulations,
         seconds=seconds,
         rounds=tuple(result.rounds for result in results),
+        downed=tuple(result.agents_down for result in results),
     )

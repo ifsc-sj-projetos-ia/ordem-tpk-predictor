@@ -58,3 +58,11 @@ def test_estimate_keeps_the_rounds_of_every_combat() -> None:
     estimate = estimate_by_simulation(CATALOG, spec, 20, seed=1)
     assert len(estimate.rounds) == 20
     assert all(rounds >= 1 for rounds in estimate.rounds)
+
+
+def test_estimate_keeps_the_agents_down_after_every_combat() -> None:
+    spec = EncounterSpec((AGENT,), ("zombie",))
+    estimate = estimate_by_simulation(CATALOG, spec, 20, seed=1)
+    assert len(estimate.downed) == 20
+    # One agent: down after exactly the TPKs.
+    assert sum(estimate.downed) == round(estimate.p_tpk * 20)
