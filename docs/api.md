@@ -101,8 +101,8 @@ percentil 99 da mesma distância nos encontros de teste, então cerca de 1% dos 
 como o treino passa de 1. Um modelo salvo antes do detector não manda `ood_score`, e aí valem as
 faixas por feature de `configs/training_region.yaml` e o limite de mistura de NEX.
 
-As ameaças aproximadas vêm de `configs/encounters.yaml`, na chave `approximated_threats` ou
-`calculator_only_threats` (id → motivo, ou lista de ids).
+As ameaças aproximadas vêm de `configs/encounters.yaml`, na chave `approximated_threats` (id →
+motivo, ou lista de ids; ADR 0011).
 
 ### `POST /api/encounter/simulate`
 

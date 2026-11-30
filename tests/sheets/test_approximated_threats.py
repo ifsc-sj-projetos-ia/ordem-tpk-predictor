@@ -3,12 +3,14 @@ import pytest
 from ordem_tpk.sheets.approximated_threats import parse_approximated_threats
 
 
-def test_ids_come_from_a_reason_mapping_or_a_list_under_either_key() -> None:
-    doc = {
-        "calculator_only_threats": {"nidere": "regenerates 50 HP per turn"},
-        "approximated_threats": ["kerberos"],
-    }
-    assert parse_approximated_threats(doc) == {"nidere", "kerberos"}
+def test_ids_come_from_a_reason_mapping_or_a_list() -> None:
+    reasons = {"approximated_threats": {"nidere": "regenerates 50 HP per turn"}}
+    assert parse_approximated_threats(reasons) == {"nidere"}
+    assert parse_approximated_threats({"approximated_threats": ["kerberos"]}) == {"kerberos"}
+
+
+def test_the_old_calculator_only_key_is_no_longer_read() -> None:
+    assert parse_approximated_threats({"calculator_only_threats": {"nidere": "r"}}) == set()
 
 
 def test_a_config_without_the_list_approximates_nothing() -> None:
