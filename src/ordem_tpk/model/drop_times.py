@@ -1,4 +1,4 @@
-"""How many rounds each side needs to drop the other, as the simulator fights (docs/adr/0017).
+"""How many rounds each side needs to drop the other, as the simulator fights (docs/adr/0018).
 
 The threats focus the standing agent with the fewest HP, and one threat turn drops at most
 one agent: the rest of a big hit is wasted on a fallen target. Each agent loses its turns

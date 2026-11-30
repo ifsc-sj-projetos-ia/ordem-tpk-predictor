@@ -1,4 +1,4 @@
-# 0017 — Rodadas para derrubar com o turno inteiro e o foco das ameaças
+# 0018 — Rodadas para derrubar com o turno inteiro e o foco das ameaças
 
 **Status:** proposta
 
@@ -82,4 +82,5 @@ Anárquico: Monte Carlo 0,48, modelo 0,14).
   PV tirados por rodada); o piso de um turno por agente só cobre parte do dano desperdiçado.
 - Calcular as features leva uns 45 ms por encontro (seis turnos prévios por agente e por
   ameaça); o dataset de 50.000 linhas leva uns 11 minutos em 12 núcleos.
-- O turno prévio não paga SAN, não cura e conta todo golpe como acerto para o PE do Gladiador.
+- O turno prévio não paga SAN, não cura, não lança rituais de debuff (ADR 0017, pedem dado para
+  o teste do alvo) e conta todo golpe como acerto para o PE do Gladiador.

@@ -4,7 +4,7 @@ The main action alone (``rules.tactics.expected_turn_damage``) left out what the
 around it: extra actions, Ataque Extra, the paid techniques and curses on every attack
 (Energética turning the damage into Energy past the RD), buff rituals and their PE running
 out over the rounds. The simulator's own turn code plays each turn here, on copies of the
-beings; only the dice are swapped for expectations (docs/adr/0017).
+beings; only the dice are swapped for expectations (docs/adr/0018).
 """
 
 from collections import defaultdict
