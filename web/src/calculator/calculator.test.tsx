@@ -5,7 +5,7 @@ import { MockTpkApi } from "../api/mock";
 import { renderScreen } from "../test-render";
 import { MOCK_CATALOG } from "../api/mockCatalog";
 import { suggestedSheet } from "../api/mockRules";
-import type { Presets } from "../api/types";
+import type { Notice, Presets } from "../api/types";
 import { withClass } from "../sheet/sheetEdits";
 import { Calculator } from "./Calculator";
 import { nextAgentName, sharedNex, stepThreat, withThreatCount } from "./encounterState";
@@ -125,22 +125,14 @@ describe("problems and notices", () => {
     expect(messagesUnder(problems, "party[1]")).toEqual([]);
   });
 
-  it("keeps at most one short notice, the one that changes what to trust", () => {
+  it("speaks up only when there is no model answer", () => {
     const valid = { valid: true, problems: [], model: { available: true }, notices: [] };
-    expect(noticeFor({ ...valid, in_training_range: true }, { status: "idle" })).toBeUndefined();
-    expect(noticeFor({ ...valid, in_training_range: false }, { status: "idle" })).toBe(
-      "fora do treino: confie na simulação",
+    expect(noticeFor({ ...valid, in_training_range: false })).toBeUndefined();
+    expect(noticeFor({ ...valid, model: { available: false } })).toBe(
+      "sem modelo: use a simulação",
     );
-    expect(
-      noticeFor(
-        { ...valid, model: { available: false }, in_training_range: false },
-        {
-          status: "idle",
-        },
-      ),
-    ).toBe("sem modelo: use a simulação");
     const book = { id: "book_disagrees", text: "O livro diz equilibrado, mas..." };
-    expect(noticeFor({ ...valid, notices: [book] }, { status: "idle" })).toBeUndefined();
+    expect(noticeFor({ ...valid, notices: [book] })).toBeUndefined();
   });
 });
 
@@ -167,6 +159,7 @@ const PREDICTION = {
     book: { vd_sum: 90, nex_sum: 60, ratio: 1.5, band: "hard" as const, label: "Difícil" },
     model: { available: true, p_tpk: { value: 0.18 }, p_any_death: { value: 0.52 } },
     in_training_range: true,
+    notices: [] as Notice[],
   },
 };
 
@@ -239,9 +232,10 @@ describe("ResultsPanel", () => {
     expect(screen.queryByText(/fora do treino/)).not.toBeInTheDocument();
   });
 
-  it("says in one line when the fight is outside the training", () => {
+  it("keeps the model as the headline outside the training", () => {
     panel({ ...PREDICTION, prediction: { ...PREDICTION.prediction, in_training_range: false } });
-    expect(screen.getByText("fora do treino: confie na simulação")).toBeInTheDocument();
+    expect(screen.queryByText(/fora do treino/)).not.toBeInTheDocument();
+    expect(screen.getByText("18%")).toBeInTheDocument();
   });
 
   it("switches between this fight's reasons and the model's statistics", async () => {

@@ -45,7 +45,7 @@ export function ResultsPanel(props: ResultsPanelProps) {
         <ModelFigure prediction={prediction} />
         <SimulationFigure state={simulation} enabled={valid} onSimulate={props.onSimulate} />
       </div>
-      <ResultMeta prediction={prediction.prediction} simulation={simulation} />
+      <ResultMeta prediction={prediction.prediction} />
       <ResultTabs {...props} />
     </section>
   );
@@ -234,16 +234,10 @@ export function SimulationFigure({
   );
 }
 
-/** The rulebook's verdict and, when there is one, the line that changes what to trust. */
-function ResultMeta({
-  prediction,
-  simulation,
-}: {
-  prediction?: Prediction;
-  simulation: SimulationState;
-}) {
+/** The rulebook's verdict and, when there is no model answer, the line that says so. */
+function ResultMeta({ prediction }: { prediction?: Prediction }) {
   const book = prediction?.valid ? prediction.book : undefined;
-  const notice = noticeFor(prediction, simulation);
+  const notice = noticeFor(prediction);
   return (
     <p className="flex min-h-7 flex-wrap items-center gap-x-4 gap-y-1 text-small">
       {book && (
@@ -277,22 +271,12 @@ function emptyModel({ prediction, failed }: PredictionState): string {
   return "calculando…";
 }
 
-/**
- * At most one short line, and only when it changes what to trust: the model missing or failing,
- * the fight outside what it was trained on, or the simulation landing far from it.
- */
-export function noticeFor(
-  prediction: Prediction | undefined,
-  simulation: SimulationState,
-): string | undefined {
+/** One short line, only when there is no model answer to read. */
+export function noticeFor(prediction: Prediction | undefined): string | undefined {
   if (!prediction?.valid) return undefined;
   const ids = new Set((prediction.notices ?? []).map((notice) => notice.id));
   if (ids.has("model_unavailable") || prediction.model?.available === false)
     return "sem modelo: use a simulação";
   if (ids.has("model_failed")) return "o modelo falhou aqui: use a simulação";
-  if (ids.has("outside_training") || prediction.in_training_range === false)
-    return "fora do treino: confie na simulação";
-  if (simulation.status === "done" && simulation.simulation.model_disagrees)
-    return "modelo e simulação discordam: confie na simulação";
   return undefined;
 }

@@ -236,25 +236,15 @@ export function SweepChart({
   /** How a tooltip and the table name an x value: "3 ameaças", "NEX 25". */
   xName: (x: number) => string;
 }) {
-  const outside = points.some((point) => !point.in_training_range);
   return (
     <ChartCard
       title={title}
-      legend={
-        <>
-          <Key color="var(--chart-model)" label="modelo" />
-          {outside && <span>○ fora do treino</span>}
-        </>
-      }
+      legend={<Key color="var(--chart-model)" label="modelo" />}
       table={
         <HiddenTable
           caption={`${title}: chance de TPK pelo modelo`}
-          head={["Valor", "TPK", "No treino"]}
-          rows={points.map((p) => [
-            xName(p.x),
-            percent(p.p_tpk),
-            p.in_training_range ? "sim" : "não",
-          ])}
+          head={["Valor", "TPK"]}
+          rows={points.map((p) => [xName(p.x), percent(p.p_tpk)])}
         />
       }
     >
@@ -289,9 +279,7 @@ export function SweepChart({
                 r={4}
                 stroke="var(--chart-model)"
                 strokeWidth={2}
-                fill={
-                  points[props.index ?? 0]?.in_training_range ? "var(--chart-model)" : "var(--bg)"
-                }
+                fill="var(--chart-model)"
               />
             )}
           />
