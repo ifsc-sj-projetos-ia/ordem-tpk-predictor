@@ -1,7 +1,8 @@
 # Combat rules for Ordem Paranormal RPG, 1st edition (rulebook v1.3).
 # Every number cites its BOOK page (PDF page - 10) and was checked against the page image.
-# Scope: level-1 simulator (attacks, Defense, damage, criticals, HP, dying). Rituals, Sanity,
-# positioning and class powers are out of scope; see "deferred" at the bottom.
+# Scope: attacks, Defense, damage, criticals, HP, dying, plus the powers, rituals and item
+# modifications of configs/powers.yaml (docs/adr/0008). Sanity, positioning and the other
+# class powers are out of scope; see "deferred" at the bottom.
 
 tests:
   # Roll one d20 per attribute point, keep the highest, add the skill grade bonus.  # p. 9
@@ -168,6 +169,6 @@ encounter_balance:
 deferred:
   - defensive_reactions  # block, counterattack, dodge (p. 88)
   - special_situations   # flanking, cover, prone (p. 89)
-  - rituals_and_sanity   # mental damage, disturbing presence
-  - class_powers_and_tracks
+  - sanity               # mental damage, disturbing presence; damage rituals are modeled
+  - tracks_and_other_class_powers  # docs/adr/0008 lists the modeled ones
   - surprise             # p. 83

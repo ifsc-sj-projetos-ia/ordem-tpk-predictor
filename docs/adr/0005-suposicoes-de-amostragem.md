@@ -38,6 +38,14 @@ entre as que cabem junto com a munição no que sobrou. Um recruta (2 × I) de p
 (I) fica então com arma de categoria I e munição 0, ou com arma 0; fuzil de caça ou
 espingarda (arma I + munição I) só sem proteção.
 
+O combatente que já pode usar proteção pesada (poder Proteção Pesada, ADR 0008) leva a pesada
+(II) no lugar da leve quando ela cabe na patente. Depois da arma, o sorteio põe nela as
+modificações de `configs/powers.yaml` que ainda cabem: cada uma sobe a categoria da arma em I
+(ou a da munição, nas de bala, livro p. 60), e a arma modificada conta no limite pela categoria
+final. A ordem de preferência é acertar primeiro (bônus de ataque), depois dados da arma, dano
+fixo, dados extras, margem de ameaça e multiplicador. Proteção não recebe modificação no
+sorteio.
+
 ### Atributo de ataque primeiro
 
 Gastar todos os pontos de atributo ao acaso gerava agentes bem mais fracos que os de jogadores

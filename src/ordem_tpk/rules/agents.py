@@ -98,9 +98,10 @@ class ProtectionSpec:
 class StatOverrides:
     """Values a sheet sets by hand in place of the rulebook formulas; None keeps the formula.
 
-    The simulator does not model class powers, origins or tracks, so a GM matching a paper
-    sheet writes the final number here. ``attack_bonus`` and ``damage_bonus`` replace the flat
-    part of the attack test and of the weapon damage; ``resistances`` replaces the whole table.
+    The simulator models only the powers of docs/adr/0008, not origins or tracks, so a GM
+    matching a paper sheet writes the final number here. ``attack_bonus`` and
+    ``damage_bonus`` replace the flat part of the attack test and of the weapon damage;
+    ``resistances`` replaces the whole table.
     """
 
     max_hit_points: int | None = None

@@ -35,6 +35,26 @@ modela:
 
   Ritual de dano não tem teste de ataque: acerta, e o alvo faz Fortitude para sofrer metade.
 
+## Como o simulador usa os poderes
+
+- **PE por combate:** cada agente começa o combate com o máximo de PE da classe (inicial +
+  Presença, mais por nível + Presença). Gasta no máximo uma habilidade por turno.
+- **Ataque Especial:** se o acerto é improvável (abaixo de 50%), o combatente paga o passo mais
+  barato que torna o acerto provável, no teste; se nenhum passo chega lá, guarda o PE. Se o
+  acerto já é provável, paga o maior passo no dano. O passo mais barato sempre pode, mesmo
+  acima do limite de PE do turno (p. 23).
+- **Rituais:** com PE, o ocultista conjura o ritual de maior dano esperado no alvo (empate vai
+  ao círculo maior), contando um sustentado como três golpes (a conjuração e os dois turnos que
+  o alvo precisa, no mínimo, para passar dois testes seguidos). Ataca com a arma quando ela
+  rende mais que qualquer ritual. Não conjura um segundo sustentado enquanto mantém um, e só
+  conjura Deflagração de Energia quando não resta aliado de pé, já que não há mapa para tirar
+  os aliados da área.
+- **Ferver Sangue** volta a causar dano no início de cada turno do alvo enquanto o conjurador
+  ativo paga 1 PE; o simulador cobra esse PE no turno do alvo, não no do conjurador, e fora do
+  limite de PE do turno.
+- **Perito** não entra: o livro o proíbe em Luta e Pontaria, e os agentes não fazem testes de
+  resistência contra as ameaças no simulador.
+
 ## Fica de fora
 
 - Trilhas de todas as classes.
