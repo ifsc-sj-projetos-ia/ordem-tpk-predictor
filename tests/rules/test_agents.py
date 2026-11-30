@@ -96,8 +96,9 @@ def test_protection_resistance_reaches_the_being() -> None:
 
 
 def test_spawned_threats_are_independent_copies() -> None:
+    save = CheckBonus(2, 5)
     spec = ThreatSpec(
-        "blood_zombie", 20, 17, 45, CheckBonus(2, 5), CheckBonus(2, 5), (), DamageDefenses()
+        "blood_zombie", 20, 17, 45, save, save, (), DamageDefenses(), reflexes=save, will=save
     )
     first, second = spawn_threat(spec, 1), spawn_threat(spec, 2)
     first.hit_points = 3

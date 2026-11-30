@@ -27,7 +27,8 @@ def apply_damage(rng: Random, target: Being, amount: int) -> None:
     Massive damage applies to agents only: it sits in the player-character wounds rules.
 
     >>> from ordem_tpk.rules.being import CheckBonus
-    >>> agent = Being("bianca", Side.PARTY, 12, 20, (), CheckBonus(2, 0), CheckBonus(1, 0))
+    >>> save = CheckBonus(1, 0)
+    >>> agent = Being("bianca", Side.PARTY, 12, 20, (), save, save, reflexes=save, will=save)
     >>> apply_damage(Random(1), agent, 25)
     >>> agent.status
     <Status.DYING: 'dying'>
@@ -57,7 +58,8 @@ def begin_turn(being: Being) -> bool:
     Starting a third turn dying in the same scene kills the agent.
 
     >>> from ordem_tpk.rules.being import CheckBonus
-    >>> agent = Being("bianca", Side.PARTY, 12, 20, (), CheckBonus(2, 0), CheckBonus(1, 0))
+    >>> save = CheckBonus(1, 0)
+    >>> agent = Being("bianca", Side.PARTY, 12, 20, (), save, save, reflexes=save, will=save)
     >>> begin_turn(agent)
     True
     """

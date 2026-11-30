@@ -6,7 +6,8 @@ from tests.fakes import ScriptedRandom
 
 
 def make_being(side: Side, max_hit_points: int = 20) -> Being:
-    return Being("subject", side, 12, max_hit_points, (), CheckBonus(1, 0), CheckBonus(1, 0))
+    save = CheckBonus(1, 0)
+    return Being("subject", side, 12, max_hit_points, (), save, save, reflexes=save, will=save)
 
 
 def test_being_rejects_non_positive_hit_points() -> None:

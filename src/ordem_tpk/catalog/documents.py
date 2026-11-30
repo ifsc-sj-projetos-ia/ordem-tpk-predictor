@@ -28,7 +28,11 @@ def threat_document(spec: ThreatSpec, display_name: str, category: str) -> dict[
         "category": category,
         "initiative": _check_document(spec.initiative),
         "defense": spec.defense,
-        "saves": {"fortitude": _check_document(spec.fortitude)},
+        "saves": {
+            "fortitude": _check_document(spec.fortitude),
+            "reflexes": _check_document(spec.reflexes),
+            "will": _check_document(spec.will),
+        },
         "hit_points": spec.hit_points,
         "resistances": dict(spec.defenses.resistances),
         "vulnerabilities": sorted(spec.defenses.vulnerabilities),

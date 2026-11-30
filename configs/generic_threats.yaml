@@ -14,6 +14,12 @@ creatures:
     fortitude:
       dice: 2
       bonus: 2
+    reflexes:
+      dice: 2
+      bonus: 5
+    will:
+      dice: 1
+      bonus: 1
   hit_points: 14
   resistances:
     ballistic: 1
@@ -49,6 +55,12 @@ creatures:
     fortitude:
       dice: 2
       bonus: 3
+    reflexes:
+      dice: 2
+      bonus: 5
+    will:
+      dice: 1
+      bonus: 2
   hit_points: 28
   resistances:
     ballistic: 1
@@ -84,6 +96,12 @@ creatures:
     fortitude:
       dice: 2
       bonus: 4
+    reflexes:
+      dice: 2
+      bonus: 6
+    will:
+      dice: 1
+      bonus: 3
   hit_points: 57
   resistances:
     ballistic: 2
@@ -119,6 +137,12 @@ creatures:
     fortitude:
       dice: 2
       bonus: 6
+    reflexes:
+      dice: 3
+      bonus: 6
+    will:
+      dice: 1
+      bonus: 4
   hit_points: 85
   resistances:
     ballistic: 3
@@ -154,6 +178,12 @@ creatures:
     fortitude:
       dice: 2
       bonus: 7
+    reflexes:
+      dice: 3
+      bonus: 7
+    will:
+      dice: 2
+      bonus: 5
   hit_points: 113
   resistances:
     ballistic: 4
@@ -189,6 +219,12 @@ creatures:
     fortitude:
       dice: 3
       bonus: 9
+    reflexes:
+      dice: 3
+      bonus: 8
+    will:
+      dice: 2
+      bonus: 6
   hit_points: 141
   resistances:
     ballistic: 5
@@ -224,6 +260,12 @@ creatures:
     fortitude:
       dice: 3
       bonus: 10
+    reflexes:
+      dice: 3
+      bonus: 8
+    will:
+      dice: 2
+      bonus: 7
   hit_points: 169
   resistances:
     ballistic: 6
@@ -259,6 +301,12 @@ creatures:
     fortitude:
       dice: 3
       bonus: 11
+    reflexes:
+      dice: 3
+      bonus: 9
+    will:
+      dice: 2
+      bonus: 8
   hit_points: 198
   resistances:
     ballistic: 7

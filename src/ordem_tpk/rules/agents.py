@@ -143,6 +143,8 @@ def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: i
         attacks=(weapon_attack(build),),
         initiative=CheckBonus(attributes["agility"], build.grades.get("initiative", 0)),
         fortitude=CheckBonus(attributes["vigor"], build.grades.get("fortitude", 0)),
+        reflexes=CheckBonus(attributes["agility"], build.grades.get("reflexes", 0)),
+        will=CheckBonus(attributes["presence"], build.grades.get("will", 0)),
         defenses=DamageDefenses(resistances=dict(protection.resistances) if protection else {}),
     )
 

@@ -36,6 +36,8 @@ ZOMBIE = ThreatSpec(
     CheckBonus(2, 5),
     (Attack("claws", 1, CheckBonus(2, 5), (DamageComponent(1, 8, 3, "slashing"),)),),
     DamageDefenses(),
+    reflexes=CheckBonus(1, 0),
+    will=CheckBonus(1, 0),
 )
 CAIMAN = ThreatSpec(
     "caiman",
@@ -49,6 +51,8 @@ CAIMAN = ThreatSpec(
         Attack("bite", 1, CheckBonus(3, 10), (DamageComponent(2, 8, 6, "piercing"),)),
     ),
     DamageDefenses(resistances={"ballistic": 5}),
+    reflexes=CheckBonus(2, 5),
+    will=CheckBonus(1, 0),
 )
 GHOST = ThreatSpec(
     "ghost",
@@ -59,6 +63,8 @@ GHOST = ThreatSpec(
     CheckBonus(1, 0),
     (Attack("touch", 1, CheckBonus(3, 5), (DamageComponent(2, 6, 0, "death"),)),),
     DamageDefenses(immunities=frozenset({"ballistic", "slashing", "piercing", "impact"})),
+    reflexes=CheckBonus(3, 5),
+    will=CheckBonus(3, 10),
 )
 
 

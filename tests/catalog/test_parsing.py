@@ -66,8 +66,12 @@ def creature(threat_id: str = "made_up", **overrides: Any) -> dict[str, Any]:
         "defense": 16,
         "hit_points": 44,
         "initiative": {"dice": 2, "bonus": 3},
-        "saves": {"fortitude": {"dice": 3, "bonus": 7}},
-        "attributes": {"vigor": 4},
+        "saves": {
+            "fortitude": {"dice": 3, "bonus": 7},
+            "reflexes": {"dice": 2, "bonus": 1},
+            "will": {"dice": 1, "bonus": 5},
+        },
+        "attributes": {"vigor": 4, "agility": 2, "presence": 0},
         "resistances": {"cold": 6},
         "vulnerabilities": ["fire"],
         "immunities": ["mental"],
@@ -191,18 +195,31 @@ def test_threat_attack_is_read() -> None:
     )
 
 
-def test_fortitude_falls_back_to_vigor_without_saves() -> None:
+def test_threat_keeps_all_three_saves() -> None:
+    spec = parse_threats({"creatures": [creature()]})["made_up"]
+    assert (spec.fortitude, spec.reflexes, spec.will) == (
+        CheckBonus(3, 7),
+        CheckBonus(2, 1),
+        CheckBonus(1, 5),
+    )
+
+
+def test_saves_fall_back_to_attributes_without_saves() -> None:
     entry = creature()
     del entry["saves"]
-    assert parse_threats({"creatures": [entry]})["made_up"].fortitude == CheckBonus(4, 0)
+    spec = parse_threats({"creatures": [entry]})["made_up"]
+    assert (spec.fortitude, spec.reflexes, spec.will) == (
+        CheckBonus(4, 0),
+        CheckBonus(2, 0),
+        CheckBonus(0, 0),
+    )
 
 
 def test_printed_minus_two_dice_read_as_attribute_zero() -> None:
     # Regression: stat blocks print attribute 0 as -2O (rulebook p. 14, p. 257, p. 268); it
     # used to reach the dice as a negative pool.
-    entry = creature(
-        initiative={"dice": -2, "bonus": 1}, saves={"fortitude": {"dice": -2, "bonus": 0}}
-    )
+    entry = creature(initiative={"dice": -2, "bonus": 1})
+    entry["saves"]["fortitude"] = {"dice": -2, "bonus": 0}
     entry["attacks"][0]["test"] = {"dice": -2, "bonus": 4}
     spec = parse_threats({"creatures": [entry]})["made_up"]
     assert (spec.initiative, spec.fortitude) == (CheckBonus(0, 1), CheckBonus(0, 0))
@@ -249,6 +266,7 @@ def test_duplicate_threat_id_is_rejected() -> None:
         (creature(attacks={"swipe": 1}), "attacks must be a list"),
         (creature(initiative=[2, 3]), "initiative must be a mapping"),
         (creature(saves={}), "is missing key 'fortitude'"),
+        (creature(saves={"fortitude": {"dice": 1, "bonus": 0}}), "is missing key 'reflexes'"),
     ],
 )
 def test_malformed_threat_names_the_value(entry: dict[str, Any], message: str) -> None:

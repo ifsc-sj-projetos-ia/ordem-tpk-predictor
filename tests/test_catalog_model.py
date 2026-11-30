@@ -5,8 +5,9 @@ from ordem_tpk.rules.threats import ThreatSpec
 
 
 def make_threat(threat_id: str) -> ThreatSpec:
+    save = CheckBonus(1, 0)
     return ThreatSpec(
-        threat_id, 20, 15, 30, CheckBonus(1, 0), CheckBonus(1, 0), (), DamageDefenses()
+        threat_id, 20, 15, 30, save, save, (), DamageDefenses(), reflexes=save, will=save
     )
 
 

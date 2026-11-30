@@ -40,6 +40,8 @@ def made_up_threat(challenge_value: int, resistance: int = 0) -> ThreatSpec:
         fortitude=CheckBonus(2, step),
         attacks=(weak, strong),
         defenses=DamageDefenses(resistances={"impact": resistance, "fire": 50}),
+        reflexes=CheckBonus(3, step),
+        will=CheckBonus(1, step // 2),
     )
 
 
@@ -65,9 +67,7 @@ def test_strongest_attack_uses_reference_defense() -> None:
 
 def test_strongest_attack_rejects_threat_without_attacks() -> None:
     spec = made_up_threat(10)
-    unarmed = ThreatSpec(
-        "unarmed", 10, 12, 5, spec.initiative, spec.fortitude, (), DamageDefenses()
-    )
+    unarmed = replace(spec, threat_id="unarmed", attacks=())
     with pytest.raises(ValueError, match="threat 'unarmed' has no attacks"):
         strongest_attack(unarmed)
 
@@ -106,6 +106,10 @@ def test_generic_threat_reads_the_trends() -> None:
             "initiative_bonus": 4.0,
             "fortitude_dice": 3.0,
             "fortitude_bonus": -2.0,
+            "reflexes_dice": 2.4,
+            "reflexes_bonus": 5.0,
+            "will_dice": 1.0,
+            "will_bonus": 2.2,
             "attack_dice": 0.2,
             "attack_bonus": 6.0,
             "attack_count": 1.0,
@@ -115,7 +119,11 @@ def test_generic_threat_reads_the_trends() -> None:
     }
     spec = generic_threat(60, flat)
     assert (spec.threat_id, spec.defense, spec.hit_points) == ("generic_vd_60", 18, 61)
-    assert spec.fortitude == CheckBonus(3, 0)
+    assert (spec.fortitude, spec.reflexes, spec.will) == (
+        CheckBonus(3, 0),
+        CheckBonus(2, 5),
+        CheckBonus(1, 2),
+    )
     assert spec.attacks[0].check == CheckBonus(1, 6)
     assert spec.defenses.resistances == {"ballistic": 2, "slashing": 2, "impact": 2, "piercing": 2}
 

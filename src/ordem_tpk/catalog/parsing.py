@@ -202,11 +202,13 @@ def parse_threat(entry: object, where: str) -> ThreatSpec:
         defense=_threat_int(fields, "defense", where),
         hit_points=_threat_int(fields, "hit_points", where),
         initiative=parse_check(require_key(fields, "initiative", where), f"{where}.initiative"),
-        fortitude=_parse_fortitude(fields, where),
+        fortitude=_parse_save(fields, "fortitude", where),
         attacks=tuple(
             parse_attack(attack, f"{where}.attacks[{i}]") for i, attack in enumerate(attacks)
         ),
         defenses=parse_damage_defenses(fields, where),
+        reflexes=_parse_save(fields, "reflexes", where),
+        will=_parse_save(fields, "will", where),
     )
 
 
@@ -238,16 +240,22 @@ def _parse_test_dice(value: object, where: str) -> int:
     return dice
 
 
-def _parse_fortitude(fields: Mapping[str, Any], where: str) -> CheckBonus:
-    # Without a printed save, Fortitude is an untrained Vigor test (rulebook p. 15).
+# Each save's attribute, tested untrained when a stat block prints no saves (rulebook p. 15).
+SAVE_ATTRIBUTES = {"fortitude": "vigor", "reflexes": "agility", "will": "presence"}
+
+
+def _parse_save(fields: Mapping[str, Any], save: str, where: str) -> CheckBonus:
     if "saves" not in fields:
         attributes = require_mapping(
             require_key(fields, "attributes", where), f"{where}.attributes"
         )
-        vigor = require_int(require_key(attributes, "vigor", where), f"{where}.attributes.vigor")
-        return CheckBonus(vigor, 0)
+        attribute = SAVE_ATTRIBUTES[save]
+        value = require_int(
+            require_key(attributes, attribute, where), f"{where}.attributes.{attribute}"
+        )
+        return CheckBonus(value, 0)
     saves = require_mapping(fields["saves"], f"{where}.saves")
-    return parse_check(require_key(saves, "fortitude", where), f"{where}.saves.fortitude")
+    return parse_check(require_key(saves, save, where), f"{where}.saves.{save}")
 
 
 def parse_attack(value: object, where: str) -> Attack:

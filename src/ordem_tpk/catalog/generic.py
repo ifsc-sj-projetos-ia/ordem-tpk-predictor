@@ -89,6 +89,10 @@ THREAT_TRAITS: Mapping[str, Callable[[ThreatSpec], float]] = {
     "initiative_bonus": lambda spec: spec.initiative.bonus,
     "fortitude_dice": lambda spec: spec.fortitude.dice,
     "fortitude_bonus": lambda spec: spec.fortitude.bonus,
+    "reflexes_dice": lambda spec: spec.reflexes.dice,
+    "reflexes_bonus": lambda spec: spec.reflexes.bonus,
+    "will_dice": lambda spec: spec.will.dice,
+    "will_bonus": lambda spec: spec.will.bonus,
     "attack_dice": lambda spec: strongest_attack(spec).check.dice,
     "attack_bonus": lambda spec: strongest_attack(spec).check.bonus,
     "attack_count": lambda spec: strongest_attack(spec).count,
@@ -163,6 +167,8 @@ def generic_threat(challenge_value: int, trends: Mapping[str, Trend]) -> ThreatS
         defenses=DamageDefenses(
             resistances={kind: resistance for kind in PHYSICAL_DAMAGE_TYPES if resistance}
         ),
+        reflexes=_fitted_check(trends, "reflexes", challenge_value),
+        will=_fitted_check(trends, "will", challenge_value),
     )
 
 

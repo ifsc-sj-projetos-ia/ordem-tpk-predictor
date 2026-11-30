@@ -1,3 +1,4 @@
+from dataclasses import replace
 from random import Random
 
 import pytest
@@ -24,7 +25,10 @@ def make_being(
     defense: int = 15,
     max_hit_points: int = 30,
 ) -> Being:
-    return Being(name, side, defense, max_hit_points, (attack,), CheckBonus(1, 0), CheckBonus(1, 0))
+    save = CheckBonus(1, 0)
+    return Being(
+        name, side, defense, max_hit_points, (attack,), save, save, reflexes=save, will=save
+    )
 
 
 def test_overwhelming_threat_always_causes_tpk() -> None:
@@ -81,7 +85,7 @@ def test_same_seed_gives_same_result() -> None:
 def test_threats_roll_initiative_once_with_lowest_bonus() -> None:
     # Agent rolls 10; threats roll once (face 12) using the slowest bonus (+0, not +9) -> 12.
     def with_initiative(name: str, side: Side, bonus: int) -> Being:
-        return Being(name, side, 15, 30, (FEEBLE_BLOW,), CheckBonus(1, bonus), CheckBonus(1, 0))
+        return replace(make_being(name, side, FEEBLE_BLOW), initiative=CheckBonus(1, bonus))
 
     agent = with_initiative("agent", Side.PARTY, 0)
     fast = with_initiative("fast", Side.THREATS, 9)

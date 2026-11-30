@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from ordem_tpk.rules.attack import (
@@ -16,7 +18,18 @@ BITE = Attack("bite", 1, CheckBonus(2, 5), (DamageComponent(2, 10, 5, "piercing"
 
 
 def make_target(defense: int = 17, max_hit_points: int = 100, side: Side = Side.THREATS) -> Being:
-    return Being("target", side, defense, max_hit_points, (), CheckBonus(1, 0), CheckBonus(5, 20))
+    save = CheckBonus(5, 20)
+    return Being(
+        "target",
+        side,
+        defense,
+        max_hit_points,
+        (),
+        CheckBonus(1, 0),
+        save,
+        reflexes=save,
+        will=save,
+    )
 
 
 @pytest.mark.parametrize(
@@ -61,9 +74,7 @@ def test_expected_damage_respects_resistance() -> None:
 
 
 def test_best_attack_picks_highest_expected_damage() -> None:
-    attacker = Being(
-        "caiman", Side.THREATS, 15, 50, (ZOMBIE_CLAWS, BITE), CheckBonus(1, 0), CheckBonus(1, 0)
-    )
+    attacker = replace(make_target(), attacks=(ZOMBIE_CLAWS, BITE))
     assert best_attack(attacker, make_target(defense=25)) is BITE
 
 

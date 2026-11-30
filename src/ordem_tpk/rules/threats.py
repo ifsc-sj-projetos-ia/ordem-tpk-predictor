@@ -1,6 +1,6 @@
 """Threat stat blocks and fresh combat instances of them (rulebook ch. 7)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side
 from ordem_tpk.rules.damage import DamageDefenses
@@ -18,6 +18,8 @@ class ThreatSpec:
     fortitude: CheckBonus
     attacks: tuple[Attack, ...]
     defenses: DamageDefenses
+    reflexes: CheckBonus = field(kw_only=True)
+    will: CheckBonus = field(kw_only=True)
 
 
 def spawn_threat(spec: ThreatSpec, instance: int = 1) -> Being:
@@ -34,4 +36,6 @@ def spawn_threat(spec: ThreatSpec, instance: int = 1) -> Being:
         initiative=spec.initiative,
         fortitude=spec.fortitude,
         defenses=spec.defenses,
+        reflexes=spec.reflexes,
+        will=spec.will,
     )

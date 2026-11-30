@@ -46,7 +46,8 @@ class Attack:
 class Being:
     """A combatant's stats plus its mutable wound state during one simulated combat.
 
-    >>> zombie = Being("zombie", Side.THREATS, 17, 45, (), CheckBonus(2, 5), CheckBonus(2, 5))
+    >>> save = CheckBonus(2, 5)
+    >>> zombie = Being("zombie", Side.THREATS, 17, 45, (), save, save, reflexes=save, will=save)
     >>> (zombie.hit_points, zombie.is_active)
     (45, True)
     """
@@ -59,6 +60,8 @@ class Being:
     initiative: CheckBonus
     fortitude: CheckBonus
     defenses: DamageDefenses = field(default_factory=DamageDefenses)
+    reflexes: CheckBonus = field(kw_only=True)
+    will: CheckBonus = field(kw_only=True)
     hit_points: int = field(init=False)
     status: Status = field(init=False, default=Status.ACTIVE)
     dying_turns: int = field(init=False, default=0)
