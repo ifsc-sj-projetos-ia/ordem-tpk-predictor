@@ -50,12 +50,12 @@ a 0013), as features de mecânica (ADR 0014) e as features de ameaça monótonas
 
 | Modelo | ROC-AUC | PR-AUC | Brier | MAE vs MC |
 |---|---|---|---|---|
-| Regra do livro (logística só na razão VD/NEX) | 0,784 | 0,498 | 0,155 | 0,241 |
-| Regressão logística, todas as features | 0,926 | 0,815 | 0,094 | 0,116 |
-| Random forest | 0,935 | 0,845 | 0,089 | 0,098 |
-| Boosting (final) | 0,939 | 0,853 | 0,085 | 0,078 |
+| Regra do livro (logística só na razão VD/NEX) | 0,787 | 0,501 | 0,154 | 0,240 |
+| Regressão logística, todas as features | 0,920 | 0,803 | 0,097 | 0,115 |
+| Random forest | 0,931 | 0,831 | 0,092 | 0,100 |
+| Boosting (final) | 0,936 | 0,846 | 0,087 | 0,078 |
 
-Para P(morte): regra do livro com MAE 0,247, modelo final com 0,100.
+Para P(morte): regra do livro com MAE 0,245, modelo final com 0,101.
 
 **Por que os números pioraram em relação ao simulador antigo.** Com o simulador da ADR 0008 (sem
 cura, reações, trilhas nem a política por softmax) o boosting tinha MAE 0,068 e ROC-AUC 0,959. A
@@ -65,14 +65,16 @@ e 0,9 (eram 26%), e é ali que o modelo erra. Com só as 22 features de antes, o
 completo deixava o boosting em MAE 0,101 e ROC-AUC 0,933; as seis features da ADR 0014 trazem
 de volta parte disso (0,084 e 0,943). Tomar as features de ameaça uma a uma (ADR 0015) leva o
 MAE a 0,078 e o ROC-AUC a 0,939: o dataset foi regerado, porque o sorteio pela fronteira usa as
-rodadas para derrubar, e a taxa de TPK do treino foi de 0,28 para 0,26. O erro por regime
+rodadas para derrubar, e a taxa de TPK do treino foi de 0,28 para 0,26. As correções do
+simulador da ADR 0016 (contra-ataque sem treino, Ataque Especial dividido entre teste e dano,
+Corpo Fechado) pediram dataset e modelos novos: MAE 0,078 de novo, ROC-AUC 0,936. O erro por regime
 (`reports/experiments/evaluation.md`):
 
 | Conjunto Monte Carlo | n | MAE | Saturados (p ≤ 0,02 ou ≥ 0,98) | Meio (0,02 < p < 0,98) | Faixa 0,1–0,9, IC 95% por bootstrap |
 |---|---|---|---|---|---|
-| Referência | 300 | 0,078 | 0,036 (173) | 0,134 (127) | 0,148 [0,126; 0,172] (88) |
-| VD 180–400, como sorteados | 200 | 0,031 | 0,018 (176) | 0,130 (24) | 0,142 [0,094; 0,201] (20) |
-| VD 180–400 perto da fronteira | 1.000 | 0,084 | 0,042 (725) | 0,195 (275) | 0,208 [0,184; 0,233] (183) |
+| Referência | 300 | 0,078 | 0,035 (172) | 0,137 (128) | 0,151 [0,128; 0,176] (88) |
+| VD 180–400, como sorteados | 200 | 0,037 | 0,020 (173) | 0,140 (27) | 0,168 [0,108; 0,235] (20) |
+| VD 180–400 perto da fronteira | 1.000 | 0,086 | 0,044 (716) | 0,190 (284) | 0,208 [0,185; 0,234] (192) |
 
 - **O meio é o problema.** Nos 88 encontros da faixa 0,1–0,9 o modelo erra 15 pontos (eram 17
   com as 22 features de antes). O erro-padrão do gabarito, com 500 simulações, é no máximo 2,2
@@ -81,7 +83,7 @@ rodadas para derrubar, e a taxa de TPK do treino foi de 0,28 para 0,26. O erro p
   depende de coisas que elas não veem: quem cai primeiro, quem cura quem, um crítico na hora
   certa.
 - **VD alto deixou de ser TPK certo.** Com o simulador antigo, 195 de 200 encontros sorteados com
-  ameaça de VD 180+ eram saturados; agora são 176, e no conjunto perto da fronteira 275 de 1.000
+  ameaça de VD 180+ eram saturados; agora são 173, e no conjunto perto da fronteira 284 de 1.000
   estão no meio. O erro ali (21 pontos na faixa 0,1–0,9) é o maior dos três conjuntos, e foi o
   único que as features de mecânica não baixaram: ali pesa o que o simulador só aproxima das
   ameaças.
@@ -89,7 +91,7 @@ rodadas para derrubar, e a taxa de TPK do treino foi de 0,28 para 0,26. O erro p
 **Ruído do gabarito e Brier.** O piso de ruído, a média de p(1−p) na referência, é 0,061: nenhum
 modelo tem Brier abaixo disso num combate isolado. O Brier excedente (média de (previsto − p)²
 na referência, o que o modelo ainda pode tirar) é 0,017 (0,021 antes da ADR 0015); no VD alto
-perto da fronteira, 0,025 contra um piso de 0,039. No teste, Brier 0,085 e log loss 0,268.
+perto da fronteira, 0,026 contra um piso de 0,042. No teste, Brier 0,087 e log loss 0,275.
 
 **Calibração isotônica fora.** Saiu numa rodada anterior: o boosting cru e o calibrado tinham o
 mesmo Brier e o mesmo MAE, e sem ela o SHAP decompõe exatamente a probabilidade mostrada. As
@@ -97,12 +99,12 @@ probabilidades expostas ficam limitadas a [0,005; 0,995]: com 500 simulações p
 referência não distingue nada mais raro.
 
 **As features de VD ficam.** Sem soma de VD, VD máximo e razão VD/NEX (mascaradas no treino), o
-boosting vai de 0,078 para 0,080 de MAE na referência, com o mesmo Brier (0,085); no VD alto
-perto da fronteira, de 0,084 para 0,091. Pesam menos que antes da ADR 0015 (0,084 para 0,100),
+boosting vai de 0,078 para 0,082 de MAE na referência, com Brier de 0,087 para 0,088; no VD
+alto perto da fronteira, de 0,086 para 0,092. Pesam menos que antes da ADR 0015 (0,084 para 0,100),
 porque a maior Defesa e as rodadas por ameaça já carregam parte do que o VD dizia.
 
-**O nível de jogo pesa.** Na média do |SHAP| para TPK, `party_tactics` é a 7ª feature de 28
-(0,28) e `gm_tactics` a 12ª (0,17), à frente do dano do grupo por rodada e dos PV. A ADR 0013
+**O nível de jogo pesa.** Na média do |SHAP| para TPK, `party_tactics` é a 5ª feature de 28
+(0,35) e `gm_tactics` a 8ª (0,19), à frente do dano do grupo por rodada e dos PV. A ADR 0013
 previa tirar a coluna do mestre se ela não pesasse; pesa, e fica. O piloto de sensibilidade
 com o catálogo real (`reports/policy_sensitivity_real.json`) mostra o mesmo: o λ dos agentes
 muda a P(TPK) em 21 a 24 pontos, o do mestre em 3 a 6.
@@ -122,13 +124,13 @@ erros-padrão).
 **Generalização** (`reports/experiments/generalization.md`, E1):
 
 - **Ameaças nunca vistas** (feral_hog, jaguar, blood_lady, police_chief, blood_titan e kerberos,
-  VD 20 a 340, tiradas de todo o treino): nos encontros com elas o boosting perde pouco na referência (MAE
-  0,078 → 0,084, Brier 0,087 → 0,088 no teste) e mais no VD alto perto da fronteira (0,104 →
-  0,127; antes da ADR 0015, 0,095 → 0,098). A logística fica em 0,120 nos dois casos, e a random
+  VD 20 a 340, tiradas de todo o treino): nos encontros com elas o boosting perde na referência (MAE
+  0,079 → 0,090, Brier 0,089 → 0,093 no teste) e mais no VD alto perto da fronteira (0,106 →
+  0,141; antes da ADR 0015, 0,095 → 0,098). A logística fica em 0,116 nos dois casos, e a random
   forest é a que mais perde.
-- **Treino só com VD ≤ 80**: nos encontros de VD 100–140 do teste o Brier sobe de 0,090 para
-  0,092 no boosting e de 0,097 para 0,103 na logística. No VD 180–400 perto da fronteira a
-  logística não sente (0,113 → 0,105), o boosting vai a 0,326 e a random forest a 0,394.
+- **Treino só com VD ≤ 80**: nos encontros de VD 100–140 do teste o Brier sobe de 0,093 para
+  0,098 no boosting e de 0,102 para 0,108 na logística. No VD 180–400 perto da fronteira a
+  logística não sente (0,119 → 0,110), o boosting vai a 0,310 e a random forest a 0,377.
   Árvores não extrapolam: fora do que viram, repetem a última folha.
 
 O boosting é o melhor onde há dados e a logística é a mais segura onde não há. Mantivemos o
@@ -136,32 +138,33 @@ boosting como final pelo menor erro na região de treino (que cobre o VD alto), 
 monotônicas e pelo SHAP exato.
 
 **Quantas simulações vale o modelo (E2).** Na referência, o Monte Carlo com N simulações novas
-erra, contra o gabarito de 500: N = 1, 0,114; N = 5, 0,057; N = 10, 0,039; N = 30, 0,023;
-N = 100, 0,014. O modelo erra 0,078, o equivalente a umas duas simulações, em 6 a 14 ms com
+erra, contra o gabarito de 500: N = 1, 0,113; N = 5, 0,057; N = 10, 0,037; N = 30, 0,025;
+N = 100, 0,015. O modelo erra 0,078, o equivalente a umas duas simulações, em 6 a 14 ms com
 SHAP. Uma simulação custa de 2 a 4 ms nesta máquina, conforme a carga, então o valor do modelo não é a velocidade: é a
 resposta suave, as explicações e as varreduras de muitos encontros de uma vez. O botão de 1.000
 simulações segue sendo a confirmação.
 
 **Detector de fora do treino** (ADR 0010, `scripts/evaluate_ood.py`,
 `reports/figures/ood_vs_error.png`). Na referência ele marca 2,0% dos encontros, e o escore não
-acompanha o erro (Spearman −0,02; AUROC 0,49 para separar erros acima de 10 pontos). Nos 66
-encontros com as ameaças aproximadas contra parties de NEX alto, marca 65, com MAE 0,039, e o
-escore anda ao contrário do erro (Spearman −0,58): longe do treino, esses encontros são em
+acompanha o erro (Spearman −0,01; AUROC 0,51 para separar erros acima de 10 pontos). Nos 66
+encontros com as ameaças aproximadas contra parties de NEX alto, marca os 66, com MAE 0,021, e o
+escore anda ao contrário do erro (Spearman −0,48): longe do treino, esses encontros são em
 geral TPK certo, fáceis de acertar. Estar longe do treino não levou a um erro maior.
 
 **Registro de experimentos** (RF17, `reports/experiments/summary.md`):
 
-- **Curva de aprendizado**: com 1.000 combates a logística e o boosting quase empatam (MAE 0,127
-  e 0,119); com 5.000 o boosting passa à frente (0,088 contra 0,115) e chega a 0,077 com 40.000;
-  a logística para em 0,115–0,116.
-- **Ablação** (MAE do boosting / da logística): só a razão do livro, 0,240 / 0,241; + PV e
-  Defesa, 0,151 / 0,168; + dano esperado por rodada, 0,126 / 0,146; só os atributos crus, 0,110
-  / 0,155; sem as duas features de rodadas, 0,081 / 0,122; sem as seis de mecânica, 0,095 /
-  0,124; todas, 0,077 / 0,116.
-- **Estabilidade** (3 sementes): o boosting varia ±0,001 em todas as métricas (MAE 0,076); as
-  cinco features mais importantes no SHAP são as mesmas nas três (rodadas para cada lado
-  derrubar o outro, VD máximo, maior Defesa das ameaças e dano extra das trilhas), com Spearman
-  médio de 0,989 entre as ordens completas.
+- **Curva de aprendizado**: com 1.000 combates a logística e o boosting ficam perto (MAE 0,135
+  e 0,116); com 5.000 o boosting passa à frente (0,099 contra 0,119) e chega a 0,078 com 40.000;
+  a logística para em 0,114–0,116.
+- **Ablação** (MAE do boosting / da logística): só a razão do livro, 0,240 / 0,240; + PV e
+  Defesa, 0,156 / 0,172; + dano esperado por rodada, 0,123 / 0,148; só os atributos crus, 0,111
+  / 0,157; sem as duas features de rodadas, 0,083 / 0,123; sem as seis de mecânica, 0,094 /
+  0,125; todas, 0,078 / 0,115.
+- **Estabilidade** (3 sementes): o boosting varia ±0,003 no ROC-AUC e ±0,002 no Brier, com MAE
+  0,078 nas três; quatro das cinco features mais importantes no SHAP são as mesmas nas três
+  (rodadas para cada lado derrubar o outro, VD máximo e dano extra das trilhas; a quinta é a
+  maior Defesa das ameaças ou `party_tactics`), com Spearman médio de 0,987 entre as ordens
+  completas.
 
 ## 4. Análise ética
 

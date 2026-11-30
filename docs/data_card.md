@@ -93,7 +93,7 @@ Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições 
   para não vazar (RNF09).
 - Tamanho da party: 1 (6%), 2 (15%), 3 (31%), 4 (32%), 5 (16%).
 - Ameaças por encontro: 1 a 12 (mediana 4). VD da maior ameaça: 10 a 400, 88% entre 20 e 200;
-  15,3% dos encontros têm uma ameaça de VD ≥ 180.
+  15,7% dos encontros têm uma ameaça de VD ≥ 180.
 - Razão VD/NEX realizada: 0,03 a 1,49 (mediana 0,93).
 - Rodadas por combate: 1 a 100 (mediana 3).
 
@@ -101,29 +101,31 @@ Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições 
 
 | NEX médio | Combates | Taxa de TPK | Taxa de morte | Razão (mín.–mediana–máx.) |
 |---|---|---|---|---|
-| 5–10% | 2.778 | 0,16 | 0,29 | 0,14–1,00–1,45 |
-| 15–20% | 4.687 | 0,26 | 0,42 | 0,08–1,00–1,47 |
-| 25–30% | 5.274 | 0,30 | 0,47 | 0,06–1,00–1,48 |
-| 35–40% | 5.474 | 0,27 | 0,43 | 0,05–0,94–1,49 |
-| 45–50% | 5.552 | 0,28 | 0,42 | 0,04–0,89–1,49 |
-| 55–60% | 5.527 | 0,23 | 0,37 | 0,03–0,91–1,49 |
-| 65–70% | 5.669 | 0,24 | 0,36 | 0,03–0,87–1,49 |
-| 75–80% | 5.451 | 0,24 | 0,35 | 0,03–0,86–1,49 |
-| 85–90% | 5.207 | 0,26 | 0,33 | 0,03–0,95–1,49 |
-| 95–99% | 4.381 | 0,25 | 0,31 | 0,03–0,95–1,49 |
-| Total | 50.000 | 0,26 | 0,38 | |
+| 5–10% | 2.763 | 0,15 | 0,28 | 0,14–1,00–1,45 |
+| 15–20% | 4.665 | 0,25 | 0,42 | 0,08–1,00–1,47 |
+| 25–30% | 5.234 | 0,30 | 0,47 | 0,06–1,00–1,48 |
+| 35–40% | 5.455 | 0,28 | 0,44 | 0,05–0,94–1,49 |
+| 45–50% | 5.548 | 0,28 | 0,43 | 0,04–0,90–1,49 |
+| 55–60% | 5.524 | 0,24 | 0,39 | 0,03–0,91–1,49 |
+| 65–70% | 5.677 | 0,24 | 0,37 | 0,03–0,87–1,49 |
+| 75–80% | 5.490 | 0,25 | 0,36 | 0,03–0,87–1,49 |
+| 85–90% | 5.238 | 0,26 | 0,34 | 0,03–0,95–1,49 |
+| 95–99% | 4.406 | 0,25 | 0,32 | 0,03–0,95–1,49 |
+| Total | 50.000 | 0,26 | 0,39 | |
 
 O desbalanceamento é tratado no sorteio, não com pesos: o sorteio pela fronteira mantém a
 maior parte dos encontros onde o desfecho está em jogo. NEX 5–10% tem menos combates e menos
 TPK porque um grupo pequeno de NEX baixo raramente tem orçamento para uma ameaça e é sorteado
 de novo. O split treino/teste e as dobras da validação cruzada são estratificados pelo rótulo.
-No conjunto de referência, 48% dos encontros têm P(TPK) ≤ 0,02, 10% têm P(TPK) ≥ 0,98 e 29%
+No conjunto de referência, 48% dos encontros têm P(TPK) ≤ 0,02, 9% têm P(TPK) ≥ 0,98 e 29%
 ficam entre 0,1 e 0,9.
 
 A taxa de TPK caiu de 0,54 (simulador da ADR 0008) para 0,28 com cura, reações e trilhas: os
 agentes se defendem, se curam e o mestre médio erra (λ finito). Com as rodadas somadas ameaça
 por ameaça (ADR 0015) o sorteio pela fronteira julga um pouco diferente, e a taxa ficou em
 0,26. Ele continua mantendo uns 30% da referência no meio, onde o desfecho está em jogo.
+As correções da ADR 0016 (contra-ataque, Ataque Especial e Corpo Fechado) deixaram a taxa no
+mesmo 0,26, porque o sorteio pela fronteira guarda os encontros em que o desfecho está em jogo.
 
 ## Região de treino
 
