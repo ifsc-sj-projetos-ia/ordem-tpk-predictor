@@ -9,14 +9,24 @@ from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from math import prod
 
-from ordem_tpk.rules.being import Attack, Being
+from ordem_tpk.rules.being import Attack, Being, CheckBonus
 from ordem_tpk.rules.damage import DamageDefenses
-from ordem_tpk.rules.powers import AttackBoost
+from ordem_tpk.rules.powers import AttackBoost, DamageRitual
 from ordem_tpk.rules.trails import FAVORITE_WEAPON, Trail, TrailEffect
 
 # Conditions that depend only on the agent's weapon and training, known when it is built.
+# heavy_protection (wearing it, Tanque de Guerra) is known when built too.
 WEAPON_CONDITIONS = frozenset(
-    {"melee", "firing", "firearm", "long_bullet_firearm", FAVORITE_WEAPON, "after_aim"}
+    {
+        "melee",
+        "firing",
+        "firearm",
+        "long_bullet_firearm",
+        "bow",
+        "heavy_protection",
+        FAVORITE_WEAPON,
+        "after_aim",
+    }
 )
 PASSIVE_KINDS = frozenset(
     {
@@ -31,6 +41,8 @@ PASSIVE_KINDS = frozenset(
         "initiative_bonus",
         "special_attack_multiplier",
         "ritual_dc_bonus",
+        "ritual_damage_bonus",
+        "save_bonus",
         "effort_limit_bonus",
     }
 )
@@ -62,14 +74,14 @@ def agent_conditions(kind: str, damage_type: str, ammo: str | None, aims: bool) 
     """
     if kind == "melee":
         return frozenset({FAVORITE_WEAPON, "melee"})
-    conditions = {FAVORITE_WEAPON, "firing"}
-    if damage_type == "ballistic":
-        conditions.add("firearm")
-        if ammo == "long_bullets":
-            conditions.add("long_bullet_firearm")
-    if aims:
-        conditions.add("after_aim")
-    return frozenset(conditions)
+    # "Armas de disparo" are the bows and crossbows, the arrow weapons (Tabela 3.3, p. 56-57).
+    flags = {
+        "bow": ammo == "arrows",
+        "firearm": damage_type == "ballistic",
+        "long_bullet_firearm": damage_type == "ballistic" and ammo == "long_bullets",
+        "after_aim": aims,
+    }
+    return frozenset({FAVORITE_WEAPON, "firing"} | {name for name, holds in flags.items() if holds})
 
 
 def trail_grants_proficiency(
@@ -125,11 +137,13 @@ def apply_trail(
             agent.powers.special_attack, _of(passive, "special_attack_multiplier")
         ),
         ritual_dc=agent.powers.ritual_dc + _total(passive, "ritual_dc_bonus", attributes),
+        rituals=_stronger_rituals(agent, _total(passive, "ritual_damage_bonus", attributes)),
         ritual_effort_bonus=_total(passive, "effort_limit_bonus", attributes),
         trail_effects=tuple(e for e in later if e.condition not in WEAPON_CONDITIONS - conditions),
         trail_rituals=trail.rituals,
         trail_conditions=conditions,
     )
+    saves = _total(passive, "save_bonus", attributes)
     hit_points = sum(
         e.number("value") * (nex // e.number("per_nex")) for e in _of(passive, "hit_points_bonus")
     )
@@ -138,13 +152,22 @@ def apply_trail(
         defense=agent.defense + _total(passive, "defense_bonus", attributes),
         max_hit_points=agent.max_hit_points + hit_points,
         attacks=tuple(_trail_attack(attack, passive, attributes) for attack in agent.attacks),
-        initiative=replace(
-            agent.initiative,
-            bonus=agent.initiative.bonus + _total(passive, "initiative_bonus", attributes),
-        ),
+        initiative=_raised(agent.initiative, _total(passive, "initiative_bonus", attributes)),
         defenses=with_resistances(agent.defenses, _of(passive, "damage_resistance"), attributes),
         powers=powers,
+        fortitude=_raised(agent.fortitude, saves),
+        reflexes=_raised(agent.reflexes, saves),
+        will=_raised(agent.will, saves),
     )
+
+
+def _raised(check: CheckBonus, bonus: int) -> CheckBonus:
+    return replace(check, bonus=check.bonus + bonus)
+
+
+def _stronger_rituals(agent: Being, bonus: int) -> tuple[DamageRitual, ...]:
+    # Ritual Potente: the bonus lands once per roll, after the "times" multiplier (p. 34).
+    return tuple(replace(ritual, bonus=ritual.bonus + bonus) for ritual in agent.powers.rituals)
 
 
 def effect_amount(effect: TrailEffect, attributes: Mapping[str, int]) -> int:

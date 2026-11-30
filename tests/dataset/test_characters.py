@@ -16,6 +16,7 @@ from ordem_tpk.dataset.characters import (
     sample_attack_focus,
     sample_attack_grade,
     sample_attributes,
+    sample_class_powers,
     sample_protection,
     sample_save_grades,
     sample_trail,
@@ -33,7 +34,7 @@ from ordem_tpk.rules.agents import (
     WeaponSpec,
 )
 from ordem_tpk.rules.curses import AccessoryCurse, CurseRules
-from tests.project_trails import TRAILS
+from tests.project_trails import CATALOG, TRAILS
 from tests.tiny_catalog import (
     CHARACTER_RULES,
     COMBATANT,
@@ -454,3 +455,43 @@ def test_cursed_items_start_at_special_agent() -> None:
     late = [sample_agent_build(rng, catalog, tiny_settings(), "a", nex=55) for _ in range(20)]
     assert not any(build.accessory_curses for build in early)
     assert all(build.accessory_curses for build in late)
+
+
+def project_build(class_name: str, nex: int, weapon: str, **fields: object) -> AgentBuild:
+    base: dict[str, object] = {"protection": None, "grades": {"melee": 5}}
+    base.update(fields)
+    attributes = {"agility": 3, "strength": 3, "intellect": 2, "presence": 1, "vigor": 2}
+    return AgentBuild(
+        "agent",
+        CATALOG.classes[class_name],
+        nex,
+        attributes,
+        CATALOG.weapons[weapon],
+        **base,  # type: ignore[arg-type]
+    )
+
+
+def power_ids(build: AgentBuild) -> list[str]:
+    return [power.power_id for power in sample_class_powers(CATALOG, build)]
+
+
+def test_class_powers_follow_the_priority_and_the_gear() -> None:
+    assert power_ids(project_build("combatant", 10, "katana")) == []
+    assert power_ids(project_build("combatant", 15, "katana")) == ["heavy_blow"]
+    heavy = CATALOG.protections["heavy"]
+    worn = project_build("combatant", 99, "katana", protection=heavy)
+    assert power_ids(worn) == ["heavy_blow", "heavy_protection", "defensive_reflexes", "war_tank"]
+    # A gunner skips Golpe Pesado and Tiro Certeiro (bows only) and never takes heavy weapons.
+    gunner = project_build("combatant", 60, "pistol", grades={"ranged": 10})
+    assert power_ids(gunner) == ["hold_the_trigger", "defensive_reflexes"]
+    assert power_ids(project_build("specialist", 99, "pistol")) == ["advanced_ballistics"]
+    assert power_ids(project_build("occultist", 30, "dagger")) == [
+        "potent_ritual",
+        "element_specialist",
+    ]
+
+
+def test_sampled_agents_carry_class_powers() -> None:
+    rng, settings = Random(5), tiny_settings()
+    builds = [sample_agent_build(rng, CATALOG, settings, "agent", nex=60) for _ in range(10)]
+    assert all(build.class_powers for build in builds)

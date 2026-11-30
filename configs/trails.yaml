@@ -44,6 +44,7 @@
 #   effort_limit_bonus  {attribute, only}                adds the attribute to the PE limit for `only`
 #   temporary_effort    {value | circle, cap}            temporary PE, lost at scene end
 #   ritual_dc_bonus     {value}
+#   ritual_damage_bonus {value | attribute}              flat bonus on ritual damage rolls
 #   ritual_as_free_action {extra_cost}                   cast a ritual as a free action
 #   attack_skill_swap   {use}                            attack tests use this skill instead
 #   heal                {dice, sides, extra_dice_at_nex, extra_die_cost, targets}
@@ -56,7 +57,8 @@
 #                                                        meet the effect's condition (all without one)
 #   on_hit_effect       {save, dc_attribute, fail: unconscious_or_dying}
 # Conditions:
-#   melee, firing, firearm, long_bullet_firearm, favorite_weapon, cursed_weapon,
+#   melee, firing, firearm, long_bullet_firearm, bow (arrows: bows and crossbows),
+#   heavy_protection (wearing it), favorite_weapon, cursed_weapon,
 #   target_flat_footed, hurt, dying, blocking, non_paranormal_damage, paranormal_effect,
 #   standard_action_ritual, ally_damaged_enemy, ally_attacked_by_enemy, killed_with_ritual,
 #   after_heal (you healed HP or removed a condition of that ally),

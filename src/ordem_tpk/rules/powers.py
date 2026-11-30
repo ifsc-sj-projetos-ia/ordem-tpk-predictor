@@ -40,6 +40,8 @@ class DamageRitual:
     save: str
     times: int = 1
     half_on_save: bool = True
+    # Flat damage added once after ``times`` (Ritual Potente, rulebook p. 34).
+    bonus: int = 0
     # Hits every enemy instead of one target (targets: all_in_area).
     area: bool = False
     hits_allies: bool = False

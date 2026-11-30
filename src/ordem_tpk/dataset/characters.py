@@ -6,6 +6,7 @@ the "sensible player" heuristics set in the ``sampling:`` section of configs/enc
 
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import replace
 from random import Random
 
 from ordem_tpk.catalog.model import Catalog
@@ -16,23 +17,23 @@ from ordem_tpk.dataset.settings import (
     item_limits_at,
 )
 from ordem_tpk.rules.agents import (
+    HEAVY_PROTECTION,
     AgentBuild,
     ClassRules,
     ProtectionSpec,
     WeaponModification,
     WeaponSpec,
+    build_conditions,
     has_proficiency,
     modified_item_categories,
     weapon_modification_fits,
 )
 from ordem_tpk.rules.curses import AccessoryCurse, curses_clash, item_category
-from ordem_tpk.rules.trails import Trail, category_reduction
+from ordem_tpk.rules.trails import ClassPower, Trail, category_reduction
 
 STRENGTH, AGILITY = "strength", "agility"
 # The saves block and dodge need trained (rulebook p. 88).
 SAVE_SKILLS = ("fortitude", "reflexes")
-# Worn instead of the configured protection by agents who may (Proteção Pesada, p. 25).
-HEAVY_PROTECTION = "heavy"
 TRAIL_FROM_NEX = 10  # rulebook p. 24, 28, 33
 
 
@@ -66,21 +67,61 @@ def sample_agent_build(
     saves = sample_save_grades(rng, settings, class_rules.name, nex, attributes)
     # Drawn last, so every earlier draw stays what it was before trails existed.
     trail = sample_trail(rng, catalog, class_rules.name, nex)
-    reduction = category_reduction(trail, nex)
+    build = AgentBuild(
+        name, class_rules, nex, attributes, weapon, protection, {skill: grade} | saves, trail=trail
+    )
+    return outfit(catalog, build, limits)
+
+
+def outfit(catalog: Catalog, build: AgentBuild, limits: CategoryLimits) -> AgentBuild:
+    """``build`` with the weapon modifications and curses, the cursed accessory and the class
+    powers a sensible player takes within the rank's item ``limits`` (rulebook p. 52, 144).
+
+    ``outfit(catalog, katana_build, {1: 3, 2: 3, 3: 3, 4: 2}).weapon_modifications``
+    """
+    weapon, nex = build.weapon, build.nex
+    worn = () if build.protection is None else (build.protection.category,)
+    reduction = category_reduction(build.trail, nex)
     cursed = catalog.curse_rules.allowed_at(nex)
     mods = best_weapon_modifications(catalog, weapon, limits, worn, reduction, cursed=cursed)
     carried = (*worn, *modified_item_categories(weapon, mods, reduction))
-    return AgentBuild(
-        name,
-        class_rules,
-        nex,
-        attributes,
-        weapon,
-        protection,
-        {skill: grade} | saves,
+    build = replace(
+        build,
         weapon_modifications=mods,
-        trail=trail,
         accessory_curses=best_accessory_curses(catalog, limits, carried) if cursed else (),
+    )
+    return replace(build, class_powers=sample_class_powers(catalog, build))
+
+
+def sample_class_powers(catalog: Catalog, build: AgentBuild) -> tuple[ClassPower, ...]:
+    """The class powers a sensible player has taken by the build's NEX: one per pick reached
+    (rulebook p. 25, 29, 33), in the config's priority order, skipping a power whose
+    prerequisites fail or that does nothing for the build's weapon and protection.
+
+    Drawn with no dice, so the earlier draws of the build stay what they were.
+    ``sample_class_powers(catalog, katana_combatant_at_nex_30)`` -> heavy_blow, heavy_protection
+    """
+    picks = sum(build.nex >= mark for mark in catalog.class_power_picks)
+    conditions = build_conditions(build)
+    gear = {build.weapon.proficiency} | (
+        {build.protection.proficiency} if build.protection else set()
+    )
+    trained = {skill for skill, grade in build.grades.items() if grade > 0}
+    chosen: list[ClassPower] = []
+    for power in catalog.class_powers.get(build.class_rules.name, ()):
+        held = [taken.power_id for taken in chosen]
+        allowed = power.allowed(build.nex, build.attributes, trained, held)
+        if len(chosen) < picks and allowed and _helps(power, conditions, gear):
+            chosen.append(power)
+    return tuple(chosen)
+
+
+def _helps(power: ClassPower, conditions: frozenset[str], gear: set[str]) -> bool:
+    # A proficiency helps only for the gear carried; any other effect when its condition holds.
+    return any(
+        (effect.condition is None or effect.condition in conditions)
+        and (effect.kind != "proficiency" or effect.params.get("with") in gear)
+        for effect in power.effects
     )
 
 
@@ -394,6 +435,7 @@ def wearable_protection(
 
     ``wearable_protection(catalog, settings, combatant, {1: 3, 2: 2}, nex=30).name == "heavy"``
     """
+    # Worn instead of the configured protection by agents who may (Proteção Pesada, p. 25).
     for name in (HEAVY_PROTECTION, settings.protection):
         protection = catalog.protections.get(name)
         if (

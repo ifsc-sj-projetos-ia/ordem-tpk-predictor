@@ -4,6 +4,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from ordem_tpk.catalog.class_powers import ClassPowersSection, parse_class_powers
 from ordem_tpk.catalog.curses import CursesSection, parse_curses
 from ordem_tpk.catalog.fields import (
     require_int,
@@ -411,6 +412,7 @@ def build_catalog(
     rules = parse_rules(rules_doc)
     powers = PowersSection() if powers_doc is None else parse_powers(powers_doc)
     curses = _curses(powers_doc)
+    class_powers = _class_powers(powers_doc)
     threats = parse_threats(threats_doc)
     excluded = parse_excluded_threats(encounters_doc)
     _require_known_ids(threats, "excluded_threats", excluded)
@@ -439,7 +441,16 @@ def build_catalog(
         trails={} if trails_doc is None else parse_trails(trails_doc),
         accessory_curses=curses.accessory,
         curse_rules=curses.rules,
+        class_powers=class_powers.by_class,
+        class_power_picks=class_powers.picks_at_nex,
     )
+
+
+def _class_powers(powers_doc: object) -> ClassPowersSection:
+    # Optional too: a powers file without class_powers leaves agents without them.
+    if powers_doc is None or "class_powers" not in require_mapping(powers_doc, "powers"):
+        return ClassPowersSection()
+    return parse_class_powers(require_mapping(powers_doc, "powers")["class_powers"])
 
 
 def _curses(powers_doc: object) -> CursesSection:

@@ -61,7 +61,7 @@ def expected_ritual_damage(ritual: DamageRitual, dc: int, target: Being) -> floa
 
     ``expected_ritual_damage(electrocution, dc=16, target=zombie)``
     """
-    full = ritual.damage.average * ritual.times
+    full = ritual.damage.average * ritual.times + ritual.bonus
     passed = save_chance(ritual, dc, target)
     kept = full / 2 if ritual.half_on_save else 0.0
     if ritual.pass_damage is not None:
@@ -77,7 +77,7 @@ def cast_ritual(rng: Random, caster: Being, ritual: DamageRitual, targets: list[
 
     ``cast_ritual(rng, occultist, flay, [zombie])``
     """
-    amount = roll_component(rng, ritual.damage) * ritual.times
+    amount = roll_component(rng, ritual.damage) * ritual.times + ritual.bonus
     for target in targets:
         _strike(rng, ritual, caster.powers.ritual_dc, target, amount)
     if ritual.sustained:
@@ -99,7 +99,7 @@ def tick_sustained(rng: Random, being: Being) -> None:
         return
     caster.effort_points -= SUSTAIN_COST
     ritual = effect.ritual
-    amount = roll_component(rng, ritual.damage) * ritual.times
+    amount = roll_component(rng, ritual.damage) * ritual.times + ritual.bonus
     passes = (
         effect.passes + 1 if _strike(rng, ritual, caster.powers.ritual_dc, being, amount) else 0
     )

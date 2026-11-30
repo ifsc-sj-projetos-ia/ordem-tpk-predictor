@@ -13,7 +13,7 @@ from ordem_tpk.rules.agents import (
 from ordem_tpk.rules.curses import AccessoryCurse, CurseRules
 from ordem_tpk.rules.reactions import ReactionRules
 from ordem_tpk.rules.threats import ThreatSpec
-from ordem_tpk.rules.trails import Trail
+from ordem_tpk.rules.trails import ClassPower, Trail
 
 
 @dataclass(frozen=True)
@@ -47,6 +47,10 @@ class Catalog:
     # sit in the two modification maps above (element set); accessory curses by id here.
     accessory_curses: Mapping[str, AccessoryCurse] = field(default_factory=dict)
     curse_rules: CurseRules = field(default_factory=CurseRules)
+    # Class powers of configs/powers.yaml by class, in the sampler's priority order, and the
+    # NEX of each pick (rulebook p. 25, 29, 33); empty without them.
+    class_powers: Mapping[str, tuple[ClassPower, ...]] = field(default_factory=dict)
+    class_power_picks: tuple[int, ...] = ()
 
     @property
     def sampleable_threats(self) -> dict[str, ThreatSpec]:

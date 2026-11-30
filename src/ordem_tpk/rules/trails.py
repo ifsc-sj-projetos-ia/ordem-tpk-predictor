@@ -5,7 +5,7 @@ A trail gives powers at NEX 10, 40, 65 and 99; each power is a list of effects o
 fresh agent and ``effort_budget`` spends PE on the paid ones during a turn.
 """
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -94,6 +94,46 @@ class Trail:
             for effect in power.effects
             if effect.from_nex <= nex
         )
+
+
+@dataclass(frozen=True)
+class ClassPower:
+    """A class power with combat numbers (configs/powers.yaml ``class_powers``), its effects
+    in the trails vocabulary and its prerequisites (rulebook p. 25-26, 29-30, 33-34)."""
+
+    power_id: str
+    effects: tuple[TrailEffect, ...]
+    from_nex: int = 0
+    min_attributes: Mapping[str, int] = field(default_factory=dict)
+    trained: tuple[str, ...] = ()
+    requires: tuple[str, ...] = ()
+
+    def allowed(
+        self,
+        nex: int,
+        attributes: Mapping[str, int],
+        trained: Collection[str],
+        held: Collection[str],
+    ) -> bool:
+        """Whether an agent with these numbers, trained skills and other powers may take it.
+
+        >>> ClassPower("heavy_blow", ()).allowed(15, {}, (), ())
+        True
+        """
+        return (
+            nex >= self.from_nex
+            and all(attributes.get(name, 0) >= low for name, low in self.min_attributes.items())
+            and set(self.trained) <= set(trained)
+            and set(self.requires) <= set(held)
+        )
+
+    def as_trail_power(self) -> TrailPower:
+        """The power in the trail shape, so the trail machinery applies and plays it.
+
+        >>> ClassPower("heavy_blow", ()).as_trail_power().modeled
+        True
+        """
+        return TrailPower(self.power_id, self.from_nex, True, self.effects)
 
 
 @dataclass

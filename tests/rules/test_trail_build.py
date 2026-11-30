@@ -131,6 +131,7 @@ def test_a_bow_aims_but_is_no_firearm() -> None:
     assert agent_conditions("firing", "piercing", "arrows", aims=True) == {
         "favorite_weapon",
         "firing",
+        "bow",
         "after_aim",
     }
 

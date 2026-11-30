@@ -42,7 +42,8 @@ def _text_or_list(value: object, where: str) -> str | tuple[str, ...]:
     return require_str(value, where)
 
 
-def _text_list(value: object, where: str) -> tuple[str, ...]:
+def text_list(value: object, where: str) -> tuple[str, ...]:
+    """A list of texts, each checked: ``text_list(["dying"], "excludes") == ("dying",)``."""
     return tuple(require_str(item, f"{where}[]") for item in require_list(value, where))
 
 
@@ -79,6 +80,7 @@ KIND_FIELDS: Mapping[str, Mapping[str, Check]] = {
     "effort_limit_bonus": {"attribute": TEXT, "only": TEXT},
     "temporary_effort": {"value": INT, "circle": _flag, "cap": TEXT},
     "ritual_dc_bonus": {"value": INT},
+    "ritual_damage_bonus": {"value": INT, "attribute": TEXT},
     "ritual_as_free_action": {"extra_cost": INT},
     "attack_skill_swap": {"use": TEXT},
     "heal": {
@@ -88,7 +90,7 @@ KIND_FIELDS: Mapping[str, Mapping[str, Check]] = {
         "extra_dice_at_nex": _int_list,
         "extra_die_cost": INT,
     },
-    "remove_condition": {"excludes": _text_list},
+    "remove_condition": {"excludes": text_list},
     "revive": {"excludes": TEXT, "returns_at_hit_points": INT},
     "act_while_dying": {},
     "learn_ritual": {"ritual": TEXT, "faster_cast": require_mapping},
@@ -109,6 +111,8 @@ SHARED_CHOICES: Mapping[str, frozenset[str]] = {
             "firing",
             "firearm",
             "long_bullet_firearm",
+            "bow",
+            "heavy_protection",
             "favorite_weapon",
             "cursed_weapon",
             "target_flat_footed",

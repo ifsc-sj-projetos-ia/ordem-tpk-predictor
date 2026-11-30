@@ -123,7 +123,7 @@ Mecânicas que o simulador não modela; a demo as lista no aviso fixo (RF01.e).
 
 | Termo no livro | Nome no código | Significado |
 |---|---|---|
-| Poder de classe | `class_power` | Poderes escolhidos a cada 15% de NEX; só os de `configs/powers.yaml` entram (ADR 0008). As trilhas estão em `configs/trails.yaml` (ADR 0009) |
+| Poder de classe | `class_power` | Poderes escolhidos a cada 15% de NEX (mais um na Versatilidade, NEX 50%); só os do bloco `class_powers` de `configs/powers.yaml` entram, com efeitos no vocabulário das trilhas; os outros ficam de fora (ADR 0008). As trilhas estão em `configs/trails.yaml` (ADR 0009) |
 | Posicionamento, cobertura, fuga | `positioning` | Onde cada ser está na cena; a simulação não tem mapa |
 | Habilidade especial (de criatura) | `special_ability` | Poder da ficha da criatura além dos ataques |
 

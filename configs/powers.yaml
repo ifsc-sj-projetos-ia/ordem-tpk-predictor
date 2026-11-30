@@ -41,6 +41,55 @@ expert:
 heavy_protection:
   combatant_from_nex: 30
 
+# Class powers (poderes de combatente, especialista, ocultista) with a combat number. An agent
+# picks one at NEX 15 and at every 15% after, up to NEX 90 (Tabelas 1.3-1.5), plus one more at
+# NEX 50 when Versatilidade takes a class power instead of another trail's first power.  # p. 25-26, 29-30, 33-34
+# Shape: {id, requires, effects}. requires (all optional): nex, attributes (minimum values),
+# trained (skills), powers (other class powers of the agent). effects: the configs/trails.yaml
+# vocabulary. List order is the sampler's priority; it skips a power whose prerequisites fail
+# or whose every effect needs a weapon or protection the agent does not carry.
+# Left out: powers with no number in a mapless, one-weapon simulator (Combater com Duas
+# Armas, Ataque de Oportunidade, Combate Defensivo, Saque Rapido, the investigation and
+# skill ones...), Transcender (paranormal powers, docs/adr/0008), Treinamento em Pericia,
+# Mestre em Elemento and Ritual Predileto (-1 PE on a 10 PE ritual), Fluxo de Poder.
+class_powers:
+  picks_at_nex: [15, 30, 45, 50, 60, 75, 90]  # Tabelas 1.3-1.5 p. 25, 29, 33; versatilidade p. 26, 30, 34
+  combatant:
+    # One more weapon die with melee weapons.
+    - {id: heavy_blow, effects: [{kind: extra_damage_dice, dice: 1, weapon_die: true, condition: melee}]}  # golpe pesado, p. 25
+    # Agility on damage with "armas de disparo" (bows and crossbows, Tabela 3.3), not firearms.
+    - {id: sure_shot, requires: {trained: [ranged]}, effects: [{kind: damage_bonus, attribute: agility, condition: bow}]}  # tiro certeiro, p. 26
+    # After a firearm hit, another attack for 2 PE per attack already made this turn (2, 4,
+    # 6...) until a miss or the PE limit. shortcut: up to three, and they never stop on a miss.
+    - id: hold_the_trigger  # segurar o gatilho, p. 25-26
+      requires: {nex: 60}
+      effects:
+        - {kind: extra_attack, id: trigger_1, cost: 2, frequency: once_per_round, condition: firearm}
+        - {kind: extra_attack, id: trigger_2, cost: 4, frequency: once_per_round, condition: firearm}
+        - {kind: extra_attack, id: trigger_3, cost: 6, frequency: once_per_round, condition: firearm}
+    # Proficiency with heavy protection (heavy_protection above unlocks it at NEX 30).
+    - {id: heavy_protection, requires: {nex: 30}, effects: [{kind: proficiency, with: heavy_protection}]}  # protecao pesada, p. 25
+    - {id: defensive_reflexes, requires: {attributes: {agility: 2}}, effects: [{kind: defense_bonus, value: 2}, {kind: save_bonus, value: 2}]}  # reflexos defensivos, p. 25
+    # Heavy protection gives +2 more Defense and +2 more RD (on its own damage types).
+    - {id: war_tank, requires: {powers: [heavy_protection]}, effects: [{kind: defense_bonus, value: 2, condition: heavy_protection}, {kind: damage_resistance, value: 2, types: [ballistic, slashing, impact, piercing], condition: heavy_protection}]}  # tanque de guerra, p. 26
+    - {id: heavy_weapons, requires: {attributes: {strength: 2}}, effects: [{kind: proficiency, with: heavy_weapons}]}  # armamento pesado, p. 25
+  specialist:
+    # Tactical firearms and +2 damage with firearms.
+    - {id: advanced_ballistics, effects: [{kind: proficiency, with: tactical_weapons, condition: firearm}, {kind: damage_bonus, value: 2, condition: firearm}]}  # balistica avancada, p. 29
+    # Tactical melee weapons and bows; +2 damage with melee weapons and bows.
+    - id: urban_ninja  # ninja urbano, p. 29-30
+      effects:
+        - {kind: proficiency, with: tactical_weapons, condition: melee}
+        - {kind: proficiency, with: tactical_weapons, condition: bow}
+        - {kind: damage_bonus, value: 2, condition: melee}
+        - {kind: damage_bonus, value: 2, condition: bow}
+  occultist:
+    # Intellect on ritual damage rolls (and healing; healing rituals are not touched here).
+    - {id: potent_ritual, requires: {attributes: {intellect: 2}}, effects: [{kind: ritual_damage_bonus, attribute: intellect}]}  # ritual potente, p. 34
+    # +2 DC on the rituals of one element. shortcut: every damage ritual, as the config's
+    # rituals carry no element; upgrade when they do.
+    - {id: element_specialist, effects: [{kind: ritual_dc_bonus, value: 2}]}  # especialista em elemento, p. 33
+
 # Weapon modifications that change attack, damage or criticals (Tabela 3.5).  # p. 60-61
 # Each one raises the item category by I; the same mod does not stack.  # p. 60
 # applies_to: melee/firing = the rules.yaml weapon kinds; firearm = kind firing with type

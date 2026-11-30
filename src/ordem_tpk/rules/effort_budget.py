@@ -448,6 +448,8 @@ def _extra_attack_allowed(
     # defensive reactions own. Upgrade when reactions can trigger trail powers.
     allowed = {
         None: used is not None,
+        # Segurar o Gatilho: weapon conditions unmet never reach the turn (rules.trail_build).
+        "firearm": used is not None,
         "ally_damaged_enemy": bool(context.allies()),
         "standard_action_ritual": after_ritual and "melee" in context.being.powers.trail_conditions,
     }

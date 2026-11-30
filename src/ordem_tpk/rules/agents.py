@@ -15,11 +15,13 @@ from ordem_tpk.rules.trail_build import (
     apply_trail,
     trail_grants_proficiency,
 )
-from ordem_tpk.rules.trails import Trail, TrailEffect, TrailPower
+from ordem_tpk.rules.trails import ClassPower, Trail, TrailEffect, TrailPower
 
 STRENGTH_DAMAGE_KINDS = frozenset({"melee", "thrown"})
 # Ammunition the "bullets" modifications fit: not arrows, not shotgun shells (rulebook p. 60).
 BULLET_AMMO = frozenset({"short_bullets", "long_bullets"})
+# The heavy protection and the trail condition of wearing it (Tanque de Guerra, p. 26).
+HEAVY_PROTECTION, WEARING_HEAVY = "heavy", "heavy_protection"
 # What a weapon modification may name in applies_to (configs/powers.yaml, p. 60-61).
 MODIFICATION_TARGETS = frozenset({"melee", "firing", "firearm", "bullets"})
 
@@ -154,6 +156,9 @@ class AgentBuild:
     trail: Trail | None = None
     # Curses on the agent's one cursed accessory (rulebook p. 147); () = no accessory.
     accessory_curses: tuple[AccessoryCurse, ...] = ()
+    # Class powers with combat numbers (configs/powers.yaml class_powers), folded into the
+    # trail by ``effective_trail``.
+    class_powers: tuple[ClassPower, ...] = ()
 
 
 def has_proficiency(class_rules: ClassRules, proficiency: str, nex: int) -> bool:
@@ -198,7 +203,7 @@ def weapon_attack(build: AgentBuild) -> Attack:
     weapon = build.weapon
     if weapon.proficiency not in build.class_rules.proficiencies and not (
         trail_grants_proficiency(
-            build.trail, build.nex, build_conditions(build), weapon.proficiency
+            effective_trail(build), build.nex, build_conditions(build), weapon.proficiency
         )
     ):
         raise ValueError(
@@ -250,7 +255,9 @@ def build_conditions(build: AgentBuild) -> frozenset[str]:
     """
     weapon = build.weapon
     aims = build.grades.get("ranged", 0) > 0
-    return agent_conditions(weapon.kind, weapon.damage_type, weapon.ammo, aims)
+    conditions = agent_conditions(weapon.kind, weapon.damage_type, weapon.ammo, aims)
+    wears_heavy = build.protection is not None and build.protection.name == HEAVY_PROTECTION
+    return conditions | {WEARING_HEAVY} if wears_heavy else conditions
 
 
 def weapon_modification_fits(mod: WeaponModification, weapon: WeaponSpec) -> bool:
@@ -346,21 +353,25 @@ def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: i
 
 
 def effective_trail(build: AgentBuild) -> Trail | None:
-    """The build's trail plus the weapon curses' turn-time effects as one more power, so the
-    trail machinery plays them; None when there is neither.
+    """The build's trail plus its class powers and the weapon curses' turn-time effects as
+    more powers, so the trail machinery applies and plays them; None when there is nothing.
 
     ``effective_trail(build_with_vibrant_katana).effects_at(build.nex)`` -> the extra attack.
     """
-    owned = build.trail.effects_at(build.nex) if build.trail else ()
+    owned = [e for p in build.class_powers for e in p.effects]
+    owned += build.trail.effects_at(build.nex) if build.trail else ()
     effects = tuple(
         _cheaper_if_owned(effect, owned)
         for mod in build.weapon_modifications
         for effect in mod.effects
     )
-    if not effects:
+    extra = [power.as_trail_power() for power in build.class_powers]
+    if effects:
+        extra.append(TrailPower("weapon_curses", 0, True, effects))
+    if not extra:
         return build.trail
     base = build.trail or Trail("", build.class_rules.name, ())
-    return replace(base, powers=(*base.powers, TrailPower("weapon_curses", 0, True, effects)))
+    return replace(base, powers=(*base.powers, *extra))
 
 
 def _cheaper_if_owned(effect: TrailEffect, owned: Sequence[TrailEffect]) -> TrailEffect:
