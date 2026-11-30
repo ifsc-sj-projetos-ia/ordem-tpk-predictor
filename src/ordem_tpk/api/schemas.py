@@ -243,6 +243,20 @@ class ClassOption(BaseModel):
     label: str
     weapons: list[str]
     protections: list[str]
+    # configs/trails.yaml and the class powers of configs/powers.yaml; empty without them.
+    trails: list[Labelled]
+    powers: list[Labelled]
+
+
+class ModificationOption(BaseModel):
+    """A modification or curse and the item it goes on; ``element`` set = a curse."""
+
+    id: str
+    label: str
+    item: Literal["weapon", "protection", "accessory"]
+    # Weapon kinds (melee, firing, firearm, bullets) or protection ids; None on accessories.
+    applies_to: list[str] | None = None
+    element: str | None = None
 
 
 class WeaponOption(BaseModel):
@@ -271,6 +285,8 @@ class ThreatOption(BaseModel):
 class Limits(BaseModel):
     max_threats: int
     party_size: tuple[int, int]
+    trail_from_nex: int
+    curse_from_nex: int
 
 
 class CatalogView(BaseModel):
@@ -280,6 +296,7 @@ class CatalogView(BaseModel):
     classes: list[ClassOption]
     weapons: list[WeaponOption]
     protections: list[ProtectionOption]
+    modifications: list[ModificationOption]
     threats: list[ThreatOption]
     limits: Limits
     balance: Mapping[str, float]

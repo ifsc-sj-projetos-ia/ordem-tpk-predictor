@@ -83,6 +83,71 @@ WEAPON_LABELS: Mapping[str, str] = {
     "unarmed": "Desarmado",
 }
 
+# Class trails of configs/trails.yaml (rulebook p. 26-35).
+TRAIL_LABELS: Mapping[str, str] = {
+    "annihilator": "Aniquilador",
+    "field_commander": "Comandante de Campo",
+    "warrior": "Guerreiro",
+    "special_operations": "Operações Especiais",
+    "shock_trooper": "Tropa de Choque",
+    "sniper": "Atirador de Elite",
+    "infiltrator": "Infiltrador",
+    "field_medic": "Médico de Campo",
+    "negotiator": "Negociador",
+    "technician": "Técnico",
+    "conduit": "Conduíte",
+    "flagellant": "Flagelador",
+    "graduate": "Graduado",
+    "intuitive": "Intuitivo",
+    "paranormal_blade": "Lâmina Paranormal",
+}
+
+# Class powers of configs/powers.yaml (rulebook p. 25-34).
+POWER_LABELS: Mapping[str, str] = {
+    "heavy_blow": "Golpe Pesado",
+    "sure_shot": "Tiro Certeiro",
+    "hold_the_trigger": "Segurar o Gatilho",
+    "heavy_protection": "Proteção Pesada",
+    "defensive_reflexes": "Reflexos Defensivos",
+    "war_tank": "Tanque de Guerra",
+    "heavy_weapons": "Armamento Pesado",
+    "advanced_ballistics": "Balística Avançada",
+    "urban_ninja": "Ninja Urbano",
+    "potent_ritual": "Ritual Potente",
+    "element_specialist": "Especialista em Elemento",
+}
+
+# Modifications and curses of configs/powers.yaml (rulebook p. 60-62, 145-147).
+MODIFICATION_LABELS: Mapping[str, str] = {
+    "accurate": "Certeira",
+    "cruel": "Cruel",
+    "dangerous": "Perigosa",
+    "long_barrel": "Alongada",
+    "heavy_caliber": "Calibre Grosso",
+    "laser_sight": "Mira Laser",
+    "hollow_point": "Dum Dum",
+    "explosive": "Explosiva",
+    "reinforced": "Reforçada",
+    "armored": "Blindada",
+    "energetic": "Energética",
+    "vibrant": "Vibrante",
+    "predatory": "Predadora",
+    "lancinating": "Lancinante",
+    "antielement_blood": "Antielemento: Sangue",
+    "antielement_death": "Antielemento: Morte",
+    "antielement_knowledge": "Antielemento: Conhecimento",
+    "antielement_energy": "Antielemento: Energia",
+    "kinetic": "Cinética",
+    "lethargic": "Letárgica",
+    "defense": "Defesa",
+    "vitality": "Vitalidade",
+    "dexterity": "Destreza",
+    "might": "Pujança",
+    "disposition": "Disposição",
+    "additional_effort": "Esforço Adicional",
+    "potency": "Potência",
+}
+
 BALANCE_LABELS: Mapping[str, str] = {
     "very_easy": "Muito fácil",
     "easy": "Fácil",

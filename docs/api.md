@@ -51,12 +51,19 @@ Tudo que a interface precisa para montar os formulários.
 {
   "source": "real",                // real | generic (ADR 0001)
   "nex_levels": [5, 10, 15, 20, 25, 30, 35, 40, 45, 50],   // só até o máximo do treino
-  "classes": [{"id": "combatant", "label": "Combatente", "weapons": ["sword", "..."], "protections": ["light"]}],
+  "classes": [{"id": "combatant", "label": "Combatente", "weapons": ["sword", "..."], "protections": ["light"],
+               "trails": [{"id": "annihilator", "label": "Aniquilador"}],      // configs/trails.yaml
+               "powers": [{"id": "heavy_blow", "label": "Golpe Pesado"}]}],   // poderes de classe, configs/powers.yaml
   "weapons": [{"id": "sword", "label": "Espada", "damage": "1d8", "critical": "19/x2", "kind": "melee"}],
   "protections": [{"id": "light", "label": "Proteção leve", "defense": 5}],
+  // modificações e maldições: item = weapon | protection | accessory; element só nas maldições;
+  // applies_to: tipos de arma (melee, firing, firearm, bullets) ou ids de proteção, sem acessório
+  "modifications": [{"id": "accurate", "label": "Certeira", "item": "weapon", "applies_to": ["firing", "melee"]},
+                    {"id": "vitality", "label": "Vitalidade", "item": "accessory", "element": "blood"}],
   "threats": [{"id": "blood_zombie", "label": "Zumbi de Sangue", "challenge_value": 20, "category": "creature", "element": "blood",
                "portrait": "/art/threats/blood_zombie.webp"}],   // portrait: só se web/public/art/threats/<id>.webp existir (ADR 0006)
-  "limits": {"max_threats": 12, "party_size": [1, 5]},
+  "limits": {"max_threats": 12, "party_size": [1, 5],
+             "trail_from_nex": 10, "curse_from_nex": 30},   // trilha e itens amaldiçoados a partir desses NEX
   "balance": {"easy": 0.5, "balanced": 1.0, "hard": 1.5}
 }
 ```

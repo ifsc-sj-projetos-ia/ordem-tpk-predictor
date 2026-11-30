@@ -3,8 +3,18 @@
 from ordem_tpk.api import schemas
 from ordem_tpk.api.context import ApiContext, training_nex_levels
 from ordem_tpk.api.sheets import from_sheet
+from ordem_tpk.catalog.model import Catalog
+from ordem_tpk.dataset.characters import TRAIL_FROM_NEX
 from ordem_tpk.demo.encounter_form import threat_options
-from ordem_tpk.demo.labels import CLASS_LABELS, PROTECTION_LABELS, WEAPON_LABELS, label
+from ordem_tpk.demo.labels import (
+    CLASS_LABELS,
+    MODIFICATION_LABELS,
+    POWER_LABELS,
+    PROTECTION_LABELS,
+    TRAIL_LABELS,
+    WEAPON_LABELS,
+    label,
+)
 from ordem_tpk.demo.party_form import protection_options, weapon_options
 from ordem_tpk.sheets.presets import catalog_version
 
@@ -29,6 +39,14 @@ def catalog_view(context: ApiContext) -> schemas.CatalogView:
                 label=label(CLASS_LABELS, name),
                 weapons=[w.name for w in weapon_options(catalog, name, settings.excluded_weapons)],
                 protections=[p.name for p in protection_options(catalog, name)],
+                trails=[
+                    schemas.Labelled(id=trail_id, label=label(TRAIL_LABELS, trail_id))
+                    for trail_id in catalog.trails.get(name, {})
+                ],
+                powers=[
+                    schemas.Labelled(id=power.power_id, label=label(POWER_LABELS, power.power_id))
+                    for power in catalog.class_powers.get(name, ())
+                ],
             )
             for name in sorted(catalog.classes)
         ],
@@ -48,6 +66,7 @@ def catalog_view(context: ApiContext) -> schemas.CatalogView:
             )
             for name, protection in sorted(catalog.protections.items())
         ],
+        modifications=modification_options(catalog),
         threats=[
             schemas.ThreatOption(
                 id=option.threat_id,
@@ -62,9 +81,48 @@ def catalog_view(context: ApiContext) -> schemas.CatalogView:
         limits=schemas.Limits(
             max_threats=settings.max_threats,
             party_size=(min(settings.party_size_weights), max(settings.party_size_weights)),
+            trail_from_nex=TRAIL_FROM_NEX,
+            curse_from_nex=catalog.curse_rules.from_nex,
         ),
         balance=catalog.encounter_balance,
     )
+
+
+def modification_options(catalog: Catalog) -> list[schemas.ModificationOption]:
+    """Weapon, protection and accessory modifications and curses, in config order.
+
+    ``modification_options(catalog)[0].item == "weapon"``
+    """
+    option = schemas.ModificationOption
+    mods = MODIFICATION_LABELS
+    return [
+        *(
+            option(
+                id=m.mod_id,
+                label=label(mods, m.mod_id),
+                item="weapon",
+                applies_to=sorted(m.applies_to),
+                element=m.element,
+            )
+            for m in catalog.weapon_modifications.values()
+        ),
+        *(
+            option(
+                id=m.mod_id,
+                label=label(mods, m.mod_id),
+                item="protection",
+                applies_to=sorted(m.applies_to),
+                element=m.element,
+            )
+            for m in catalog.protection_modifications.values()
+        ),
+        *(
+            option(
+                id=c.curse_id, label=label(mods, c.curse_id), item="accessory", element=c.element
+            )
+            for c in catalog.accessory_curses.values()
+        ),
+    ]
 
 
 def threat_portrait(context: ApiContext, threat_id: str) -> str | None:

@@ -1,5 +1,6 @@
 """Every endpoint of docs/api.md over the tiny context: shapes, problems and fallbacks."""
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -7,7 +8,8 @@ import pytest
 
 from ordem_tpk.demo.risk import PredictorStatus
 from ordem_tpk.sheets.presets import parse_party_presets
-from tests.api.fixtures import AGENT, ENCOUNTER, BrokenPredictor, FixedPredictor, client
+from tests.api.fixtures import AGENT, DEMO, ENCOUNTER, BrokenPredictor, FixedPredictor, client
+from tests.project_trails import CATALOG as PROJECT
 from tests.sheets.preset_docs import SHEET_DOC, party_doc
 
 
@@ -35,8 +37,46 @@ def test_catalog_lists_the_form_options() -> None:
         "category": "creature",
         "element": "blood",
     }
-    assert body["limits"] == {"max_threats": 12, "party_size": [1, 4]}
+    assert body["limits"] == {
+        "max_threats": 12,
+        "party_size": [1, 4],
+        "trail_from_nex": 10,
+        "curse_from_nex": 1000,
+    }
+    assert combatant["trails"] == combatant["powers"] == body["modifications"] == []
     assert body["balance"] == {"easy": 0.5, "balanced": 1.0, "hard": 1.5}
+
+
+def test_catalog_lists_trails_powers_and_modifications() -> None:
+    catalog = replace(
+        DEMO.catalog,
+        trails=PROJECT.trails,
+        class_powers=PROJECT.class_powers,
+        weapon_modifications=PROJECT.weapon_modifications,
+        protection_modifications=PROJECT.protection_modifications,
+        accessory_curses=PROJECT.accessory_curses,
+        curse_rules=PROJECT.curse_rules,
+    )
+    body = client(demo=replace(DEMO, catalog=catalog)).get("/api/catalog").json()
+    combatant = next(item for item in body["classes"] if item["id"] == "combatant")
+    assert {"id": "annihilator", "label": "Aniquilador"} in combatant["trails"]
+    assert {"id": "heavy_blow", "label": "Golpe Pesado"} in combatant["powers"]
+    by_id = {item["id"]: item for item in body["modifications"]}
+    assert by_id["accurate"] == {
+        "id": "accurate",
+        "label": "Certeira",
+        "item": "weapon",
+        "applies_to": ["firing", "melee"],
+    }
+    assert by_id["kinetic"]["item"] == "protection"
+    assert by_id["kinetic"]["element"] == "energy"
+    assert by_id["vitality"] == {
+        "id": "vitality",
+        "label": "Vitalidade",
+        "item": "accessory",
+        "element": "blood",
+    }
+    assert body["limits"]["curse_from_nex"] == 30
 
 
 @pytest.mark.parametrize(("class_name", "nex"), [("combatant", 5), ("occultist", 40)])
