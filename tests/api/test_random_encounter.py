@@ -43,6 +43,13 @@ def test_every_draw_is_legal_and_inside_the_sampler_limits(seed: int) -> None:
     assert body["surprise"] in {"none", "party", "threats"}
 
 
+def test_the_draw_echoes_the_play_level() -> None:
+    api = client()
+    assert api.post("/api/encounter/random", json={"seed": 1}).json()["gm_tactics"] == 5.0
+    body = api.post("/api/encounter/random", json={"seed": 1, "party_tactics": 2}).json()
+    assert (body["party_tactics"], body["gm_tactics"]) == (2.0, 5.0)
+
+
 def test_a_seed_fixes_the_draw_and_no_body_draws_anew() -> None:
     api = client()
     first, again = (api.post("/api/encounter/random", json={"seed": 3}).json() for _ in "ab")

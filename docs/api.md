@@ -76,6 +76,11 @@ Resposta instantânea do modelo para um encontro. Corpo:
 surpreendido perde a 1ª rodada, fica desprevenido até o primeiro turno e não reage (ADR 0009).
 Só a simulação leva a surpresa em conta por enquanto: o modelo foi treinado sem ela.
 
+`party_tactics` e `gm_tactics` também são opcionais nos três: o nível de jogo dos agentes e do
+mestre, a precisão λ com que cada lado escolhe alvo, ataque, ritual, PE e reação (ADR 0013).
+Número de 1 a 20, padrão 5 ("atenta"). A interface usa 2 (casual), 5 (atenta) e 15
+(otimizada). Fora da faixa: 422 com `problems`. O modelo e a simulação usam os dois.
+
 ```jsonc
 {
   "valid": true,
@@ -154,9 +159,12 @@ Corpo opcional:
 ```jsonc
 {"seed": 7}                                          // sem seed: um sorteio novo a cada chamada
 {"keep_party": true, "party": [AgentSheet], "seed": 7}   // mantém o grupo, sorteia só as ameaças
+{"party_tactics": 2, "gm_tactics": 15}               // opcionais, padrão 5; voltam na resposta
 ```
 
-Resposta no formato de `/predict`: `{"party": [AgentSheet], "threats": [ThreatPick], "surprise": "none"}`.
+Resposta no formato de `/predict`: `{"party": [AgentSheet], "threats": [ThreatPick], "surprise":
+"none", "party_tactics": 5, "gm_tactics": 5}`. O nível de jogo não é sorteado: é o da mesa, e
+volta como veio.
 Os agentes sorteados se chamam "Agente 1", "Agente 2"...; com `keep_party` o grupo volta como
 veio (com `portrait`, se tinha). As ameaças com retrato (`/art/threats/<id>.webp`) têm
 preferência: o sorteio usa só elas quando conseguem preencher o orçamento de VD, senão o

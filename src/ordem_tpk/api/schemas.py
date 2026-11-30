@@ -6,7 +6,7 @@ contract; ``class`` is a Python keyword, so its field is ``class_name`` with an 
 """
 
 from collections.abc import Mapping
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -14,6 +14,10 @@ from ordem_tpk.demo.simulation import DEFAULT_SEED, DEFAULT_SIMULATIONS
 
 # A live run above this takes more than the 3 s budget of docs/api.md on a CPU.
 MAX_SIMULATIONS = 10_000
+# How tactically each side plays (λ, docs/adr/0013): "atenta" by default, within the range the
+# sampler draws from (configs/encounters.yaml tactics_sampling).
+DEFAULT_TACTICS = 5.0
+Tactics = Annotated[float, Field(ge=1.0, le=20.0)]
 
 
 class Body(BaseModel):
@@ -71,6 +75,8 @@ class Encounter(Body):
     threats: list[ThreatPick] = Field(min_length=1)
     # The side that starts surprised (rulebook p. 83); only the simulation plays it so far.
     surprise: Literal["none", "party", "threats"] = "none"
+    party_tactics: Tactics = DEFAULT_TACTICS
+    gm_tactics: Tactics = DEFAULT_TACTICS
 
 
 class SimulationRequest(Encounter):
@@ -83,12 +89,17 @@ class RandomRequest(Body):
     # Redraw only the threats for ``party``; without it the party is drawn too.
     keep_party: bool = False
     party: list[AgentSheet] | None = Field(default=None, min_length=1)
+    # Not drawn: the table's play level is the GM's to set, so the draw echoes it back.
+    party_tactics: Tactics = DEFAULT_TACTICS
+    gm_tactics: Tactics = DEFAULT_TACTICS
 
 
 class RandomEncounter(BaseModel):
     party: list[AgentSheet]
     threats: list[ThreatPick]
     surprise: Literal["none", "party", "threats"]
+    party_tactics: float
+    gm_tactics: float
 
 
 class Vary(Body):

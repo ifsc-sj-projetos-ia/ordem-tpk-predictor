@@ -49,6 +49,8 @@ def random_encounter(context: ApiContext, body: schemas.RandomRequest) -> schema
         party=party,
         threats=[schemas.ThreatPick(id=tid, count=n) for tid, n in Counter(threat_ids).items()],
         surprise=surprise.value if surprise else "none",
+        party_tactics=body.party_tactics,
+        gm_tactics=body.gm_tactics,
     )
 
 

@@ -236,4 +236,5 @@ def encounter_spec(demo: DemoContext, body: schemas.Encounter) -> EncounterSpec:
     for pick in body.threats:
         counts[pick.id] = counts.get(pick.id, 0) + pick.count
     surprise = None if body.surprise == "none" else Side(body.surprise)
-    return EncounterSpec(party, threat_lineup(demo.catalog, counts), surprise)
+    lineup = threat_lineup(demo.catalog, counts)
+    return EncounterSpec(party, lineup, surprise, body.party_tactics, body.gm_tactics)

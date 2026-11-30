@@ -243,6 +243,19 @@ def test_predict_and_sweep_accept_surprise_and_refuse_an_unknown_side() -> None:
     assert wrong.status_code == 422
 
 
+def test_tactics_reach_the_simulation_and_stay_in_the_sampled_range() -> None:
+    api = client()
+    sharp_gm = {**ENCOUNTER, "n": 300, "party_tactics": 1, "gm_tactics": 20}
+    sharp_party = {**ENCOUNTER, "n": 300, "party_tactics": 20, "gm_tactics": 1}
+    worse = api.post("/api/encounter/simulate", json=sharp_gm).json()["p_any_death"]["value"]
+    better = api.post("/api/encounter/simulate", json=sharp_party).json()["p_any_death"]["value"]
+    assert worse > better
+    levels = {**ENCOUNTER, "party_tactics": 1, "gm_tactics": 20}
+    assert api.post("/api/encounter/predict", json=levels).json()["valid"] is True
+    wrong = api.post("/api/encounter/predict", json={**ENCOUNTER, "party_tactics": 0.5})
+    assert wrong.status_code == 422
+
+
 def test_simulation_has_intervals_rounds_and_model_gap() -> None:
     body = client().post("/api/encounter/simulate", json={**ENCOUNTER, "n": 200, "seed": 3}).json()
     assert body["n"] == 200
