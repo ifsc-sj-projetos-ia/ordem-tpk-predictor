@@ -86,13 +86,60 @@ piedade 0). Nos outros a piedade sai de uma Beta(2, 2): média 0,5, perto de 70%
 0,25 e 0,75, poucas nos extremos. Nos 10% de mesas ótimas a piedade fica em 0. O sorteio vem
 depois do resto do encontro, então a mesma semente dá a mesma party e as mesmas ameaças.
 
+## Resultados
+
+`make policy-sensitivity` agora varre λ dos agentes × λ do mestre (com 0, o mestre aleatório) ×
+piedade (0; 0,5; 1), 20 encontros fixos e 300 combates por célula. Com o catálogo real
+(`reports/policy_sensitivity_real.json`, erro-padrão 0,003 por célula), P(TPK) média com o mestre
+sem piedade:
+
+| λ agentes \ λ mestre | 0 | 1 | 2 | 5 | 10 | ∞ |
+|---|---|---|---|---|---|---|
+| 1 | 0,17 | 0,18 | 0,20 | 0,24 | 0,28 | 0,26 |
+| 2 | 0,12 | 0,14 | 0,15 | 0,19 | 0,20 | 0,20 |
+| 5 | 0,07 | 0,07 | 0,08 | 0,09 | 0,10 | 0,10 |
+| 10 | 0,05 | 0,06 | 0,06 | 0,07 | 0,08 | 0,08 |
+| ∞ | 0,05 | 0,05 | 0,06 | 0,07 | 0,08 | 0,07 |
+
+E com os agentes em λ 5, pela piedade:
+
+| λ mestre | piedade 0 | 0,5 | 1 |
+|---|---|---|---|
+| 0 | 0,07 | 0,07 | 0,07 |
+| 1 | 0,07 | 0,07 | 0,06 |
+| 5 | 0,09 | 0,07 | 0,06 |
+| ∞ | 0,10 | 0,07 | 0,06 |
+
+- O mestre aleatório é o menos letal da grade, e sem piedade o TPK sobe com o λ do mestre: de 3
+  pontos contra agentes ótimos a 11 contra agentes de λ 1.
+- A piedade nunca sobe o TPK e pesa mais quanto mais preciso o mestre: 1 ponto em λ 1, 5 em ∞.
+- Com as ameaças genéricas (`reports/policy_sensitivity.json`) o efeito é maior: sem piedade, de
+  0,05 a 0,16 com agentes ótimos, e a piedade leva o mestre ∞ de 0,19 a 0,02 com agentes em λ 5.
+
+**Modelo.** Retreinado junto com as ADRs 0017 e 0018: ROC-AUC 0,935 no teste, MAE 0,060 na
+referência, 0,132 [0,109; 0,158] na faixa 0,1–0,9. Na média do |SHAP| para TPK, `gm_mercy` é a
+11ª feature de 29 e `gm_tactics` a 14ª. Os três estilos na tela, com 300 combates por linha
+(erro-padrão até 0,03):
+
+| Encontro | aleatório (modelo / MC) | equilibrado | otimizado |
+|---|---|---|---|
+| Calamidade contra 2 Carniçais Pretos da Morte | 0,45 / 0,46 | 0,50 / 0,39 | 0,66 / 0,48 |
+| O Segredo na Floresta contra o Anárquico Descontrolado | 0,17 / 0,53 | 0,26 / 0,49 | 0,32 / 0,22 |
+| Artemis, T-Bag, Boris e Damir contra o Viajante | 0,29 / 0,54 | 0,33 / 0,61 | 0,50 / 1,00 |
+
+O modelo põe sempre o aleatório abaixo do equilibrado e este abaixo do otimizado. O Monte Carlo
+nem sempre: contra o Anárquico o mestre otimizado é o menos letal, e contra o Viajante a
+distância entre os estilos é bem maior que a do modelo. Fora da média, a ordem dos estilos
+depende do encontro.
+
 ## Consequências
 
-- O dataset precisa ser gerado de novo e o modelo treinado com a coluna nova `gm_mercy`. O
-  modelo salvo hoje não tem a coluna.
-- `configs/training_region.yaml` ganhou a faixa de `gm_mercy` (0 a 1) à mão, só para os testes. A
-  faixa de `gm_tactics` ainda começa em 1: até o novo treino recalcular a região, o mestre
-  aleatório (λ = 0) cai fora do treino na regra por feature.
+- O dataset foi gerado de novo e o modelo treinado com a coluna nova `gm_mercy` (resultados
+  acima).
+- `configs/training_region.yaml` foi recalculado: a faixa de `gm_tactics` começa em 0, então o
+  mestre aleatório fica dentro do treino, e `gm_mercy` fica com a faixa inteira de 0 a 1
+  (`scripts/compute_training_region.py` não corta as pontas de um parâmetro que o sorteio cobre
+  de propósito).
 - A API aceita `gm_tactics` de 0 a 50 (50 = ∞) e `gm_mercy` de 0 a 1, padrão 0,5, nos endpoints
   de encontro e no sorteio (docs/api.md).
 - As features de dano e de rodadas para derrubar o grupo continuam supondo o foco de fogo. A

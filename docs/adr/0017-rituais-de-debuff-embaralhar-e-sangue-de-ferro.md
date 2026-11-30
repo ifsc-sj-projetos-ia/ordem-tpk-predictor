@@ -115,6 +115,13 @@ a menos, −2 na Defesa delas ou +6 a +16 na Defesa do ocultista quase não muda
 a política (corretamente) prefere o ritual de dano. Contra ameaças de VD 40–120 eles entram: o
 ocultista de NEX 20% conjura Definhar contra o Assassino e o Policial de Elite.
 
+**Modelo.** O retreino saiu junto com as ADRs 0018 e 0019, então os números abaixo não separam o
+efeito desta ADR. Com tudo regerado, a taxa de TPK do treino foi de 0,26 para 0,17 e a parte da
+referência entre 0,1 e 0,9 de 29% para 22%. O boosting ficou com ROC-AUC 0,935 no teste (0,936
+antes), MAE 0,060 na referência (0,078) e 0,132 [0,109; 0,158] na faixa 0,1–0,9 (0,151 [0,128;
+0,176]); no VD alto perto da fronteira, 0,081 (0,086). A referência ficou mais fácil, então a
+queda do MAE não quer dizer só modelo melhor.
+
 ## Consequências
 
 - Combate equilibrado acima de NEX 50% continua mortal, menos do que antes: 54% a 82% de TPK

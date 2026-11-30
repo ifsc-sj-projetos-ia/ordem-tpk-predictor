@@ -74,6 +74,9 @@ uma valendo metade da outra, a melhor sai 73% das vezes com λ 2, 92% com λ 5 e
 
 ## Piloto de sensibilidade
 
+As tabelas abaixo são do simulador da época. O piloto foi refeito com o estilo do mestre e uma
+grade de piedade; os números de hoje estão na ADR 0019.
+
 Sem logs de mesas reais, a validação possível é a de Isaksen, Gopstein & Nealen (2015): medir
 quanto o resultado muda quando a habilidade simulada muda. `make policy-sensitivity` simula 20
 encontros fixos (o sorteador com a amostragem pela fronteira, fichas impressas, catálogo
