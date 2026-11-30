@@ -4,7 +4,7 @@ Holds the calibrated main model of each label plus the TPK booster that SHAP exp
 """
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
@@ -53,6 +53,15 @@ def encounter_frame(features: Mapping[str, float]) -> pd.DataFrame:
     >>> encounter_frame({"party_size": 4})  # doctest: +SKIP
     ValueError: features missing [...]
     """
+    return pd.DataFrame([contract_row(features)])
+
+
+def contract_row(features: Mapping[str, float]) -> dict[str, float]:
+    """Every contract feature as a float, in contract order; ValueError as ``encounter_frame``.
+
+    >>> contract_row({"party_size": 4})  # doctest: +SKIP
+    ValueError: features missing [...]
+    """
     missing = sorted(set(FEATURE_COLUMNS) - set(features))
     extra = sorted(set(features) - set(FEATURE_COLUMNS))
     if missing or extra:
@@ -64,7 +73,7 @@ def encounter_frame(features: Mapping[str, float]) -> pd.DataFrame:
     non_finite = {column: value for column, value in values.items() if not math.isfinite(value)}
     if non_finite:
         raise ValueError(f"features {non_finite} are not finite; expected a finite number each")
-    return pd.DataFrame([values])
+    return values
 
 
 def bounded(probabilities: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
@@ -128,6 +137,16 @@ class TpkPredictor:
             contributions=self._contributions(encounter),
             top_k=self.top_k,
         )
+
+    def predict_many(self, encounters: Sequence[Mapping[str, float]]) -> list[tuple[float, float]]:
+        """``(p_tpk, p_any_death)`` of each encounter, scored in one batch and without SHAP.
+
+        One call for a whole sweep: the per-call overhead of the calibrated models, not the
+        row count, dominates a handful of rows.
+        ``predictor.predict_many([easy, hard])[1][0] > predictor.predict_many([easy, hard])[0][0]``
+        """
+        risk = self.probabilities(pd.DataFrame([contract_row(row) for row in encounters]))
+        return list(zip(risk["tpk"].tolist(), risk["any_agent_death"].tolist(), strict=True))
 
     def _contributions(self, encounter: pd.DataFrame) -> list[FeatureContribution]:
         # SHAP walks the same booster; one OpenMP thread for the same reason as above.

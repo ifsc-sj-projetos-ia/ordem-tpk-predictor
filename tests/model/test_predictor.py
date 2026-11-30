@@ -41,6 +41,14 @@ def test_prediction_ranks_every_feature_contribution(small_predictor: TpkPredict
     assert prediction.top_factors == prediction.contributions[: small_predictor.top_k]
 
 
+def test_batch_scores_match_single_predictions(small_predictor: TpkPredictor) -> None:
+    rows = [features_of(row) for row in range(4)]
+    batch = small_predictor.predict_many(rows)
+    singles = [small_predictor.predict(row) for row in rows]
+    expected = [value for one in singles for value in (one.p_tpk, one.p_any_death)]
+    assert [value for pair in batch for value in pair] == pytest.approx(expected)
+
+
 def test_harder_encounter_scores_higher_risk(small_predictor: TpkPredictor) -> None:
     easy = features_of(2) | {"challenge_to_nex_ratio": 0.3}
     hard = features_of(2) | {"challenge_to_nex_ratio": 1.8}
