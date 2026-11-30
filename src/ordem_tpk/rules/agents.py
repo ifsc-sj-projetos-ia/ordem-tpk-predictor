@@ -1,12 +1,17 @@
 """Build an agent's combat stats from class, NEX, attributes and gear (rulebook ch. 1 and 3)."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from typing import Any
 
 from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
 
 STRENGTH_DAMAGE_KINDS = frozenset({"melee", "thrown"})
+# Ammunition the "bullets" modifications fit: not arrows, not shotgun shells (rulebook p. 60).
+BULLET_AMMO = frozenset({"short_bullets", "long_bullets"})
+# What a weapon modification may name in applies_to (configs/powers.yaml, p. 60-61).
+MODIFICATION_TARGETS = frozenset({"melee", "firing", "firearm", "bullets"})
 
 
 @dataclass(frozen=True)
@@ -35,6 +40,44 @@ class WeaponSpec:
     category: int
     # Category of the ammunition item a firing weapon needs (p. 56-57), None without ammo.
     ammo_category: int | None = None
+    # The ammunition's kind (arrows, short_bullets, long_bullets, shells), None without ammo.
+    ammo: str | None = None
+
+
+@dataclass(frozen=True)
+class WeaponModification:
+    """A weapon modification (rulebook p. 60-61); each raises the item category.
+
+    ``applies_to`` holds weapon kinds (melee, firing), "firearm" (firing and ballistic) or
+    "bullets", a modification of the ammunition whose category rises instead of the weapon's.
+    ``extra_weapon_dice`` multiply on a critical; ``extra_damage`` (dice, sides) does not.
+    """
+
+    mod_id: str
+    applies_to: frozenset[str]
+    category_increase: int = 1
+    attack_bonus: int = 0
+    damage_bonus: int = 0
+    threat_range_bonus: int = 0
+    multiplier_bonus: int = 0
+    extra_weapon_dice: int = 0
+    extra_damage: tuple[int, int] | None = None
+
+    @property
+    def on_ammo(self) -> bool:
+        return "bullets" in self.applies_to
+
+
+@dataclass(frozen=True)
+class ProtectionModification:
+    """A protection modification (rulebook p. 62): Defense, resistance on each of the
+    protection's damage types, and one item category more."""
+
+    mod_id: str
+    applies_to: frozenset[str]
+    category_increase: int = 1
+    defense_bonus: int = 0
+    resistance_bonus: int = 0
 
 
 @dataclass(frozen=True)
@@ -77,6 +120,8 @@ class AgentBuild:
     protection: ProtectionSpec | None
     grades: Mapping[str, int]  # skill -> grade bonus (0, 5, 10, 15)
     overrides: StatOverrides = field(default_factory=StatOverrides)
+    weapon_modifications: tuple[WeaponModification, ...] = ()
+    protection_modifications: tuple[ProtectionModification, ...] = ()
 
 
 def hit_points_at(class_rules: ClassRules, vigor: int, nex: int, nex_levels: Sequence[int]) -> int:
@@ -106,11 +151,72 @@ def weapon_attack(build: AgentBuild) -> Attack:
             f"{build.class_rules.name} lacks proficiency {weapon.proficiency!r} for "
             f"{weapon.name!r}; expected one of {sorted(build.class_rules.proficiencies)}"
         )
+    mods = build.weapon_modifications
+    _require_modifications_fit(mods, weapon.name, lambda mod: weapon_modification_fits(mod, weapon))
     skill, attribute = ("melee", "strength") if weapon.kind == "melee" else ("ranged", "agility")
     strength_bonus = build.attributes["strength"] if weapon.kind in STRENGTH_DAMAGE_KINDS else 0
-    damage = DamageComponent(weapon.dice, weapon.sides, strength_bonus, weapon.damage_type)
-    check = CheckBonus(build.attributes[attribute], build.grades.get(skill, 0))
-    return Attack(weapon.name, 1, check, (damage,), weapon.threat_range, weapon.multiplier)
+    damage = DamageComponent(
+        weapon.dice + sum(mod.extra_weapon_dice for mod in mods),
+        weapon.sides,
+        strength_bonus + sum(mod.damage_bonus for mod in mods),
+        weapon.damage_type,
+    )
+    extra = tuple(
+        DamageComponent(*mod.extra_damage, 0, weapon.damage_type, multiplies=False)
+        for mod in mods
+        if mod.extra_damage
+    )
+    attack_bonus = build.grades.get(skill, 0) + sum(mod.attack_bonus for mod in mods)
+    return Attack(
+        weapon.name,
+        1,
+        CheckBonus(build.attributes[attribute], attack_bonus),
+        (damage, *extra),
+        weapon.threat_range - sum(mod.threat_range_bonus for mod in mods),
+        weapon.multiplier + sum(mod.multiplier_bonus for mod in mods),
+    )
+
+
+def weapon_modification_fits(mod: WeaponModification, weapon: WeaponSpec) -> bool:
+    """Whether ``mod`` may go on ``weapon`` (rulebook p. 60).
+
+    ``weapon_modification_fits(hollow_point, shotgun) is False``: shells are not bullets.
+    """
+    fits = {
+        "melee": weapon.kind == "melee",
+        "firing": weapon.kind == "firing",
+        "firearm": weapon.kind == "firing" and weapon.damage_type == "ballistic",
+        "bullets": weapon.ammo in BULLET_AMMO,
+    }
+    return any(fits.get(target, False) for target in mod.applies_to)
+
+
+def modified_item_categories(
+    weapon: WeaponSpec, mods: Sequence[WeaponModification]
+) -> tuple[int, ...]:
+    """Item categories of the weapon and its ammunition once modified (rulebook p. 53, 60).
+
+    A category I katana with two modifications is a category III item:
+    ``modified_item_categories(katana, [accurate, cruel]) == (3,)``
+    """
+    weapon_category = weapon.category + sum(m.category_increase for m in mods if not m.on_ammo)
+    if weapon.ammo_category is None:
+        return (weapon_category,)
+    ammo_category = weapon.ammo_category + sum(m.category_increase for m in mods if m.on_ammo)
+    return (weapon_category, ammo_category)
+
+
+def _require_modifications_fit(
+    mods: Sequence[WeaponModification] | Sequence[ProtectionModification],
+    item: str,
+    fits: Callable[[Any], bool],
+) -> None:
+    ids = [mod.mod_id for mod in mods]
+    if len(set(ids)) != len(ids):
+        raise ValueError(f"modifications {ids} repeat on {item!r}; expected each at most once")
+    wrong = [mod.mod_id for mod in mods if not fits(mod)]
+    if wrong:
+        raise ValueError(f"modifications {wrong} do not fit {item!r}; expected matching items")
 
 
 def build_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: int = 10) -> Being:
@@ -134,7 +240,7 @@ def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: i
             f"{protection.name!r} protection"
         )
     attributes = build.attributes
-    armor = protection.defense if protection else 0
+    armor, resistances = _protection_values(protection, build.protection_modifications)
     return Being(
         name=build.name,
         side=Side.PARTY,
@@ -145,8 +251,21 @@ def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: i
         fortitude=CheckBonus(attributes["vigor"], build.grades.get("fortitude", 0)),
         reflexes=CheckBonus(attributes["agility"], build.grades.get("reflexes", 0)),
         will=CheckBonus(attributes["presence"], build.grades.get("will", 0)),
-        defenses=DamageDefenses(resistances=dict(protection.resistances) if protection else {}),
+        defenses=DamageDefenses(resistances=resistances),
     )
+
+
+def _protection_values(
+    protection: ProtectionSpec | None, mods: Sequence[ProtectionModification]
+) -> tuple[int, dict[str, int]]:
+    if protection is None:
+        if mods:
+            raise ValueError(f"protection modifications {mods} need a protection; got None")
+        return 0, {}
+    _require_modifications_fit(mods, protection.name, lambda mod: protection.name in mod.applies_to)
+    extra = sum(mod.resistance_bonus for mod in mods)
+    resistances = {kind: amount + extra for kind, amount in protection.resistances.items()}
+    return protection.defense + sum(mod.defense_bonus for mod in mods), resistances
 
 
 def apply_overrides(agent: Being, overrides: StatOverrides) -> Being:
@@ -168,11 +287,12 @@ def apply_overrides(agent: Being, overrides: StatOverrides) -> Being:
 
 def _override_attack(attack: Attack, overrides: StatOverrides) -> Attack:
     check = replace(attack.check, bonus=_chosen(overrides.attack_bonus, attack.check.bonus))
-    damage = tuple(
-        replace(component, bonus=_chosen(overrides.damage_bonus, component.bonus))
-        for component in attack.damage
+    weapon_damage, *extra = attack.damage
+    # The override sets the weapon's flat damage; extra dice from modifications keep theirs.
+    weapon_damage = replace(
+        weapon_damage, bonus=_chosen(overrides.damage_bonus, weapon_damage.bonus)
     )
-    return replace(attack, check=check, damage=damage)
+    return replace(attack, check=check, damage=(weapon_damage, *extra))
 
 
 def _chosen(override: int | None, computed: int) -> int:

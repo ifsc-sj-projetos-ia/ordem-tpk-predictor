@@ -1,9 +1,15 @@
 """The loaded catalog: every spec the simulator and the dataset generator draw from."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-from ordem_tpk.rules.agents import ClassRules, ProtectionSpec, WeaponSpec
+from ordem_tpk.rules.agents import (
+    ClassRules,
+    ProtectionModification,
+    ProtectionSpec,
+    WeaponModification,
+    WeaponSpec,
+)
 from ordem_tpk.rules.threats import ThreatSpec
 
 
@@ -27,6 +33,9 @@ class Catalog:
     encounter_balance: Mapping[str, float]
     defense_base: int = 10
     calculator_only_threats: frozenset[str] = frozenset()
+    # From configs/powers.yaml (docs/adr/0008), keyed by id; empty without that file.
+    weapon_modifications: Mapping[str, WeaponModification] = field(default_factory=dict)
+    protection_modifications: Mapping[str, ProtectionModification] = field(default_factory=dict)
 
     @property
     def sampleable_threats(self) -> dict[str, ThreatSpec]:

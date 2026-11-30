@@ -15,6 +15,7 @@ from ordem_tpk.catalog.fields import (
 )
 from ordem_tpk.catalog.generic import GENERIC_ID_PREFIX
 from ordem_tpk.catalog.model import Catalog
+from ordem_tpk.catalog.powers import PowersSection, parse_powers
 from ordem_tpk.rules.agents import ClassRules, ProtectionSpec, WeaponSpec
 from ordem_tpk.rules.being import Attack, CheckBonus
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
@@ -134,7 +135,13 @@ def parse_weapon(name: str, entry: object) -> WeaponSpec | None:
         proficiency="tactical_weapons" if tactical else "simple_weapons",
         category=require_int(category, f"{where}.category"),
         ammo_category=_optional_int(fields, "ammo_category", where),
+        ammo=_optional_str(fields, "ammo", where),
     )
+
+
+def _optional_str(fields: Mapping[str, Any], key: str, where: str) -> str | None:
+    value = fields.get(key)
+    return None if value is None else require_str(value, f"{where}.{key}")
 
 
 def _optional_int(fields: Mapping[str, Any], key: str, where: str) -> int | None:
@@ -345,8 +352,11 @@ def _require_known_ids(threats: Mapping[str, ThreatSpec], key: str, ids: frozens
         )
 
 
-def build_catalog(rules_doc: object, threats_doc: object, encounters_doc: object) -> Catalog:
-    """The full Catalog from the three parsed config documents.
+def build_catalog(
+    rules_doc: object, threats_doc: object, encounters_doc: object, powers_doc: object = None
+) -> Catalog:
+    """The full Catalog from the parsed config documents; ``powers_doc`` (configs/powers.yaml)
+    is optional and, when None, leaves agents without powers or item modifications.
 
     Raises ValueError when a threat without attacks could be sampled, since combat needs at
     least one attack option per threat, and when an excluded id names no threat in the file.
@@ -354,6 +364,7 @@ def build_catalog(rules_doc: object, threats_doc: object, encounters_doc: object
     ``build_catalog(rules_doc, threats_doc, encounters_doc).sampleable_threats``
     """
     rules = parse_rules(rules_doc)
+    powers = PowersSection() if powers_doc is None else parse_powers(powers_doc)
     threats = parse_threats(threats_doc)
     excluded = parse_excluded_threats(encounters_doc)
     _require_known_ids(threats, "excluded_threats", excluded)
@@ -376,4 +387,6 @@ def build_catalog(rules_doc: object, threats_doc: object, encounters_doc: object
         encounter_balance=rules.encounter_balance,
         defense_base=rules.defense_base,
         calculator_only_threats=calculator_only,
+        weapon_modifications=powers.weapon_modifications,
+        protection_modifications=powers.protection_modifications,
     )

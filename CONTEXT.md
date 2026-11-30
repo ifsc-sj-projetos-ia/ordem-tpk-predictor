@@ -65,6 +65,7 @@ commit em que é usado pela primeira vez.
 | Proficiência | `proficiency` | Categoria de arma ou proteção que a classe usa sem penalidade |
 | Categoria (de item) | `category` | 0 a IV: quão raro e poderoso é um item; a patente limita quantos de cada |
 | Munição | `ammo` | Item à parte que a arma de disparo ou de fogo precisa (`ammo_category`); ocupa vaga no limite da patente |
+| Flechas, balas curtas, balas longas, cartuchos | `arrows`, `short_bullets`, `long_bullets`, `shells` | Tipo de munição (`ammo`); as modificações de munição (`bullets`) servem só em balas |
 | Ataque desarmado | `unarmed` | Golpe sem arma, 1d3 de dano não letal |
 | RD (resistência a dano) | `resistance` | Reduz o dano de um tipo |
 | Arma de disparo/fogo | `firing` | Não soma Força ao dano |

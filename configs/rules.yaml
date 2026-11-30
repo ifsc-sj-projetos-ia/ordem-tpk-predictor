@@ -108,7 +108,9 @@ wounds:  # p. 88
 # takes its own slot in the rank's item limits (weapons table, p. 56-57; the weapon's price
 # excludes ammunition, p. 55): arrows 0 for every bow and crossbow, short bullets 0 for
 # pistol, revolver and submachine gun, long bullets I for hunting, assault and sniper rifles,
-# shells I for the shotgun. No key = no ammunition.
+# shells I for the shotgun. No key = no ammunition. ammo names that kind (arrows,
+# short_bullets, long_bullets, shells); the "bullets" weapon modifications fit only short and
+# long bullets (configs/powers.yaml, p. 60).
 weapons:
   # Simple melee
   pistol_whip: {category: 0, damage: [1, 4], critical: [20, 2], kind: melee, type: impact}
@@ -120,12 +122,12 @@ weapons:
   spear: {category: 0, damage: [1, 6], critical: [20, 2], kind: melee, type: piercing}
   staff: {category: 0, damage: [1, 6], critical: [20, 2], kind: melee, type: impact}
   # Simple firing (two hands)
-  bow: {category: 0, ammo_category: 0, damage: [1, 6], critical: [20, 3], kind: firing, type: piercing}
-  crossbow: {category: 0, ammo_category: 0, damage: [1, 8], critical: [19, 2], kind: firing, type: piercing}
+  bow: {category: 0, ammo_category: 0, ammo: arrows, damage: [1, 6], critical: [20, 3], kind: firing, type: piercing}
+  crossbow: {category: 0, ammo_category: 0, ammo: arrows, damage: [1, 8], critical: [19, 2], kind: firing, type: piercing}
   # Simple firearms
-  pistol: {category: 1, ammo_category: 0, damage: [1, 12], critical: [18, 2], kind: firing, type: ballistic}
-  revolver: {category: 1, ammo_category: 0, damage: [2, 6], critical: [19, 3], kind: firing, type: ballistic}
-  hunting_rifle: {category: 1, ammo_category: 1, damage: [2, 8], critical: [19, 3], kind: firing, type: ballistic}
+  pistol: {category: 1, ammo_category: 0, ammo: short_bullets, damage: [1, 12], critical: [18, 2], kind: firing, type: ballistic}
+  revolver: {category: 1, ammo_category: 0, ammo: short_bullets, damage: [2, 6], critical: [19, 3], kind: firing, type: ballistic}
+  hunting_rifle: {category: 1, ammo_category: 1, ammo: long_bullets, damage: [2, 8], critical: [19, 3], kind: firing, type: ballistic}
   # Tactical melee
   hatchet: {category: 0, damage: [1, 6], critical: [20, 3], kind: melee, type: slashing, tactical: true}
   nunchaku: {category: 0, damage: [1, 8], critical: [20, 2], kind: melee, type: impact, tactical: true}
@@ -141,12 +143,12 @@ weapons:
   greatsword: {category: 1, damage: [2, 6], critical: [19, 2], kind: melee, type: slashing, tactical: true}
   chainsaw: {category: 1, damage: [3, 6], critical: [20, 2], kind: melee, type: slashing, tactical: true}
   # Tactical firing
-  compound_bow: {category: 1, ammo_category: 0, damage: [1, 10], critical: [20, 3], kind: firing, type: piercing, tactical: true}
-  arbalest: {category: 1, ammo_category: 0, damage: [1, 12], critical: [19, 2], kind: firing, type: piercing, tactical: true}
-  submachine_gun: {category: 1, ammo_category: 0, damage: [2, 6], critical: [19, 3], kind: firing, type: ballistic, tactical: true}
-  shotgun: {category: 1, ammo_category: 1, damage: [4, 6], critical: [20, 3], kind: firing, type: ballistic, tactical: true}
-  assault_rifle: {category: 2, ammo_category: 1, damage: [2, 10], critical: [19, 3], kind: firing, type: ballistic, tactical: true}
-  sniper_rifle: {category: 3, ammo_category: 1, damage: [2, 10], critical: [19, 3], kind: firing, type: ballistic, tactical: true}
+  compound_bow: {category: 1, ammo_category: 0, ammo: arrows, damage: [1, 10], critical: [20, 3], kind: firing, type: piercing, tactical: true}
+  arbalest: {category: 1, ammo_category: 0, ammo: arrows, damage: [1, 12], critical: [19, 2], kind: firing, type: piercing, tactical: true}
+  submachine_gun: {category: 1, ammo_category: 0, ammo: short_bullets, damage: [2, 6], critical: [19, 3], kind: firing, type: ballistic, tactical: true}
+  shotgun: {category: 1, ammo_category: 1, ammo: shells, damage: [4, 6], critical: [20, 3], kind: firing, type: ballistic, tactical: true}
+  assault_rifle: {category: 2, ammo_category: 1, ammo: long_bullets, damage: [2, 10], critical: [19, 3], kind: firing, type: ballistic, tactical: true}
+  sniper_rifle: {category: 3, ammo_category: 1, ammo: long_bullets, damage: [2, 10], critical: [19, 3], kind: firing, type: ballistic, tactical: true}
   # Unarmed: light melee, 1d3 non-lethal.  # p. 57
   unarmed: {category: null, damage: [1, 3], critical: [20, 2], kind: melee, type: impact, non_lethal: true}
 
