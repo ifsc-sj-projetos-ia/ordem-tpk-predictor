@@ -13,6 +13,7 @@ import random
 import time
 from pathlib import Path
 
+from ordem_tpk.experiments.experiment_tracking import log_rf17_experiments
 from ordem_tpk.experiments.protocols import (
     LEARNING_CURVE_SIZES,
     STABILITY_SEEDS,
@@ -24,6 +25,7 @@ from ordem_tpk.experiments.protocols import (
 from ordem_tpk.experiments.summary import summary_document, summary_markdown
 from ordem_tpk.model.artifact_files import read_parquet, write_json
 from ordem_tpk.model.training import TrainingConfig
+from ordem_tpk.tracking_mlflow import MlflowTracker
 
 
 def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
@@ -57,6 +59,9 @@ def main(argv: list[str] | None = None) -> None:
     arguments.out.mkdir(parents=True, exist_ok=True)
     (arguments.out / "summary.md").write_text(markdown, encoding="utf-8")
     write_json(summary_document(curve, ablation, stability), arguments.out / "summary.json")
+    scores = {"learning_curve": curve, "ablation": ablation, "stability": stability.scores}
+    artifacts = [arguments.out / "summary.md", arguments.out / "summary.json"]
+    log_rf17_experiments(MlflowTracker("experiments"), scores, artifacts)
     print(markdown)
     print(f"elapsed: {elapsed:.0f}s; written: {arguments.out}/summary.md, summary.json")
 

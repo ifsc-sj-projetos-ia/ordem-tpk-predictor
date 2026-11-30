@@ -25,12 +25,14 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
+from ordem_tpk.experiments.experiment_tracking import log_report
 from ordem_tpk.model.artifact_files import read_parquet
 from ordem_tpk.model.columns import feature_matrix
 from ordem_tpk.model.estimators import positive_probability
 from ordem_tpk.model.evaluation import evaluate_probabilities
 from ordem_tpk.model.predictor import TpkPredictor, bounded
 from ordem_tpk.model.splitting import split_by_encounter
+from ordem_tpk.tracking_mlflow import MlflowTracker
 
 SATURATED = 0.02
 MID_BAND = (0.1, 0.9)
@@ -189,6 +191,8 @@ def main(argv: list[str] | None = None) -> None:
     arguments.out.with_suffix(".json").write_text(json.dumps(results, indent=2), encoding="utf-8")
     table = markdown(results)
     arguments.out.with_suffix(".md").write_text(table, encoding="utf-8")
+    reports = [arguments.out.with_suffix(".json"), arguments.out.with_suffix(".md")]
+    log_report(MlflowTracker("experiments"), "evaluation", results, reports)
     print(table)
 
 

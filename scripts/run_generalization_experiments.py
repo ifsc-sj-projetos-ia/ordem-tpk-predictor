@@ -43,6 +43,7 @@ from ordem_tpk.dataset.generate import (
 from ordem_tpk.dataset.sampling import sample_approximated_encounter
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS, RISK_DIRECTION_BY_LABEL
 from ordem_tpk.dataset.settings import parse_sampling_settings
+from ordem_tpk.experiments.experiment_tracking import log_report
 from ordem_tpk.experiments.feature_sets import mask_features
 from ordem_tpk.model.artifact_files import read_parquet
 from ordem_tpk.model.columns import feature_matrix
@@ -57,6 +58,7 @@ from ordem_tpk.model.evaluation import evaluate_probabilities
 from ordem_tpk.model.predictor import TpkPredictor, bounded
 from ordem_tpk.model.splitting import grouped_folds, split_by_encounter
 from ordem_tpk.model.training import DEFAULT_BOOSTING_GRID
+from ordem_tpk.tracking_mlflow import MlflowTracker
 
 REPO = Path(__file__).parents[1]
 VD_FEATURES = ("challenge_value_sum", "challenge_value_max", "challenge_to_nex_ratio")
@@ -307,6 +309,8 @@ def main(argv: list[str] | None = None) -> None:
     arguments.out.parent.mkdir(parents=True, exist_ok=True)
     arguments.out.with_suffix(".json").write_text(json.dumps(results, indent=2), encoding="utf-8")
     arguments.out.with_suffix(".md").write_text(markdown(results), encoding="utf-8")
+    reports = [arguments.out.with_suffix(".json"), arguments.out.with_suffix(".md")]
+    log_report(MlflowTracker("experiments"), "generalization", results, reports)
     print(markdown(results))
 
 
