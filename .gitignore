@@ -36,3 +36,6 @@ web/node_modules/
 # tasteskill checker state, browsers and screenshots; only the waivers are kept
 .taste-skill/*
 !.taste-skill/waivers.json
+
+# Design checker state of runs armed under web/
+web/.taste-skill/
