@@ -12,7 +12,9 @@ import {
   partyNex,
   percentTicks,
   sweptThreat,
+  waterfallSteps,
 } from "./chartData";
+import { logistic, logit } from "../shared/logOdds";
 import { Calculator } from "../calculator/Calculator";
 import { EncounterStats } from "./EncounterStats";
 import { ModelReportView } from "./ModelReport";
@@ -38,6 +40,35 @@ describe("chart data", () => {
       { label: "Outras 2", shap: expect.closeTo(0.3) },
     ]);
     expect(contributionRows([contribution("a", 1)], 3)).toHaveLength(1);
+  });
+
+  it("builds the waterfall from the base rate to the calibrated number", () => {
+    const contributions = [1, -0.5, 0.25, 0.1].map((shap, i) => ({
+      feature: `f${i}`,
+      label: `F${i}`,
+      shap,
+      value: i,
+    }));
+    const steps = waterfallSteps(
+      {
+        available: true,
+        base_log_odds: -2,
+        raw_p_tpk: logistic(-1.15),
+        p_tpk: { value: 0.2 },
+        contributions,
+      },
+      2,
+    )!;
+    expect(steps.map((s) => s.kind)).toEqual(["base", "feature", "feature", "rest", "calibration"]);
+    expect(steps[1]).toMatchObject({ label: "F0", value: 0, from: -2, to: -1 });
+    expect(steps[3]).toMatchObject({ label: "Outros 2", to: expect.closeTo(-1.15) });
+    expect(steps[4]!.from).toBeCloseTo(-1.15);
+    expect(logistic(steps[4]!.to)).toBeCloseTo(0.2);
+    expect(
+      waterfallSteps({ available: true, p_tpk: { value: 0.2 }, contributions }),
+    ).toBeUndefined();
+    expect(logit(logistic(1.3))).toBeCloseTo(1.3);
+    expect(Number.isFinite(logit(0))).toBe(true);
   });
 
   it("varies the most numerous threat and marks the encounter as it is", () => {
@@ -97,19 +128,24 @@ describe("EncounterStats", () => {
 
   it("explains the encounter with contributions and both what-if curves", async () => {
     renderCalculator();
-    const contributions = await screen.findByRole("table", { name: /Contribuição de cada fator/ });
-    expect(within(contributions).getAllByRole("row").length).toBeGreaterThan(2);
+    const waterfall = await screen.findByRole("figure", {
+      name: "Como o modelo chegou nesse número",
+    });
+    const steps = within(waterfall).getAllByRole("listitem");
+    expect(steps[0]).toHaveTextContent(/^Combate médio/);
+    expect(steps.at(-2)).toHaveTextContent(/^Calibração/);
+    expect(steps.at(-1)).toHaveTextContent(/^Modelo/);
     const byCount = await screen.findByRole("table", { name: /^Risco com mais .*chance de TPK/ });
     expect(within(byCount).getAllByRole("row")).toHaveLength(1 + 8);
     expect(within(byCount).getByText(/^8× /)).toBeInTheDocument();
-    const byNex = await screen.findByRole("table", { name: /^Risco por NEX do grupo/ });
+    const byNex = await screen.findByRole("table", { name: /^Risco por NEX/ });
     expect(within(byNex).getByText("NEX 50")).toBeInTheDocument();
   });
 
   it("adds the simulation's charts once it runs", async () => {
     renderCalculator();
     await screen.findByText(/^alguma morte/);
-    expect(screen.getByText(/^Simule para ver/)).toBeInTheDocument();
+    expect(screen.getByText("Sem simulação ainda.")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Simular 1.000 combates" }));
     expect(await screen.findByRole("table", { name: "Rodadas por combate" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Agentes caídos por combate" })).toBeInTheDocument();
@@ -127,7 +163,7 @@ describe("EncounterStats", () => {
         simulation={{ status: "idle" }}
       />,
     );
-    expect(screen.getByText(/^Escolha uma ameaça no catálogo/)).toBeInTheDocument();
+    expect(screen.getByText("Escolha uma ameaça.")).toBeInTheDocument();
   });
 });
 
@@ -137,7 +173,7 @@ describe("ModelReportView", () => {
     const metrics = await screen.findByRole("table", { name: "Modelo contra a regra do livro" });
     expect(within(metrics).getByRole("rowheader", { name: /ROC-AUC/ })).toBeInTheDocument();
     expect(within(metrics).getByText("0,97")).toBeInTheDocument();
-    expect(screen.getByText(/Treinado em 39\.700 combates/)).toBeInTheDocument();
+    expect(screen.getByText(/39\.700 combates de treino/)).toBeInTheDocument();
     expect(screen.getByRole("table", { name: /Calibração/ })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: /ROC-AUC no teste/ })).toBeInTheDocument();
   });

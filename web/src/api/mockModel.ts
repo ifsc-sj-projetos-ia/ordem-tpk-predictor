@@ -1,3 +1,4 @@
+import { logistic } from "../shared/logOdds";
 import { bookVerdict, mockAnyDeath, mockTpk, nexSum } from "./mockRisk";
 import type {
   Catalog,
@@ -18,23 +19,40 @@ const TRAINING_RATIO = 2.75; // the mock's edge of the training range, as in moc
  * Log-odds contributions that move the way the mock's risk does (mockRisk.ts): VD over NEX and
  * a small party push up, protection pushes down. Largest magnitude first, like the server.
  */
-export function mockContributions(encounter: Encounter, catalog: Catalog): Contribution[] {
+function mockContributions(encounter: Encounter, catalog: Catalog): Contribution[] {
   const { ratio } = bookVerdict(encounter, catalog);
   const size = encounter.party.length;
   const meanNex = size ? nexSum(encounter) / size : 0;
   const armored = encounter.party.filter((agent) => agent.protection !== undefined).length;
   const threats = encounter.threats.reduce((sum, pick) => sum + pick.count, 0);
+  const share = size ? armored / size : 0;
   const rows: Contribution[] = [
-    { feature: "vd_over_nex", label: "VD somado ÷ NEX somado", shap: 4.5 * (ratio - 1) },
-    { feature: "mean_nex", label: "NEX médio do grupo", shap: 4.5 * (meanNex / 40 - 0.4) },
-    { feature: "party_size", label: "Agentes no grupo", shap: 0.6 * (3 - size) },
+    {
+      feature: "challenge_to_nex_ratio",
+      label: "Razão VD/NEX",
+      shap: 4.5 * (ratio - 1),
+      value: ratio,
+    },
+    { feature: "nex_mean", label: "NEX médio", shap: 4.5 * (meanNex / 40 - 0.4), value: meanNex },
+    { feature: "party_size", label: "Tamanho do grupo", shap: 0.6 * (3 - size), value: size },
     {
       feature: "armored_share",
       label: "Agentes com proteção",
-      shap: -0.9 * (size ? armored / size - 0.5 : 0),
+      shap: -0.9 * (size ? share - 0.5 : 0),
+      value: share,
     },
-    { feature: "threat_count", label: "Ameaças no combate", shap: 0.25 * (threats - 2) },
-    { feature: "rounds_to_drop", label: "Rodadas até o grupo cair", shap: 1.2 * (ratio - 1.1) },
+    {
+      feature: "threat_count",
+      label: "Número de ameaças",
+      shap: 0.25 * (threats - 2),
+      value: threats,
+    },
+    {
+      feature: "rounds_for_threats_to_drop_party",
+      label: "Rodadas para as ameaças derrubarem o grupo",
+      shap: 1.2 * (ratio - 1.1),
+      value: 4 / Math.max(0.25, ratio),
+    },
   ];
   return rows.sort((a, b) => Math.abs(b.shap) - Math.abs(a.shap));
 }
@@ -136,3 +154,17 @@ export const MOCK_MODEL_REPORT: ModelReport = {
     { rows: 39700, model: 0.97, logistic: 0.93 },
   ],
 };
+
+// The mock's base rate in log-odds: an average training encounter ends in TPK about 12% of the time.
+const MOCK_BASE_LOG_ODDS = -2;
+
+/** The explanation fields of /predict: contributions, the base rate and the uncalibrated chance. */
+export function mockExplanation(encounter: Encounter, catalog: Catalog) {
+  const contributions = mockContributions(encounter, catalog);
+  const sum = contributions.reduce((total, c) => total + c.shap, 0);
+  return {
+    contributions,
+    base_log_odds: MOCK_BASE_LOG_ODDS,
+    raw_p_tpk: logistic(MOCK_BASE_LOG_ODDS + sum),
+  };
+}

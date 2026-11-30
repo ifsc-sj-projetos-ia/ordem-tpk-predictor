@@ -19,6 +19,7 @@ import type { CalibrationPoint, ModelReport, Simulation, SweepPoint } from "../a
 import { cn } from "../shared/cn";
 import { formatCount, formatPercent } from "../shared/format";
 import { micro } from "../shared/ui";
+import { featureLabel } from "../shared/labels";
 import { histogramShares, percentTicks, type ContributionRow } from "./chartData";
 
 // The project's thin layer over Recharts: every chart of the results panel, in the app's tokens, each with its numbers as a table behind a "números" toggle,
@@ -564,7 +565,7 @@ export function ImportanceChart({
 }: {
   importance: NonNullable<ModelReport["importance"]>;
 }) {
-  const rows = importance.slice(0, 8);
+  const rows = importance.slice(0, 8).map((row) => ({ ...row, label: featureLabel(row) }));
   return (
     <ChartCard
       title="Fatores que o modelo mais usa"

@@ -41,17 +41,17 @@ export function ModelReportView({ api }: { api: TpkApi }) {
   if (!data) return <p className="animate-pulse text-small text-muted">Carregando as métricas…</p>;
   return (
     <div className="@container grid gap-8">
-      <PanelBlock title="Modelo contra o livro">
+      <PanelBlock title="Contra o livro">
         {data.trained_on && (
-          <p className="text-small text-muted">
-            Treinado em {formatCount(data.trained_on.train_encounters)} combates simulados e medido
-            em {formatCount(data.trained_on.test_encounters)} que ele nunca viu.
+          <p className="font-mono text-small text-muted tabular-nums">
+            {formatCount(data.trained_on.train_encounters)} combates de treino ·{" "}
+            {formatCount(data.trained_on.test_encounters)} de teste
           </p>
         )}
         {data.metrics && <MetricsTable metrics={data.metrics} />}
         {data.calibration && <CalibrationChart calibration={data.calibration} />}
       </PanelBlock>
-      <PanelBlock title="O que o modelo aprendeu">
+      <PanelBlock title="Aprendizado">
         <div className="grid gap-x-6 gap-y-8 @min-[34rem]:grid-cols-2">
           {data.importance && <ImportanceChart importance={data.importance} />}
           {data.learning_curve && <LearningCurveChart curve={data.learning_curve} />}
@@ -65,7 +65,7 @@ function MetricsTable({ metrics }: { metrics: ModelMetric[] }) {
   return (
     <div className="grid min-w-0 content-start gap-3">
       <table className="w-full border-collapse text-left">
-        <caption className={cn(micro, "pb-3 text-left")}>Modelo contra a regra do livro</caption>
+        <caption className="sr-only">Modelo contra a regra do livro</caption>
         <thead>
           <tr className="border-b border-line-strong">
             <th scope="col" className={cn(micro, "py-2 pr-3 align-bottom font-medium")}>

@@ -247,16 +247,16 @@ describe("ResultsPanel", () => {
   it("switches between this fight's reasons and the model's statistics", async () => {
     const user = userEvent.setup();
     panel();
-    const why = screen.getByRole("tab", { name: "Por quê" });
+    const why = screen.getByRole("tab", { name: "Combate" });
     const model = screen.getByRole("tab", { name: "Modelo" });
     expect(why).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tabpanel")).toHaveTextContent("Neste combate");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Como o modelo chegou nesse número");
     await user.click(model);
     expect(model).toHaveAttribute("aria-selected", "true");
     expect(
       await screen.findByRole("table", { name: "Modelo contra a regra do livro" }),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Neste combate")).not.toBeInTheDocument();
+    expect(screen.queryByText("Como o modelo chegou nesse número")).not.toBeInTheDocument();
   });
 });
 

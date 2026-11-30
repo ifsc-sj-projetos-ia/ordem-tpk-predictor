@@ -1,11 +1,18 @@
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { Catalog, Encounter, Prediction, SweepVary, TpkApi } from "../api/types";
+import type {
+  Catalog,
+  Encounter,
+  ModelEstimate,
+  Prediction,
+  SweepVary,
+  TpkApi,
+} from "../api/types";
 import type { SimulationState } from "../calculator/usePrediction";
 import { cn } from "../shared/cn";
 import { micro, PanelBlock } from "../shared/ui";
-import { contributionRows, currentPoint, partyNex, sweptThreat } from "./chartData";
+import { contributionRows, currentPoint, partyNex, sweptThreat, waterfallSteps } from "./chartData";
 import {
   ComparisonChart,
   ContributionChart,
@@ -14,6 +21,7 @@ import {
   roundsRows,
   SweepChart,
 } from "./charts";
+import { Waterfall } from "./Waterfall";
 
 const SWEEP_MAX = 8;
 // The sweep chart's plot plus its title and legend rows, so the placeholder holds its place.
@@ -45,23 +53,11 @@ export function EncounterStats({
 }: EncounterStatsProps) {
   const answer = prediction?.valid ? prediction : undefined;
   const label = (id?: string) => catalog.threats.find((t) => t.id === id)?.label ?? id ?? "";
-  if (!encounter.threats.length)
-    return <Empty text="Escolha uma ameaça no catálogo para ver o que pesa no risco." />;
-  const contributions = answer?.model?.contributions;
+  if (!encounter.threats.length) return <Empty text="Escolha uma ameaça." />;
   return (
     <div className="@container grid gap-8">
-      <PanelBlock title="Neste combate">
-        {contributions?.length ? (
-          <ContributionChart rows={contributionRows(contributions)} />
-        ) : (
-          <Empty
-            text={
-              answer?.model?.available === false
-                ? "Sem modelo, sem explicação: use a simulação."
-                : "Calculando o peso de cada fator…"
-            }
-          />
-        )}
+      <PanelBlock title="Como o modelo chegou nesse número">
+        <Explanation model={answer?.model} />
       </PanelBlock>
       <PanelBlock title="E se">
         <div className="grid gap-x-6 gap-y-8 @min-[34rem]:grid-cols-2">
@@ -71,12 +67,12 @@ export function EncounterStats({
             encounter={encounter}
             vary={{ kind: "nex" }}
             current={partyNex(encounter)}
-            title="Risco por NEX do grupo"
+            title="Risco por NEX"
             xName={(x) => `NEX ${x}`}
           />
         </div>
       </PanelBlock>
-      <PanelBlock title="Na simulação">
+      <PanelBlock title="Simulação">
         <SimulationCharts state={simulation} prediction={answer} />
         <NotSimulated />
       </PanelBlock>
@@ -172,8 +168,7 @@ function Sweep({
     staleTime: Infinity,
     retry: false,
   });
-  if (sweep.isError)
-    return <Placeholder title={title} text="O servidor não respondeu a esta variação." />;
+  if (sweep.isError) return <Placeholder title={title} text="Sem resposta." />;
   if (!sweep.data) return <Placeholder title={title} text="Calculando…" busy />;
   const points = sweep.data.points;
   return (
@@ -186,6 +181,16 @@ function Sweep({
   );
 }
 
+/** The waterfall when the server sends the base rate, else the plain contribution bars. */
+function Explanation({ model }: { model?: ModelEstimate }) {
+  if (model?.available === false) return <Empty text="Modelo indisponível." />;
+  const steps = model && waterfallSteps(model);
+  if (steps && model?.p_tpk) return <Waterfall steps={steps} final={model.p_tpk.value} />;
+  if (model?.contributions?.length)
+    return <ContributionChart rows={contributionRows(model.contributions)} />;
+  return <Empty text="Calculando…" />;
+}
+
 function SimulationCharts({
   state,
   prediction,
@@ -194,15 +199,7 @@ function SimulationCharts({
   prediction?: Prediction;
 }) {
   if (state.status !== "done")
-    return (
-      <Empty
-        text={
-          state.status === "running"
-            ? "Simulando…"
-            : "Simule para ver quantas rodadas dura, quantos caem e o modelo contra a simulação."
-        }
-      />
-    );
+    return <Empty text={state.status === "running" ? "Simulando…" : "Sem simulação ainda."} />;
   const { simulation } = state;
   const tpk = prediction?.model?.p_tpk?.value;
   const death = prediction?.model?.p_any_death?.value;

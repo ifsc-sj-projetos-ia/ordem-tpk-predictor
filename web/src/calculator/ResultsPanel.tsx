@@ -42,7 +42,7 @@ export function ResultsPanel(props: ResultsPanelProps) {
 }
 
 const tabTrigger = cn(
-  "relative inline-flex h-10 cursor-pointer items-center px-4 text-label font-bold tracking-[0.14em] text-muted uppercase transition-colors duration-150 hover:text-ink",
+  "relative inline-flex h-11 cursor-pointer items-center px-4 text-label font-bold tracking-[0.14em] text-muted uppercase transition-colors duration-150 hover:text-ink",
   "after:absolute after:inset-x-4 after:-bottom-px after:h-0.5 after:bg-transparent after:transition-colors",
   "data-[state=active]:text-ink data-[state=active]:after:bg-danger",
 );
@@ -54,7 +54,7 @@ function ResultTabs({ api, catalog, encounter, prediction, simulation }: Results
     <Tabs.Root defaultValue="why" className="flex min-h-0 flex-1 flex-col">
       <Tabs.List aria-label="Detalhes do resultado" className="flex border-b border-line">
         <Tabs.Trigger value="why" className={tabTrigger}>
-          Por quê
+          Combate
         </Tabs.Trigger>
         <Tabs.Trigger value="model" className={tabTrigger}>
           Modelo
@@ -103,7 +103,7 @@ function Percent({ value, busy }: { value?: number; busy?: boolean }) {
         bigNumber,
         "result-pct",
         value === undefined ? "text-line-strong" : verdictTextClass(verdict?.id),
-        busy && "opacity-50",
+        busy && "animate-pulse opacity-50",
       )}
     >
       {value === undefined ? "—" : formatPercent(value)}
@@ -176,10 +176,8 @@ export function SimulationFigure({
         </button>
       }
       note={
-        state.status === "error" ? (
+        state.status === "error" && (
           <span className="text-danger">{state.message ?? "Falhou. Tente de novo."}</span>
-        ) : (
-          "confere o modelo"
         )
       }
     />

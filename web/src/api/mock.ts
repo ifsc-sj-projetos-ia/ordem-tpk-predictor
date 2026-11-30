@@ -8,7 +8,7 @@ import {
   seededRandom,
   wilson,
 } from "./mockRisk";
-import { MOCK_MODEL_REPORT, mockContributions, mockHistograms, mockSweep } from "./mockModel";
+import { MOCK_MODEL_REPORT, mockExplanation, mockHistograms, mockSweep } from "./mockModel";
 import { encounterProblems, suggestedSheet } from "./mockRules";
 import { verdictFor } from "../shared/risk";
 import type {
@@ -79,7 +79,7 @@ export class MockTpkApi implements TpkApi {
         p_any_death: { value: mockAnyDeath(encounter, catalog) },
         verdict: verdictFor(tpk),
         factors: mockFactors(encounter, catalog),
-        contributions: mockContributions(encounter, catalog),
+        ...mockExplanation(encounter, catalog),
       },
       in_training_range: book.ratio <= 2.75,
       notices: notices(book.band, tpk, book.ratio),

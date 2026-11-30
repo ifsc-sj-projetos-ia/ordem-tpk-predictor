@@ -22,7 +22,7 @@ export function PickedThreats({ catalog, threats, problems, onRemove }: PickedTh
       />
       {threats.length === 0 ? (
         <p className="border border-dashed border-line-strong px-3 py-4 text-small text-muted">
-          Nenhuma ainda. Clique num retrato do catálogo.
+          Clique num retrato do catálogo.
         </p>
       ) : (
         <ul className="grid grid-cols-4 gap-1.5" aria-label="Ameaças escolhidas">

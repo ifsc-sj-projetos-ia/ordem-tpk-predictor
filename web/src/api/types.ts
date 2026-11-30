@@ -108,7 +108,10 @@ export interface Factor {
 export interface Contribution {
   feature: string;
   label: string;
+  /** Log-odds this feature adds to the base rate in this encounter. */
   shap: number;
+  /** The feature's value in this encounter. */
+  value?: number;
 }
 
 export interface ModelEstimate {
@@ -119,6 +122,10 @@ export interface ModelEstimate {
   factors?: Factor[];
   /** Every feature, largest magnitude first; absent on a server without the explanation. */
   contributions?: Contribution[];
+  /** The model's log-odds for an average training encounter, where the contributions start. */
+  base_log_odds?: number;
+  /** The boosting model's probability before calibration: base plus every contribution. */
+  raw_p_tpk?: number;
 }
 
 export interface Notice {

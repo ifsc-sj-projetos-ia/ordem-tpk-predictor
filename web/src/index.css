@@ -38,6 +38,25 @@
   --text-h3: 28px;
   --animate-drawer-in: drawer-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
+  /* the model's waterfall: each row arrives, then its bar grows from where the last one ended */
+  --animate-row-in: row-in 240ms ease-out both;
+  --animate-bar-grow: bar-grow 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes row-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes bar-grow {
+    from {
+      transform: translateY(-50%) scaleX(0);
+    }
+    to {
+      transform: translateY(-50%) scaleX(1);
+    }
+  }
+
   /* a fighter steps in: a big portrait slides from its side and its static settles */
   --animate-step-in: step-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-step-in-right: step-in-right 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
