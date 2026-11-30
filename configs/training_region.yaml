@@ -18,7 +18,7 @@ bounds:
     high: 99.0
   nex_sum:
     low: 15.0
-    high: 495.0
+    high: 491.0
   n_combatant:
     low: 0.0
     high: 4.0
@@ -30,7 +30,7 @@ bounds:
     high: 4.0
   party_hit_points_total:
     low: 29.0
-    high: 660.0
+    high: 657.0
   party_hit_points_min:
     low: 13.0
     high: 131.0
@@ -38,44 +38,44 @@ bounds:
     low: 11.0
     high: 32.0
   party_damage_per_round_min:
-    low: 8.918
-    high: 625.2452
+    low: 5.7331
+    high: 520.745
   threat_count:
     low: 1.0
     high: 11.0
   challenge_value_sum:
     low: 10.0
-    high: 610.0
+    high: 600.0
   challenge_value_max:
     low: 10.0
     high: 380.0
   threat_hit_points_total:
     low: 8.0
-    high: 1625.005
+    high: 1459.015
   threat_defense_max:
     low: 12.0
-    high: 38.0
+    high: 57.0
   threat_damage_per_round:
-    low: 0.4248
-    high: 289.0507
+    low: 0.6225
+    high: 286.5347
   challenge_to_nex_ratio:
     low: 0.0667
-    high: 1.4722
+    high: 1.4717
   rounds_for_threats_to_drop_party:
-    low: 0.9663
+    low: 0.9739
     high: 100.0
   rounds_for_party_to_drop_threats:
-    low: 0.1084
-    high: 15.0553
+    low: 0.1074
+    high: 36.5638
   party_tactics:
-    low: 1.0156
+    low: 1.0155
     high: 50.0
   gm_tactics:
-    low: 1.0162
+    low: 1.0159
     high: 50.0
   party_trail_damage_per_round_min:
     low: 0.0
-    high: 403.6981
+    high: 330.8784
   party_healing_per_scene:
     low: 0.0
     high: 330.0
@@ -84,7 +84,7 @@ bounds:
     high: 0.9984
   reaction_damage_saved_per_round_min:
     low: 0.0
-    high: 36.9664
+    high: 31.8421
   party_surprised:
     low: 0.0
     high: 1.0
@@ -102,21 +102,21 @@ maxima:
   party_hit_points_total: 851.0
   party_hit_points_min: 210.0
   party_defense_mean: 34.0
-  party_damage_per_round_min: 1106.5225
+  party_damage_per_round_min: 1070.045
   threat_count: 12.0
   challenge_value_sum: 730.0
   challenge_value_max: 400.0
   threat_hit_points_total: 3415.0
-  threat_defense_max: 66.0
+  threat_defense_max: 69.0
   threat_damage_per_round: 566.5206
   challenge_to_nex_ratio: 1.4948
   rounds_for_threats_to_drop_party: 100.0
   rounds_for_party_to_drop_threats: 100.0
   party_tactics: 50.0
   gm_tactics: 50.0
-  party_trail_damage_per_round_min: 887.5424
+  party_trail_damage_per_round_min: 705.9998
   party_healing_per_scene: 412.5
   party_first_aid_chance: 0.9997
-  reaction_damage_saved_per_round_min: 69.5715
+  reaction_damage_saved_per_round_min: 177.1291
   party_surprised: 1.0
   threats_surprised: 1.0
