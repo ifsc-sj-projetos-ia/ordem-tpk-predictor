@@ -7,7 +7,13 @@ from ordem_tpk.rules.attack import strike
 from ordem_tpk.rules.being import Attack, Being, CheckBonus, DisturbingPresence, Status
 from ordem_tpk.rules.combat import run_combat
 from ordem_tpk.rules.damage import DamageComponent
-from ordem_tpk.rules.effort_budget import TurnContext, plan_value, play_plan
+from ordem_tpk.rules.effort_budget import (
+    TurnContext,
+    plan_value,
+    play_plan,
+    sanity_payer,
+    start_turn,
+)
 from ordem_tpk.rules.reactions import CombatReactions
 from ordem_tpk.rules.tactics import TurnPlan, plan_turn
 from ordem_tpk.rules.threats import spawn_threat
@@ -115,3 +121,10 @@ def test_a_cast_damage_ritual_costs_san() -> None:
     assert plan.ritual is not None and plan_value(caster, plan, target) > 0
     play_plan(context_for(caster, target), plan, target)
     assert caster.sanity == full - plan.ritual.cost
+
+
+def test_amaldicoar_arma_at_the_turn_start_costs_san() -> None:
+    blade, target = trail_agent("occultist", "paranormal_blade", 10, "machete"), dummy()
+    blade.skills, full = {"occultism": HOPELESS}, blade.max_sanity
+    start_turn(blade, [blade, target], sanity_payer(Random(1), care()))
+    assert blade.sanity == full - 2  # 1 PE + 1 for the move action

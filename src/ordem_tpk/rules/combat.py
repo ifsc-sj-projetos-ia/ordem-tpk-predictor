@@ -6,7 +6,7 @@ from random import Random
 
 from ordem_tpk.rules.being import Being, Side, Status
 from ordem_tpk.rules.dice import roll_test
-from ordem_tpk.rules.effort_budget import TurnContext, play_plan, start_turn
+from ordem_tpk.rules.effort_budget import TurnContext, play_plan, sanity_payer, start_turn
 from ordem_tpk.rules.reactions import CombatReactions
 from ordem_tpk.rules.rituals import tick_sustained
 from ordem_tpk.rules.sanity import advance_insanity, resolve_disturbing_presence
@@ -144,7 +144,7 @@ def _take_turn(
         advance_insanity(being, reactions.care.sanity)
     if not begin_turn(being):
         return
-    for _ in range(start_turn(being, order)):
+    for _ in range(start_turn(being, order, sanity_payer(rng, reactions))):
         _take_attack_action(rng, being, order, choose_target, reactions)
 
 

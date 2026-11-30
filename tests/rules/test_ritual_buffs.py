@@ -102,3 +102,10 @@ def test_occultist_spends_its_action_raging_the_fighter() -> None:
     assert fighter.attacks[0].check.bonus == 12
     assert [effect.kind for effect in fighter.powers.trail_effects] == ["extra_attack"]
     assert occultist.effort_points == 47
+
+
+def test_a_buff_cast_at_the_turn_start_pays_san_on_the_forms_pe() -> None:
+    occultist, fighter, enemy = caster(HATRED), being(Side.PARTY), being(Side.THREATS)
+    paid: list[tuple[Being, int]] = []
+    start_turn(occultist, [occultist, fighter, enemy], lambda who, cost: paid.append((who, cost)))
+    assert paid == [(occultist, HATRED.cost)]

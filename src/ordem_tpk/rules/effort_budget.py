@@ -26,8 +26,8 @@ need a flat-footed target, which surprise owns) and Revidar (needs a block). Hea
 care (heal, remove_condition, revive) are options of ``rules.healing`` the turn weighs
 against its plan; the reactions (taunt, reroll) live in ``rules.trail_reactions``, halving a
 hit and acting while dying in ``rules.trail_runtime``, save bonuses in ``rules.sanity``.
-shortcut: Amaldiçoar Arma costs no SAN; it is bought at the turn start, which rolls no dice.
-Upgrade when the turn start gets the combat's dice.
+Rituals bought at the turn start (buff rituals, Amaldiçoar Arma) pay SAN like any cast,
+on the total PE of the form (``SanityPayer``).
 """
 
 from collections.abc import Callable, Sequence
@@ -57,6 +57,8 @@ BOOST_KINDS = frozenset(
 # "Ignores damage resistance" with no number (Energética, rulebook p. 146): more than any RD.
 IGNORE_ALL_RESISTANCE = 10**6
 FREE_RITUAL = "ritual_as_free_action"
+# Turn-start options that are ritual casts, by name prefix: they cost SAN (p. 121).
+TURN_START_RITUALS = ("buff:", "curse_weapon")
 
 
 @dataclass(frozen=True)
@@ -97,9 +99,13 @@ def attack_value(attack: Attack, target: Being) -> float:
     return expected_damage(attack, target.defense, target.defenses)
 
 
-def start_turn(being: Being, order: Sequence[Being]) -> int:
+# Pays the SAN of a ritual cast for that many PE (rules.sanity); None casts for free.
+SanityPayer = Callable[[Being, int], None] | None
+
+
+def start_turn(being: Being, order: Sequence[Being], pay_sanity: SanityPayer = None) -> int:
     """Reset the turn's PE count, buy what the turn start offers, and return how many
-    standard actions the being takes this turn.
+    standard actions the being takes this turn; rituals it buys go through ``pay_sanity``.
 
     ``start_turn(operator_at_nex_65, order)`` -> 2 after Surto de Adrenalina.
     """
@@ -117,16 +123,20 @@ def start_turn(being: Being, order: Sequence[Being]) -> int:
     if state.turns == 1:
         starts = effects_of(being, "extra_action")
         actions += sum(effect.frequency == "combat_start" for effect in starts)
-    return _buy_turn_start(being, allies_of(being, order), enemies, actions)
+    return _buy_turn_start(being, allies_of(being, order), enemies, actions, pay_sanity)
 
 
-def _buy_turn_start(being: Being, allies: list[Being], enemies: list[Being], actions: int) -> int:
+def _buy_turn_start(
+    being: Being, allies: list[Being], enemies: list[Being], actions: int, pay_sanity: SanityPayer
+) -> int:
     while True:
         options = _turn_start_options(being, allies, enemies, actions)
         option = best_option(o for o in options if can_spend(being, o.cost))
         if option is None:
             return actions
         pay_effort(being, option.cost)
+        if pay_sanity is not None and option.name.startswith(TURN_START_RITUALS):
+            pay_sanity(being, option.cost)
         actions += option.payload()
 
 
@@ -436,10 +446,21 @@ def _strike(context: TurnContext, attack: Attack, target: Being) -> Attack:
     return attack
 
 
+def sanity_payer(rng: Random, reactions: CombatReactions) -> SanityPayer:
+    """What casting a ritual costs in SAN in this combat; None without care rules.
+
+    ``start_turn(occultist, order, sanity_payer(rng, reactions))``
+    """
+    care = reactions.care
+    if care is None:
+        return None
+    return lambda caster, cost: pay_ritual_sanity(rng, caster, cost, care.sanity.ritual)
+
+
 def _cast(context: TurnContext, ritual: DamageRitual, target: Being) -> None:
-    care = context.reactions.care
-    if care is not None:
-        pay_ritual_sanity(context.rng, context.being, ritual.cost, care.sanity.ritual)
+    pay_sanity = sanity_payer(context.rng, context.reactions)
+    if pay_sanity is not None:
+        pay_sanity(context.being, ritual.cost)
     enemies = context.enemies()
     cast_ritual(context.rng, context.being, ritual, enemies if ritual.area else [target])
     dropped = len(enemies) - len(context.enemies())
