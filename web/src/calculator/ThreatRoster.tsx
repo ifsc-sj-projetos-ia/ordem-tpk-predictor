@@ -241,7 +241,7 @@ function Filters({
               style={{ background: elementColor(element) }}
               aria-hidden="true"
             />
-            <span className="max-xl:hidden">
+            <span className="lg:max-xl:hidden">
               {elementLabel(element === NO_ELEMENT ? null : element)}
             </span>
           </ToggleGroup.Item>
