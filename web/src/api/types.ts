@@ -3,7 +3,16 @@
 
 export type ClassId = "combatant" | "specialist" | "occultist";
 export type AttributeId = "agility" | "strength" | "intellect" | "presence" | "vigor";
-export type GradeId = "melee" | "ranged" | "fortitude" | "initiative";
+export type GradeId =
+  | "melee"
+  | "ranged"
+  | "fortitude"
+  | "reflexes"
+  | "will"
+  | "initiative"
+  | "medicine"
+  | "occultism"
+  | "diplomacy";
 export type ElementId = "blood" | "death" | "knowledge" | "energy" | "fear";
 export type BalanceBand = "very_easy" | "easy" | "balanced" | "hard" | "very_hard";
 export type VerdictId = "calm" | "tense" | "dangerous" | "deadly";

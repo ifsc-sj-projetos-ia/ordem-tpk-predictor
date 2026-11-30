@@ -175,8 +175,8 @@ export function SheetEditor(props: SheetEditorProps) {
               </div>
 
               <fieldset className="m-0 grid min-w-0 gap-3 border-0 p-0">
-                <legend className={cn(micro, "mb-2")}>Perícias de combate</legend>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+                <legend className={cn(micro, "mb-2")}>Perícias</legend>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
                   {GRADES.map((grade) => (
                     <Underlined
                       key={grade.id}

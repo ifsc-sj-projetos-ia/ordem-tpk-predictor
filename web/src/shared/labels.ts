@@ -14,8 +14,13 @@ export const ATTRIBUTES: Array<{ id: AttributeId; short: string; label: string }
 export const GRADES: Array<{ id: GradeId; label: string }> = [
   { id: "melee", label: "Luta" },
   { id: "ranged", label: "Pontaria" },
-  { id: "fortitude", label: "Fortitude" },
   { id: "initiative", label: "Iniciativa" },
+  { id: "fortitude", label: "Fortitude" },
+  { id: "reflexes", label: "Reflexos" },
+  { id: "will", label: "Vontade" },
+  { id: "medicine", label: "Medicina" },
+  { id: "occultism", label: "Ocultismo" },
+  { id: "diplomacy", label: "Diplomacia" },
 ];
 
 export const GRADE_LEVELS: Array<{ value: number; label: string }> = [
