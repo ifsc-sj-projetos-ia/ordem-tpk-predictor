@@ -55,7 +55,7 @@ export function AttributePentagram({ values, onChange, problems }: AttributePent
         <img
           src="/sigil.png"
           alt=""
-          className="pointer-events-none absolute inset-[18%] size-[64%] opacity-70 mix-blend-screen select-none"
+          className="pointer-events-none absolute inset-[18%] size-[64%] opacity-70 select-none [[data-theme=light]_&]:invert"
         />
         {SLOTS.map((id, slot) => {
           const attribute = ATTRIBUTES.find((a) => a.id === id)!;
