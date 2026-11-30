@@ -2,7 +2,6 @@ import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { Minus, Plus } from "lucide-react";
 import type { VerdictId } from "../api/types";
 import { cn } from "./cn";
-import { VERDICT_TICKS } from "./risk";
 
 // Small parts shared by both screens, as Tailwind classes on the tasteskill tokens.
 
@@ -16,34 +15,8 @@ const verdictText: Record<VerdictId, string> = {
   deadly: "text-danger",
 };
 
-const verdictFill: Record<VerdictId, string> = {
-  calm: "bg-muted",
-  tense: "bg-ink",
-  dangerous: "bg-accent",
-  deadly: "bg-accent",
-};
-
 /** Calm and tense read in ink, dangerous and deadly in the one red. */
 export const verdictTextClass = (id?: VerdictId) => (id ? verdictText[id] : "text-ink");
-
-/** A thin bar from 0 to 100% with ticks at the verdict cut points; the fill is the probability. */
-export function RiskBar({ value, verdict }: { value: number; verdict?: VerdictId }) {
-  const fraction = Math.min(1, Math.max(0, value));
-  return (
-    <div className="relative h-1.5 overflow-hidden rounded-[1px] bg-line" aria-hidden="true">
-      <div
-        className={cn(
-          "absolute inset-0 origin-left transition-transform duration-400 ease-kit motion-reduce:transition-none",
-          verdict ? verdictFill[verdict] : "bg-ink",
-        )}
-        style={{ transform: `scaleX(${fraction})` }}
-      />
-      {VERDICT_TICKS.map((tick) => (
-        <span key={tick} className="absolute inset-y-0 w-px bg-bg" style={{ left: `${tick}%` }} />
-      ))}
-    </div>
-  );
-}
 
 const pressable = "active:enabled:translate-y-px active:enabled:scale-[.985]";
 

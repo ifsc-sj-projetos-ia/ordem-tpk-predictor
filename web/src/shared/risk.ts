@@ -21,6 +21,3 @@ export function verdictFor(probability: number): Verdict {
   const match = VERDICT_BOUNDS.find(([upper]) => probability < upper);
   return match ? match[1] : DEADLY;
 }
-
-/** Tick positions for the risk bar, in percent of its width. */
-export const VERDICT_TICKS = VERDICT_BOUNDS.map(([upper]) => upper * 100);

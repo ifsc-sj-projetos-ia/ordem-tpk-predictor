@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MockTpkApi } from "../api/mock";
 import { renderScreen } from "../test-render";
@@ -9,7 +9,7 @@ import { withClass } from "../sheet/sheetEdits";
 import { Calculator } from "./Calculator";
 import { nextAgentName, sharedNex, stepThreat, withThreatCount } from "./encounterState";
 import { messagesAt, messagesUnder } from "./problems";
-import { noticesFor } from "./ResultBar";
+import { noticeFor, ResultBar } from "./ResultBar";
 import { filterThreats, readyAgents, rosterOrder, sheetNearNex, tileMove } from "./roster";
 
 describe("encounter state", () => {
@@ -124,18 +124,22 @@ describe("problems and notices", () => {
     expect(messagesUnder(problems, "party[1]")).toEqual([]);
   });
 
-  it("adds the client's notices once", () => {
-    const notices = noticesFor(
-      {
-        valid: true,
-        problems: [],
-        model: { available: false },
-        in_training_range: false,
-        notices: [],
-      },
-      { status: "idle" },
+  it("keeps at most one short notice, the one that changes what to trust", () => {
+    const valid = { valid: true, problems: [], model: { available: true }, notices: [] };
+    expect(noticeFor({ ...valid, in_training_range: true }, { status: "idle" })).toBeUndefined();
+    expect(noticeFor({ ...valid, in_training_range: false }, { status: "idle" })).toBe(
+      "fora do treino: confie na simulação",
     );
-    expect(notices.map((n) => n.id)).toEqual(["model_unavailable", "outside_training"]);
+    expect(
+      noticeFor(
+        { ...valid, model: { available: false }, in_training_range: false },
+        {
+          status: "idle",
+        },
+      ),
+    ).toBe("sem modelo: use a simulação");
+    const book = { id: "book_disagrees", text: "O livro diz equilibrado, mas..." };
+    expect(noticeFor({ ...valid, notices: [book] }, { status: "idle" })).toBeUndefined();
   });
 });
 
@@ -144,6 +148,63 @@ const renderCalculator = () =>
     <Calculator api={new MockTpkApi(undefined, async () => undefined)} catalog={MOCK_CATALOG} />,
   );
 
+const SIMULATED = {
+  n: 1000,
+  elapsed_ms: 140,
+  p_tpk: { value: 0.17, low: 0.15, high: 0.19 },
+  p_any_death: { value: 0.5 },
+  rounds: { median: 4, p10: 2, p90: 7 },
+  model_disagrees: false,
+};
+
+describe("ResultBar", () => {
+  const prediction = {
+    busy: false,
+    failed: false,
+    prediction: {
+      valid: true,
+      problems: [],
+      book: { vd_sum: 90, nex_sum: 60, ratio: 1.5, band: "hard" as const, label: "Difícil" },
+      model: { available: true, p_tpk: { value: 0.18 }, p_any_death: { value: 0.52 } },
+      in_training_range: true,
+    },
+  };
+  const bar = (simulation: Parameters<typeof ResultBar>[0]["simulation"]) =>
+    renderScreen(
+      <ResultBar prediction={prediction} simulation={simulation} onSimulate={() => {}} />,
+    );
+
+  it("shows the model's number and invites a simulation before one runs", () => {
+    bar({ status: "idle" });
+    expect(screen.getByText("18%")).toBeInTheDocument();
+    expect(screen.getByText("alguma morte 52%")).toBeInTheDocument();
+    expect(screen.getByText("Livro: Difícil")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Simular 1.000 combates" })).toBeEnabled();
+    expect(screen.queryByText(/Tenso|Perigoso|em 100 combates/)).not.toBeInTheDocument();
+  });
+
+  it("puts the simulation's number beside the model's once it is done", () => {
+    bar({ status: "done", simulation: SIMULATED });
+    expect(screen.getByText("17%")).toBeInTheDocument();
+    expect(screen.getByText("15–19%")).toBeInTheDocument();
+    expect(screen.getByText("1.000 combates")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Simular/ })).not.toBeInTheDocument();
+  });
+
+  it("says it is running while the simulation runs", () => {
+    bar({ status: "running" });
+    expect(screen.getByText("simulando 1.000…")).toBeInTheDocument();
+  });
+
+  it("links to the model screen", () => {
+    bar({ status: "idle" });
+    expect(screen.getByRole("link", { name: "Por que esse número?" })).toHaveAttribute(
+      "href",
+      "/modelo",
+    );
+  });
+});
+
 const pct = (result: HTMLElement) =>
   within(result).getByText(/%$/, { selector: ".result-pct" }).textContent;
 
@@ -151,21 +212,20 @@ describe("Calculator", () => {
   it("shows the risk and updates it when a threat tile is picked and dropped", async () => {
     renderCalculator();
     const result = await screen.findByRole("region", { name: "Risco de TPK" });
-    await within(result).findByText("Tenso");
+    await within(result).findByText(/^alguma morte/);
     const before = pct(result);
     const tile = screen.getByRole("button", { name: /^Adicionar Ameaça genérica VD 80/ });
     fireEvent.click(tile);
     expect(tile).toHaveAccessibleName("Adicionar Ameaça genérica VD 80, VD 80, 1 no combate");
-    await within(result).findByText("Mortal", {}, { timeout: 2000 });
-    expect(pct(result)).not.toBe(before);
+    await waitFor(() => expect(pct(result)).not.toBe(before), { timeout: 2000 });
     fireEvent.contextMenu(tile);
-    await within(result).findByText("Tenso", {}, { timeout: 2000 });
+    await waitFor(() => expect(pct(result)).toBe(before), { timeout: 2000 });
     expect(tile).toHaveAccessibleName("Adicionar Ameaça genérica VD 80, VD 80");
   });
 
   it("walks the threat grid with the keyboard and removes with Delete", async () => {
     renderCalculator();
-    await screen.findByText("Tenso");
+    await screen.findByText(/^alguma morte/);
     const tiles = within(screen.getByRole("list", { name: "Catálogo de ameaças" })).getAllByRole(
       "button",
       { name: /^Adicionar/ },
@@ -185,7 +245,7 @@ describe("Calculator", () => {
 
   it("switches the big agent from the party row and adds a custom agent", async () => {
     renderCalculator();
-    await screen.findByText("Tenso");
+    await screen.findByText(/^alguma morte/);
     expect(screen.getByText("Agente 1", { selector: "p" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Escolher Agente 3" }));
     expect(screen.getByText("Agente 3", { selector: "p" })).toBeInTheDocument();
@@ -203,14 +263,14 @@ describe("Calculator", () => {
 
   it("confirms with a live simulation", async () => {
     renderCalculator();
-    await screen.findByText("Tenso");
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar com 1.000 simulações" }));
-    expect(await screen.findByText(/1\.000 combates em \d+ ms/)).toBeInTheDocument();
+    await screen.findByText(/^alguma morte/);
+    fireEvent.click(screen.getByRole("button", { name: "Simular 1.000 combates" }));
+    expect(await screen.findByText("1.000 combates")).toBeInTheDocument();
   });
 
   it("edits a sheet in the drawer and shows the problem next to the field", async () => {
     renderCalculator();
-    await screen.findByText("Tenso");
+    await screen.findByText(/^alguma morte/);
     fireEvent.click(screen.getByRole("button", { name: /^Editar ficha de Agente 1/ }));
     const drawer = await screen.findByRole("dialog", { hidden: true });
     expect(within(drawer).getByText("Ficha de Agente 1")).toBeInTheDocument();
@@ -223,6 +283,6 @@ describe("Calculator", () => {
         { timeout: 2000 },
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("Corrija os campos marcados")).toBeInTheDocument();
+    expect(screen.getByText("corrija os campos marcados")).toBeInTheDocument();
   });
 });

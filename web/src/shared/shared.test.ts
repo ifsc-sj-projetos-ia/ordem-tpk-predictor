@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatCount,
-  formatElapsed,
-  formatInterval,
-  formatPercent,
-  formatPoints,
-  perHundred,
-} from "./format";
+import { formatCount, formatElapsed, formatInterval, formatPercent, formatPoints } from "./format";
 import { verdictFor } from "./risk";
 import { rememberTheme, storedTheme } from "./theme";
 
@@ -36,14 +29,6 @@ describe("format", () => {
 
   it("uses the Brazilian thousands dot", () => {
     expect(formatCount(1000)).toBe("1.000");
-  });
-
-  it("reads a probability as combats out of 100", () => {
-    expect(perHundred(0.18)).toBe("18 em 100 combates");
-    expect(perHundred(0.001)).toBe("Menos de 1 em 100 combates");
-    expect(perHundred(0.125)).toBe("13 em 100 combates");
-    expect(perHundred(0.996)).toBe("Mais de 99 em 100 combates");
-    expect(perHundred(1)).toBe("100 em 100 combates");
   });
 
   it("formats intervals, times and points", () => {
