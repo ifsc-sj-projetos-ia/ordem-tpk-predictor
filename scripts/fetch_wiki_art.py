@@ -113,6 +113,20 @@ AGENT_ART: Mapping[str, tuple[str, str]] = {
     "rubens_naluti": ("Rubens Naluti", "Rubens Naluti Calamidade.jpg"),
     "antonio_pontevedra": ("Antônio Pontevedra", "Antônio Pontevedra.jpg"),
     "carina_leone": ("Carina Leone", "Carina Leone.jpg"),
+    "alexsander_kothe": ("Alexsander Kothe", "Alexsander Kothe em Desconjuração.png"),
+    "daniel_hartmann": ("Daniel Hartmann", "Daniel Hartmann em Desconjuração.png"),
+    "cristopher_cohen": ("Cristopher Cohen", "Cristopher Cohen em Desconjuração.png"),
+    "erin_parker": ("Erin Parker", "Arte Promocional Erin Parker em Desconjuração.jpg"),
+    "luciano_carvalho": ("Luciano Carvalho", "Luciano Carvalho Desconjuração.png"),
+    "artemis_rodrigues": ("Artemis Deordelin Rodrigues", "Banner de Artemis em Calamidade.jpg"),
+    "theodore_bagwell": ("Theodore Bagwell", "Banner de T-Bag em Calamidade.jpg"),
+    "boris_lukic": ("Boris Lukic", "Banner de Boris em Calamidade.jpg"),
+    "damir_lukic": ("Damir Lukic", "Banner de Damir em Calamidade.jpg"),
+    "alexandre": ("Alexandre", "Arte Alexandre em Sinais Do Outro Lado.png"),
+    "dara_venturini": ("Dara Alice Venturini", "Arte Dara em Sinais do Outro Lado.png"),
+    "guilherme_santos": ("Guilherme Santos", "Arte Guizo em Sinais do Outro Lado.png"),
+    "lirio_tellini": ("Lírio Tellini", "Arte Lírio em Sinais Do Outro Lado.png"),
+    "francisco_albuquerque": ("Francisco Albuquerque", "Arte Chico em Sinais Do Outro Lado.png"),
 }
 
 # element id -> (wiki page, image file): the five symbols of the Other Side, white on
