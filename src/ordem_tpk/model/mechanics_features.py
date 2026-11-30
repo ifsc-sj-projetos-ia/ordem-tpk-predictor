@@ -6,7 +6,6 @@ own scoring helpers; nothing here rolls a die (docs/adr/0014).
 """
 
 from collections.abc import Sequence
-from statistics import fmean
 
 from ordem_tpk.rules.attack import best_attack, hit_probability
 from ordem_tpk.rules.being import Being, Side
@@ -25,16 +24,16 @@ Purchase = tuple[int, float]
 def trail_damage_per_round(party: Sequence[Being], enemies: Sequence[Being]) -> float:
     """Expected damage the party's trail purchases add to one round, past the main action:
     paid techniques, extra attacks and actions, a free ritual and buff rituals, bought
-    best-value-per-PE first within each agent's PE limit left after its plan; averaged over
-    the enemies like ``features.damage_per_round``.
+    best-value-per-PE first within each agent's PE limit left after its plan; against the
+    threat they help least, each taken as if alone, so one more threat never raises it.
 
     shortcut: the purchase conditions are a summary of ``rules.effort_budget`` (no taunt, no
-    curse on the weapon, Amplo on the same target's numbers); upgrade if the gap shows.
+    curse on the weapon, no Amplo since each threat is taken alone); upgrade if the gap shows.
     ``trail_damage_per_round([annihilator], [kerberos]) > 0``
     """
-    return sum(
-        fmean(_agent_trail_damage(agent, target, party, enemies) for target in enemies)
-        for agent in party
+    return min(
+        sum(_agent_trail_damage(agent, target, party, [target]) for agent in party)
+        for target in enemies
     )
 
 
@@ -147,23 +146,20 @@ def reaction_damage_saved(
     party: Sequence[Being], threats: Sequence[Being], rules: ReactionRules | None
 ) -> float:
     """Expected damage the party's dodge and block keep off per round: one reaction per agent
-    per round, against an average threat's best attack; 0 without reaction rules.
+    per round, against the best attack of the threat it guards worst, so one more threat
+    never raises it; 0 without reaction rules.
 
     ``reaction_damage_saved([dodger], [zombie], catalog.reaction_rules) > 0``
     """
     if rules is None:
         return 0.0
-    reactions = rules.reactions
-    saved = 0.0
-    for agent in party:
-        per_threat = []
-        for threat in threats:
-            attack = best_attack(threat, agent)
-            scores = guard_scores(attack, threat, agent, reactions, last=True)
-            per_threat.append(max(scores.get("dodge", 0.0), scores.get("block", 0.0)))
-        # An agent faces one strike per round only when the threats spread over the party.
-        saved += fmean(per_threat) * min(len(threats) / len(party), 1.0)
-    return saved
+    return sum(min(_guard_saving(agent, threat, rules) for threat in threats) for agent in party)
+
+
+def _guard_saving(agent: Being, threat: Being, rules: ReactionRules) -> float:
+    attack = best_attack(threat, agent)
+    scores = guard_scores(attack, threat, agent, rules.reactions, last=True)
+    return max(scores.get("dodge", 0.0), scores.get("block", 0.0))
 
 
 def surprise_flags(surprised: Side | None) -> dict[str, float]:

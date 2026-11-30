@@ -76,6 +76,17 @@ def rounds_to_drop(hit_points: float, damage: float) -> float:
     return hit_points / damage
 
 
+def rounds_to_drop_each(hit_points: Sequence[float], damage: Sequence[float]) -> float:
+    """Rounds to drop every target one after the other, each at the damage dealt to it,
+    capped at ``ROUNDS_CAP``: one more target only ever adds rounds.
+
+    >>> rounds_to_drop_each([60, 30], [20.0, 10.0])
+    6.0
+    """
+    total = sum(rounds_to_drop(hp, dealt) for hp, dealt in zip(hit_points, damage, strict=True))
+    return min(total, ROUNDS_CAP)
+
+
 def encounter_features(
     party: Sequence[PartyMember],
     threats: Sequence[ThreatMember],
@@ -97,9 +108,14 @@ def encounter_features(
     agents = [being for _, being in party]
     enemies = [being for _, being in threats]
     features = _party_features(party) | _threat_features(threats)
-    features["party_damage_per_round"] = damage_per_round(agents, enemies)
+    # Per threat, so adding a threat can only lower the party's worst damage and add rounds.
+    party_damage = [damage_per_round(agents, [enemy]) for enemy in enemies]
+    features["party_damage_per_round_min"] = min(party_damage)
     features["threat_damage_per_round"] = damage_per_round(enemies, agents)
     features |= _balance_features(features)
+    features["rounds_for_party_to_drop_threats"] = rounds_to_drop_each(
+        [enemy.max_hit_points for enemy in enemies], party_damage
+    )
     features["party_tactics"] = min(party_tactics, TACTICS_FEATURE_CAP)
     features["gm_tactics"] = min(gm_tactics, TACTICS_FEATURE_CAP)
     features |= _mechanics_features(agents, enemies, table)
@@ -131,7 +147,8 @@ def _threat_features(threats: Sequence[ThreatMember]) -> dict[str, float]:
         "challenge_value_sum": float(sum(challenge)),
         "challenge_value_max": float(max(challenge)),
         "threat_hit_points_total": float(sum(being.max_hit_points for _, being in threats)),
-        "threat_defense_mean": fmean(being.defense for _, being in threats),
+        # The max, not the mean: a soft extra threat must not read as a softer encounter.
+        "threat_defense_max": float(max(being.defense for _, being in threats)),
     }
 
 
@@ -142,9 +159,6 @@ def _balance_features(features: dict[str, float]) -> dict[str, float]:
         "rounds_for_threats_to_drop_party": rounds_to_drop(
             features["party_hit_points_total"], features["threat_damage_per_round"]
         ),
-        "rounds_for_party_to_drop_threats": rounds_to_drop(
-            features["threat_hit_points_total"], features["party_damage_per_round"]
-        ),
     }
 
 
@@ -152,9 +166,11 @@ def _mechanics_features(
     agents: Sequence[Being], enemies: Sequence[Being], table: TableRules
 ) -> dict[str, float]:
     return {
-        "party_trail_damage_per_round": trail_damage_per_round(agents, enemies),
+        "party_trail_damage_per_round_min": trail_damage_per_round(agents, enemies),
         "party_healing_per_scene": healing_per_scene(agents),
         "party_first_aid_chance": first_aid_chance(agents, table.care),
-        "reaction_damage_saved_per_round": reaction_damage_saved(agents, enemies, table.reactions),
+        "reaction_damage_saved_per_round_min": reaction_damage_saved(
+            agents, enemies, table.reactions
+        ),
         **surprise_flags(table.surprise),
     }

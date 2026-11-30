@@ -18,17 +18,17 @@ HIT_POINTS_AND_DEFENSE: tuple[str, ...] = (
     "party_hit_points_min",
     "party_defense_mean",
     "threat_hit_points_total",
-    "threat_defense_mean",
+    "threat_defense_max",
 )
-EXPECTED_DAMAGE: tuple[str, ...] = ("party_damage_per_round", "threat_damage_per_round")
+EXPECTED_DAMAGE: tuple[str, ...] = ("party_damage_per_round_min", "threat_damage_per_round")
 ROUNDS_TO_DROP: tuple[str, ...] = (
     "rounds_for_threats_to_drop_party",
     "rounds_for_party_to_drop_threats",
 )
 # The mechanics features (docs/adr/0014); the first two read both sides of the fight.
 CROSS_SIDE_MECHANICS: tuple[str, ...] = (
-    "party_trail_damage_per_round",
-    "reaction_damage_saved_per_round",
+    "party_trail_damage_per_round_min",
+    "reaction_damage_saved_per_round_min",
 )
 MECHANICS: tuple[str, ...] = (
     *CROSS_SIDE_MECHANICS,

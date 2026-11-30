@@ -157,11 +157,22 @@ Resumos das mecânicas que PV, dano e VD não mostram, calculados da ficha sem s
 | Termo | Nome no código | Significado |
 |---|---|---|
 | Regras da mesa | `TableRules` | Lado surpreendido e regras de reação e cuidado do catálogo que as features leem |
-| Dano extra das trilhas | `party_trail_damage_per_round` | Dano esperado que as compras de trilha somam à rodada depois da ação principal, dentro do limite de PE |
+| Dano extra das trilhas | `party_trail_damage_per_round_min` | Dano esperado que as compras de trilha somam à rodada depois da ação principal, dentro do limite de PE, na ameaça em que rendem menos |
 | Cura na cena | `party_healing_per_scene` | PV esperados que rituais de cura e Paramédico devolvem em `SCENE_ROUNDS` rodadas |
 | Chance de primeiros socorros | `party_first_aid_chance` | Chance do melhor socorrista do grupo passar na DT base |
-| Dano evitado por reação | `reaction_damage_saved_per_round` | Dano esperado que esquiva e bloqueio tiram por rodada |
+| Dano evitado por reação | `reaction_damage_saved_per_round_min` | Dano esperado que esquiva e bloqueio tiram por rodada, cada agente contra a ameaça que ele menos consegue evitar |
 | Lado surpreendido | `party_surprised`, `threats_surprised` | 1 para o lado que começa surpreendido |
+
+## Features contra as ameaças
+
+Cada feature que olha as ameaças só pode piorar quando entra mais uma ameaça (ADR 0015).
+
+| Termo | Nome no código | Significado |
+|---|---|---|
+| Ameaça mais resistente | sufixo `_min` | O valor do grupo contra a ameaça em que ele rende menos, cada uma tomada sozinha |
+| Dano do grupo na ameaça mais resistente | `party_damage_per_round_min` | Dano esperado do grupo por rodada contra a ameaça que ele menos fere |
+| Maior Defesa das ameaças | `threat_defense_max` | A Defesa mais alta entre as ameaças |
+| Rodadas para derrubar as ameaças | `rounds_for_party_to_drop_threats` | Soma, ameaça por ameaça, dos PV dela sobre o dano do grupo nela; teto em `ROUNDS_CAP` |
 
 ## Registro de runs
 

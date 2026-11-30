@@ -54,9 +54,12 @@ FACTOR_SENTENCES: Mapping[str, tuple[str, Callable[[float], str]]] = {
     ),
     "challenge_value_max": ("A ameaça mais forte tem VD {value}", _whole),
     "challenge_value_sum": ("As ameaças somam VD {value}", _whole),
-    "threat_defense_mean": ("A Defesa média das ameaças é {value}", _one_place),
+    "threat_defense_max": ("A maior Defesa entre as ameaças é {value}", _one_place),
     "party_defense_mean": ("A Defesa média dos agentes é {value}", _one_place),
-    "party_damage_per_round": ("O grupo causa cerca de {value} de dano por rodada", _one_place),
+    "party_damage_per_round_min": (
+        "Na ameaça mais resistente, o grupo causa cerca de {value} de dano por rodada",
+        _one_place,
+    ),
     "threat_damage_per_round": (
         "As ameaças causam cerca de {value} de dano por rodada",
         _one_place,
@@ -72,14 +75,14 @@ FACTOR_SENTENCES: Mapping[str, tuple[str, Callable[[float], str]]] = {
     "nex_mean": ("O NEX médio do grupo é {value}%", _whole),
     "party_tactics": ("Os agentes jogam de forma {value}", _play_level),
     "gm_tactics": ("O mestre joga as ameaças de forma {value}", _play_level),
-    "party_trail_damage_per_round": (
-        "As trilhas somam cerca de {value} de dano por rodada",
+    "party_trail_damage_per_round_min": (
+        "Na ameaça mais resistente, as trilhas somam cerca de {value} de dano por rodada",
         _one_place,
     ),
     "party_healing_per_scene": ("O grupo cura cerca de {value} PV na cena", _whole),
     "party_first_aid_chance": ("O melhor socorrista passa em {value}% das vezes", _percent),
-    "reaction_damage_saved_per_round": (
-        "Esquiva e bloqueio evitam cerca de {value} de dano por rodada",
+    "reaction_damage_saved_per_round_min": (
+        "Contra o pior golpe, esquiva e bloqueio evitam cerca de {value} de dano por rodada",
         _one_place,
     ),
     "party_surprised": ("Grupo surpreendido: {value}", _yes_no),

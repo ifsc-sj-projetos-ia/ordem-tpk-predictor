@@ -5,7 +5,7 @@ FEATURES = {column: 1.0 for column in FEATURE_COLUMNS} | {
     "rounds_for_threats_to_drop_party": 2.44,
     "rounds_for_party_to_drop_threats": 6.0,
     "challenge_value_max": 60.0,
-    "threat_defense_mean": 18.25,
+    "threat_defense_max": 18.25,
 }
 
 

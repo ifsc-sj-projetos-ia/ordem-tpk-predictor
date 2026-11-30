@@ -12,6 +12,7 @@ from ordem_tpk.model.features import (
     damage_per_round,
     encounter_features,
     rounds_to_drop,
+    rounds_to_drop_each,
 )
 from ordem_tpk.rules.agents import AgentBuild, ClassRules, WeaponSpec, build_agent
 from ordem_tpk.rules.attack import expected_damage
@@ -57,7 +58,7 @@ def test_mechanics_features_read_the_table_rules() -> None:
     table = TableRules(Side.PARTY, REACTION_RULES)
     surprised = encounter_features(party, threats, table=table)
     assert (bare["party_surprised"], surprised["party_surprised"]) == (0, 1)
-    assert bare["reaction_damage_saved_per_round"] == 0
+    assert bare["reaction_damage_saved_per_round_min"] == 0
     assert bare["party_first_aid_chance"] == 0
 
 
@@ -74,7 +75,7 @@ def test_party_and_threat_aggregates() -> None:
     assert features["threat_count"] == 3
     assert (features["challenge_value_sum"], features["challenge_value_max"]) == (80, 40)
     assert features["threat_hit_points_total"] == 150
-    assert features["threat_defense_mean"] == (15 + 15 + 18) / 3
+    assert features["threat_defense_max"] == 18
     assert features["challenge_to_nex_ratio"] == 80 / 15
 
 
@@ -101,8 +102,9 @@ def test_threat_damage_uses_best_option_per_agent() -> None:
 def test_rounds_to_drop_divides_hit_points_by_damage() -> None:
     features = encounter_features([member(COMBATANT, SWORD, 10)], [threat(ZOMBIE)])
     assert features["rounds_for_party_to_drop_threats"] == pytest.approx(
-        40 / features["party_damage_per_round"]
+        40 / features["party_damage_per_round_min"]
     )
+    assert rounds_to_drop_each([60, 30], [20.0, 0.0]) == ROUNDS_CAP
     assert features["rounds_for_threats_to_drop_party"] == pytest.approx(
         28 / features["threat_damage_per_round"]
     )
@@ -143,3 +145,13 @@ def test_damage_per_round_counts_an_occultist_ritual() -> None:
 def test_damage_per_round_needs_a_target() -> None:
     with pytest.raises(ValueError, match="at least one target"):
         damage_per_round([spawn_threat(ZOMBIE)], [])
+
+
+def test_party_damage_is_against_the_threat_it_hurts_least() -> None:
+    party = [member(COMBATANT, SWORD, 10)]
+    zombie, caiman = threat(ZOMBIE), threat(CAIMAN)
+    alone = encounter_features(party, [zombie])
+    both = encounter_features(party, [zombie, caiman])
+    against = [damage_per_round([party[0][1]], [being]) for _, being in (zombie, caiman)]
+    assert both["party_damage_per_round_min"] == pytest.approx(min(against))
+    assert both["rounds_for_party_to_drop_threats"] > alone["rounds_for_party_to_drop_threats"]

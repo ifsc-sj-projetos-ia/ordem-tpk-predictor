@@ -15,23 +15,24 @@ FEATURE_COLUMNS: tuple[str, ...] = (
     "party_hit_points_total",
     "party_hit_points_min",
     "party_defense_mean",
-    "party_damage_per_round",  # expected, against the threats' Defense and resistances
+    # Threat-side summaries only ever get worse with one more threat (docs/adr/0015).
+    "party_damage_per_round_min",  # expected, against the threat the party hurts least
     "threat_count",
     "challenge_value_sum",
     "challenge_value_max",
     "threat_hit_points_total",
-    "threat_defense_mean",
+    "threat_defense_max",  # max, not mean: a soft extra threat must not lower it
     "threat_damage_per_round",  # expected, against the agents' Defense and resistances
     "challenge_to_nex_ratio",  # challenge_value_sum / nex_sum, the rulebook p. 177 measure
     "rounds_for_threats_to_drop_party",  # party HP total / threat damage per round
-    "rounds_for_party_to_drop_threats",  # threat HP total / party damage per round
+    "rounds_for_party_to_drop_threats",  # Σ per threat of its HP / party damage on it
     "party_tactics",  # softmax precision λ of the agents' choices (docs/adr/0013), capped
     "gm_tactics",  # softmax precision λ of the threats' choices, capped
     # Mechanics the HP and damage columns miss (model/mechanics_features, docs/adr/0014).
-    "party_trail_damage_per_round",  # expected, of trail purchases past the main action
+    "party_trail_damage_per_round_min",  # expected, of trail purchases, weakest threat
     "party_healing_per_scene",  # expected HP healing rituals and Paramédico put back
     "party_first_aid_chance",  # best chance to pass first aid against the base DC
-    "reaction_damage_saved_per_round",  # expected, kept off by dodge and block
+    "reaction_damage_saved_per_round_min",  # expected, dodge and block vs the worst strike
     "party_surprised",  # 1 when the party starts surprised (rulebook p. 83)
     "threats_surprised",  # 1 when the threats start surprised
 )
@@ -63,12 +64,12 @@ TPK_RISK_DIRECTION: dict[str, int] = {
     "party_hit_points_total": -1,
     "party_hit_points_min": -1,
     "party_defense_mean": -1,
-    "party_damage_per_round": -1,
+    "party_damage_per_round_min": -1,
     "threat_count": 1,
     "challenge_value_sum": 1,
     "challenge_value_max": 1,
     "threat_hit_points_total": 1,
-    "threat_defense_mean": 1,
+    "threat_defense_max": 1,
     "threat_damage_per_round": 1,
     "challenge_to_nex_ratio": 1,
     "rounds_for_threats_to_drop_party": -1,
@@ -76,10 +77,10 @@ TPK_RISK_DIRECTION: dict[str, int] = {
     # Left to the model until the sensitivity pilot (reports/policy_sensitivity) settles a sign.
     "party_tactics": 0,
     "gm_tactics": 0,
-    "party_trail_damage_per_round": -1,
+    "party_trail_damage_per_round_min": -1,
     "party_healing_per_scene": -1,
     "party_first_aid_chance": -1,
-    "reaction_damage_saved_per_round": -1,
+    "reaction_damage_saved_per_round_min": -1,
     "party_surprised": 1,
     "threats_surprised": -1,
 }
