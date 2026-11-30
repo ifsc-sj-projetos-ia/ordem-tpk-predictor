@@ -164,6 +164,7 @@ def tiny_settings(**overrides: Any) -> SamplingSettings:
         "protection": "light",
         "protection_probability": {"combatant": 0.8, "specialist": 0.5},
         "character_rules": CHARACTER_RULES,
+        "medicine_training_probability": {"combatant": 0.1, "specialist": 0.4, "occultist": 0.2},
     }
     fields.update(overrides)
     return SamplingSettings(**fields)

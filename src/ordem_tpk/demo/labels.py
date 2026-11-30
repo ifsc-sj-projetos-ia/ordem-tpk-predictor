@@ -24,7 +24,11 @@ SKILL_LABELS: Mapping[str, str] = {
     "ranged": "Pontaria",
     "fortitude": "Fortitude",
     "reflexes": "Reflexos",
+    "will": "Vontade",
     "initiative": "Iniciativa",
+    "medicine": "Medicina",
+    "occultism": "Ocultismo",
+    "diplomacy": "Diplomacia",
 }
 
 GRADE_LABELS: Mapping[str, str] = {

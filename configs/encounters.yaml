@@ -118,6 +118,10 @@ sampling:
   # Intellect skills of choice (p. 29), occultists 3 + Intellect besides Ocultismo and Vontade
   # (p. 33). Raised with the attack skill at NEX 35/70 while the raises allow (p. 26).
   save_training_probability: {combatant: 1.0, specialist: 0.5, occultist: 0.3}
+  # Chance of training Medicine (first aid, rulebook p. 46), drawn after the trail; a field
+  # medic always is (p. 31). Specialists, with 7 + Intellect skills, take it most. Raised
+  # at NEX 35/70 while the raises have room after the attack and save skills (p. 26).
+  medicine_training_probability: {combatant: 0.1, specialist: 0.4, occultist: 0.2}
   # Chance an encounter starts with one side surprised (rulebook p. 83). Who noticed whom is
   # the GM's call, so it stays rare: most fights start with both sides aware.
   surprise_probability: {party: 0.05, threats: 0.05}

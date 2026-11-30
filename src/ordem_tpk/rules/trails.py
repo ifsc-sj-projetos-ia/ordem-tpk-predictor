@@ -14,6 +14,8 @@ if TYPE_CHECKING:
 
 # The weapon an agent carries is its favorite: the simulator gives each agent one weapon.
 FAVORITE_WEAPON = "favorite_weapon"
+# Skills a trail needs trained to be picked: Médico de Campo needs Medicine (rulebook p. 31).
+TRAIL_REQUIRED_SKILLS = {"field_medic": "medicine"}
 
 
 @dataclass(frozen=True)

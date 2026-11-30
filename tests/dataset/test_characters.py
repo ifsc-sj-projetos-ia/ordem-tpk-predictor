@@ -17,6 +17,7 @@ from ordem_tpk.dataset.characters import (
     sample_attack_grade,
     sample_attributes,
     sample_class_powers,
+    sample_medicine_grade,
     sample_protection,
     sample_save_grades,
     sample_trail,
@@ -228,7 +229,7 @@ def test_untrained_class_gets_no_grade() -> None:
 def test_grades_are_keyed_by_the_weapon_skill_and_at_most_one_save() -> None:
     for build in builds_at(10):
         skill = "melee" if build.weapon.kind == "melee" else "ranged"
-        saves = set(build.grades) - {skill}
+        saves = set(build.grades) - {skill, "medicine"}
         assert skill in build.grades
         assert saves in ({"fortitude"}, {"reflexes"}, set())
 
@@ -495,3 +496,30 @@ def test_sampled_agents_carry_class_powers() -> None:
     rng, settings = Random(5), tiny_settings()
     builds = [sample_agent_build(rng, CATALOG, settings, "agent", nex=60) for _ in range(10)]
     assert all(build.class_powers for build in builds)
+def test_a_field_medic_always_trains_medicine() -> None:
+    medic = TRAILS["specialist"]["field_medic"]
+    settings = tiny_settings(medicine_training_probability={})
+    grades = sample_medicine_grade(
+        Random(1), settings, "specialist", medic, grades={}, attributes=STRENGTH_FOCUS, nex=10
+    )
+    assert grades == {"medicine": 5}
+    none = sample_medicine_grade(
+        Random(1), settings, "specialist", None, grades={}, attributes=STRENGTH_FOCUS, nex=10
+    )
+    assert none == {}
+
+
+@pytest.mark.parametrize(("raised", "grade"), [({}, 10), ({"melee": 10, "reflexes": 10}, 5)])
+def test_medicine_rises_only_while_the_raises_have_room(raised: dict[str, int], grade: int) -> None:
+    # 2 + Intellect 0 skills take each raise (p. 26): two raised skills leave no room.
+    settings = tiny_settings(medicine_training_probability={"specialist": 1.0})
+    attributes = {**STRENGTH_FOCUS, "intellect": 0}
+    grades = sample_medicine_grade(
+        Random(1), settings, "specialist", None, grades=raised, attributes=attributes, nex=40
+    )
+    assert grades == {"medicine": grade}
+
+
+def test_some_sampled_agents_train_medicine() -> None:
+    trained = [b for b in builds_at(10) if "medicine" in b.grades]
+    assert 0 < len(trained) < len(builds_at(10))

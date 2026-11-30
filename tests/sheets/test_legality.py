@@ -248,3 +248,12 @@ def test_elite_aim_lets_a_specialist_use_a_long_bullet_rifle() -> None:
     assert any("não sabe usar" in p for p in sheet_problems(catalog, SETTINGS, sheet))
     sniper = replace(sheet, trail="sniper")
     assert not any("não sabe usar" in p for p in sheet_problems(catalog, SETTINGS, sniper))
+
+
+def test_a_field_medic_sheet_needs_trained_medicine() -> None:
+    medic = AgentSheet("Bia", "specialist", 10, CREATION, "spear", None, {}, trail="field_medic")
+    problems = sheet_problems(TRAIL_CATALOG, SETTINGS, medic)
+    assert problems == ["Bia: A trilha 'field_medic' pede Medicina treinada (livro p. 31)."]
+    trained = replace(medic, grades={"medicine": "trained", "occultism": "trained"})
+    assert sheet_problems(TRAIL_CATALOG, SETTINGS, trained) == []
+    assert build_from_sheet(TRAIL_CATALOG, SETTINGS, trained).grades["medicine"] == 5

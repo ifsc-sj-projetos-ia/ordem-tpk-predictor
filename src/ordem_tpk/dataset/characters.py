@@ -29,12 +29,18 @@ from ordem_tpk.rules.agents import (
     weapon_modification_fits,
 )
 from ordem_tpk.rules.curses import AccessoryCurse, curses_clash, item_category
-from ordem_tpk.rules.trails import ClassPower, Trail, category_reduction
+from ordem_tpk.rules.trails import (
+    TRAIL_REQUIRED_SKILLS,
+    ClassPower,
+    Trail,
+    category_reduction,
+)
 
 STRENGTH, AGILITY = "strength", "agility"
 # The saves block and dodge need trained (rulebook p. 88).
 SAVE_SKILLS = ("fortitude", "reflexes")
 TRAIL_FROM_NEX = 10  # rulebook p. 24, 28, 33
+MEDICINE = "medicine"
 
 
 def sample_agent_build(
@@ -67,8 +73,12 @@ def sample_agent_build(
     saves = sample_save_grades(rng, settings, class_rules.name, nex, attributes)
     # Drawn last, so every earlier draw stays what it was before trails existed.
     trail = sample_trail(rng, catalog, class_rules.name, nex)
+    grades = {skill: grade} | saves
+    grades |= sample_medicine_grade(
+        rng, settings, class_rules.name, trail, grades=grades, attributes=attributes, nex=nex
+    )
     build = AgentBuild(
-        name, class_rules, nex, attributes, weapon, protection, {skill: grade} | saves, trail=trail
+        name, class_rules, nex, attributes, weapon, protection, grades, trail=trail
     )
     return outfit(catalog, build, limits)
 
@@ -406,6 +416,35 @@ def sample_save_grades(
     if allowed > 1:
         return {save: raised_grade(rules, nex)}
     return {save: rules.grade_bonuses[0]}
+
+
+def sample_medicine_grade(  # noqa: PLR0913 - the class, trail, grades so far and NEX it reads
+    rng: Random,
+    settings: SamplingSettings,
+    class_name: str,
+    trail: Trail | None,
+    *,
+    grades: Mapping[str, int],
+    attributes: Mapping[str, int],
+    nex: int,
+) -> dict[str, int]:
+    """Medicine trained with the class probability, always for a trail that needs it
+    (Médico de Campo, rulebook p. 31); empty when untrained.
+
+    Raised with the others while the raises' skill count (base + Intellect, p. 26) has room
+    after the skills ``grades`` already raised.
+    ``sample_medicine_grade(rng, settings, "specialist", medic, grades={}, attributes=a, nex=10)``
+    -> ``{"medicine": 5}``
+    """
+    needed = trail is not None and TRAIL_REQUIRED_SKILLS.get(trail.trail_id) == MEDICINE
+    chance = settings.medicine_training_probability.get(class_name, 0.0)
+    if not needed and rng.random() >= chance:
+        return {}
+    rules = settings.character_rules
+    raised = sum(grade > rules.grade_bonuses[0] for grade in grades.values())
+    allowed = rules.grade_raise_skill_base + attributes[rules.grade_raise_skill_attribute]
+    grade = raised_grade(rules, nex) if allowed > raised else rules.grade_bonuses[0]
+    return {MEDICINE: grade}
 
 
 def sample_protection(

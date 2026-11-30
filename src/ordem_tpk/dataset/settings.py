@@ -96,6 +96,8 @@ class SamplingSettings:
     perturbation: StatPerturbation | None = None
     # The attribute a class focuses instead of Strength or Agility (docs/adr/0011).
     focus_attribute_by_class: Mapping[str, str] = field(default_factory=dict)
+    # Chance per class of training Medicine, what first aid needs to carry a kit (p. 46).
+    medicine_training_probability: Mapping[str, float] = field(default_factory=dict)
 
 
 def parse_character_rules(rules: Mapping[str, Any]) -> CharacterRules:
@@ -154,6 +156,9 @@ def parse_sampling_settings(
             str(class_name): str(attribute)
             for class_name, attribute in sampling.get("focus_attribute_by_class", {}).items()
         },
+        medicine_training_probability=_class_probabilities(
+            sampling["medicine_training_probability"]
+        ),
     )
 
 

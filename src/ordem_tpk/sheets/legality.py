@@ -34,7 +34,7 @@ from ordem_tpk.rules.agents import (
     has_proficiency,
 )
 from ordem_tpk.rules.trail_build import agent_conditions, trail_grants_proficiency
-from ordem_tpk.rules.trails import Trail, category_reduction
+from ordem_tpk.rules.trails import TRAIL_REQUIRED_SKILLS, Trail, category_reduction
 from ordem_tpk.sheets.gear_legality import (
     gear_categories,
     modification_problems,
@@ -44,8 +44,19 @@ from ordem_tpk.sheets.gear_legality import (
 )
 from ordem_tpk.sheets.sheet import AgentSheet, SheetOverrides
 
-# The combat skills a sheet grades (rulebook p. 11, 15, 82, 88).
-COMBAT_SKILLS = ("melee", "ranged", "fortitude", "reflexes", "initiative")
+# The skills a sheet grades: combat (rulebook p. 11, 15, 82, 88) and the ones combat still
+# rolls, for first aid, the SAN cost of rituals and Acalmar (p. 44-46).
+COMBAT_SKILLS = (
+    "melee",
+    "ranged",
+    "fortitude",
+    "reflexes",
+    "will",
+    "initiative",
+    "medicine",
+    "occultism",
+    "diplomacy",
+)
 ROMAN_CATEGORIES = ("0", "I", "II", "III", "IV")
 
 
@@ -212,7 +223,10 @@ def _trail_problems(catalog: Catalog, sheet: AgentSheet) -> list[str]:
         return [f"Trilha '{sheet.trail}' não é de {class_label}; use uma de {sorted(trails)}."]
     if sheet.nex < TRAIL_FROM_NEX:
         return [f"A trilha vem no NEX {TRAIL_FROM_NEX}%; a ficha tem NEX {sheet.nex}%."]
-    return []
+    skill = TRAIL_REQUIRED_SKILLS.get(sheet.trail)
+    if skill is None or sheet.grades.get(skill, "untrained") != "untrained":
+        return []
+    return [f"A trilha '{sheet.trail}' pede {SKILL_LABELS[skill]} treinada (livro p. 31)."]
 
 
 def _protection_problems(catalog: Catalog, sheet: AgentSheet) -> list[str]:
