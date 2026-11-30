@@ -13,76 +13,72 @@
 # increase (rulebook p. 26); at NEX 35 the attack skill is veteran (first grade raise, p. 26).
 parties:
 # NEX 20 estimado: the wiki gives no NEX for O Segredo na Floresta.
-- id: iconic_equipe_e
-  label: Equipe E (O Segredo na Floresta), NEX 20%
+- id: iconic_calamidade
+  label: Arthur, Dante, Joui e Kaiser (Calamidade)
   iconic: true
   agents:
-  - name: Thiago Fritz
-    # Class estimado: no infobox class; the article has him up front with a long sword and a
-    # shield. Presence for his "boa lábia".
-    class: combatant
-    nex: 20
-    attributes:
-      agility: 1
-      strength: 3
-      intellect: 2
-      presence: 3
-      vigor: 1
-    grades:
-      melee: trained
-      fortitude: trained
-    weapon: sword
-    protection: light
-    portrait: /art/agents/thiago_fritz.webp
-  - name: Elizabeth Webber
-    # Specialist (wiki, track Médica de Campo); Desert Eagle in the article -> pistol.
+  - name: Arthur Cervero
+    # NEX 55 in Calamidade (wiki); +1 Agility at NEX 50 (rulebook p. 26).
     class: specialist
-    nex: 20
+    nex: 55
+    attributes:
+      agility: 5
+      strength: 1
+      intellect: 2
+      presence: 1
+      vigor: 2
+    grades:
+      ranged: veteran
+      initiative: veteran
+    weapon: hunting_rifle
+    protection: light
+    portrait: /art/agents/arthur_cervero.webp
+  - name: Dante
+    # 50% before Calamidade and transcends again during it (wiki): NEX 55; +1 Presence at 50.
+    class: occultist
+    nex: 55
     attributes:
       agility: 2
       strength: 1
       intellect: 3
-      presence: 2
-      vigor: 2
+      presence: 4
+      vigor: 1
     grades:
       ranged: trained
     weapon: pistol
-    protection: light
-    portrait: /art/agents/elizabeth_webber.webp
+    portrait: /art/agents/dante.webp
   - name: Joui Jouki
-    # Combatant (wiki, track Duelista); an ex-gymnast whose edge is agility; his katana.
+    # The wiki gives no Calamidade NEX; 50 estimado (his Desconjuração team ends at 50%).
     class: combatant
-    nex: 20
+    nex: 50
     attributes:
-      agility: 3
-      strength: 3
+      agility: 2
+      strength: 5
       intellect: 1
       presence: 1
       vigor: 2
     grades:
-      melee: trained
+      melee: veteran
       fortitude: trained
     weapon: katana
     protection: light
     portrait: /art/agents/joui_jouki.webp
-  - name: Arthur Cervero
-    # Specialist (wiki, track Atirador de Elite); specialists have no tactical weapons.
-    class: specialist
-    nex: 20
+  - name: Cesar "Kaiser" Cohen
+    # 50% at the end of Desconjuração (wiki); only mentioned in Calamidade.
+    class: combatant
+    nex: 50
     attributes:
-      agility: 4
+      agility: 5
       strength: 1
-      intellect: 2
+      intellect: 3
       presence: 1
-      vigor: 2
+      vigor: 1
     grades:
-      ranged: trained
+      ranged: veteran
       initiative: trained
-    weapon: hunting_rifle
+    weapon: submachine_gun
     protection: light
-    portrait: /art/agents/arthur_cervero.webp
-# NEX 45 from the wiki: Arthur crosses 45% during Desconjuração (Epifania) and the team reaches
-# 50% only at the finale; the other agents follow the party NEX (estimado).
+    portrait: /art/agents/cesar_cohen.webp
 - id: iconic_forca_d
   label: Força D (Desconjuração), NEX 45%
   iconic: true

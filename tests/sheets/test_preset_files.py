@@ -48,7 +48,9 @@ def test_iconic_parties_come_first_inside_the_training_nex() -> None:
     assert 2 <= len(ICONIC) <= 3
     for party in ICONIC:
         assert 3 <= len(party.agents) <= 4
-        assert len({sheet.nex for sheet in party.agents}) == 1
+        # Campaign NEX may differ by one level (Calamidade: 55 and 50), as the sampler draws.
+        nex_values = sorted({sheet.nex for sheet in party.agents})
+        assert nex_values[-1] - nex_values[0] <= 5
         assert 5 <= party.agents[0].nex <= 99
     assert "Joui Jouki" in {sheet.name for party in ICONIC for sheet in party.agents}
 
