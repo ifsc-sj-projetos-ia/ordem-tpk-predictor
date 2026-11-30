@@ -91,7 +91,9 @@ edite à mão.
 def http_get(url: str) -> bytes:
     """The body of ``url``, after the polite pause between requests."""
     time.sleep(REQUEST_DELAY_S)
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    # The image host only serves files to requests coming from the wiki's own pages.
+    headers = {"User-Agent": USER_AGENT, "Referer": "https://ordemparanormal.fandom.com/"}
+    request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request, timeout=60) as response:
         body: bytes = response.read()
     return body
