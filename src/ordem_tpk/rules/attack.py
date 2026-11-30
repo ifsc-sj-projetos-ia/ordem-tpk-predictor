@@ -1,9 +1,15 @@
 """Attack resolution and its closed-form expectations (rulebook p. 82)."""
 
+from dataclasses import replace
 from random import Random
 
 from ordem_tpk.rules.being import Attack, Being, CheckBonus
-from ordem_tpk.rules.damage import DamageDefenses, roll_component, total_damage_taken
+from ordem_tpk.rules.damage import (
+    DamageComponent,
+    DamageDefenses,
+    roll_component,
+    total_damage_taken,
+)
 from ordem_tpk.rules.dice import D20_SIDES, dice_pool, roll_test
 from ordem_tpk.rules.wounds import apply_damage
 
@@ -56,18 +62,36 @@ def expected_damage(attack: Attack, defense: int, defenses: DamageDefenses) -> f
     1.5
     """
     normal = total_damage_taken(
-        ((part.damage_type, part.average) for part in attack.damage), defenses
+        ((part.damage_type, part.average) for part in attack.damage),
+        pierced(defenses, attack.ignore_resistance),
     )
     critical_extra = sum(
-        part.dice * (part.sides + 1) / 2 * (attack.multiplier - 1)
-        for part in attack.damage
-        if part.multiplies
+        _critical_dice(part, attack) - part.dice * (part.sides + 1) / 2 for part in attack.damage
     )
     per_attack = (
         hit_probability(attack.check, defense) * normal
         + critical_probability(attack, defense) * critical_extra
     )
     return attack.count * per_attack
+
+
+def _critical_dice(part: DamageComponent, attack: Attack) -> float:
+    """Expected dice total of ``part`` on a critical, before its flat bonus."""
+    multiplier = attack.multiplier if part.multiplies else 1
+    per_die = part.sides if attack.max_on_critical else (part.sides + 1) / 2
+    return part.dice * multiplier * per_die
+
+
+def pierced(defenses: DamageDefenses, ignored: int) -> DamageDefenses:
+    """``defenses`` with every resistance lowered by ``ignored``, never below 0.
+
+    >>> pierced(DamageDefenses({"slashing": 3, "fire": 10}), 5).resistances
+    {'slashing': 0, 'fire': 5}
+    """
+    if not ignored:
+        return defenses
+    resistances = {kind: max(amount - ignored, 0) for kind, amount in defenses.resistances.items()}
+    return replace(defenses, resistances=resistances)
 
 
 def best_attack(attacker: Being, target: Being) -> Attack:
@@ -84,16 +108,18 @@ def best_attack(attacker: Being, target: Being) -> Attack:
     )
 
 
-def resolve_attack(rng: Random, attack: Attack, target: Being) -> None:
-    """Roll every attack of one action and apply the damage to ``target``.
+def resolve_attack(rng: Random, attack: Attack, target: Being) -> int:
+    """Roll every attack of one action, apply the damage to ``target`` and return the hits.
 
     Stops early once the target drops, so later attacks of the action are not wasted rolls:
     ``resolve_attack(rng, zombie_claws, agent)``.
     """
+    hits = 0
     for _ in range(attack.count):
         if not target.is_active:
-            return
-        strike(rng, attack, target)
+            break
+        hits += strike(rng, attack, target)
+    return hits
 
 
 def strike(
@@ -108,8 +134,14 @@ def strike(
     roll = roll_test(rng, attack.check.dice, attack.check.bonus)
     if roll.total < target.defense + defense_bonus:
         return False
-    multiplier = attack.multiplier if roll.kept_face >= attack.threat_range else 1
-    rolled = [(part.damage_type, roll_component(rng, part, multiplier)) for part in attack.damage]
-    taken = int(total_damage_taken(rolled, target.defenses))
+    critical = roll.kept_face >= attack.threat_range
+    rolled = [(part.damage_type, _roll_part(rng, attack, part, critical)) for part in attack.damage]
+    taken = int(total_damage_taken(rolled, pierced(target.defenses, attack.ignore_resistance)))
     apply_damage(rng, target, max(taken - resistance, 0))
     return True
+
+
+def _roll_part(rng: Random, attack: Attack, part: DamageComponent, critical: bool) -> int:
+    if critical and attack.max_on_critical:
+        return int(_critical_dice(part, attack)) + part.bonus
+    return roll_component(rng, part, attack.multiplier if critical else 1)

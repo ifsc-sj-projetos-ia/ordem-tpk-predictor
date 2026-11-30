@@ -123,3 +123,33 @@ def test_resolve_attack_applies_resistance_once_per_type() -> None:
     rifle = Attack("rifle", 1, CheckBonus(1, 5), (GUN, EXPLOSIVE))
     resolve_attack(ScriptedRandom([15, 6, 3, 4]), rifle, target)
     assert target.hit_points == 100 - 8
+
+
+def test_resolve_attack_counts_its_hits() -> None:
+    assert resolve_attack(ScriptedRandom([14, 3, 4, 5, 6]), ZOMBIE_CLAWS, make_target()) == 1
+
+
+def test_max_on_critical_deals_maximum_dice() -> None:
+    # Face 20 crits: 1d10 x2 at maximum = 20, the explosive 2d6 at maximum = 12, no rolls.
+    rifle = Attack("rifle", 1, CheckBonus(1, 5), (GUN, EXPLOSIVE), max_on_critical=True)
+    target = make_target()
+    script = ScriptedRandom([20])
+    resolve_attack(script, rifle, target)
+    assert (target.hit_points, script.remaining) == (100 - 32, 0)
+
+
+def test_max_on_critical_raises_expected_damage() -> None:
+    rifle = Attack("rifle", 1, CheckBonus(1, 5), (GUN,), threat_range=19)
+    maximal = replace(rifle, max_on_critical=True)
+    # The critical's dice go from 2 x 5.5 to 2 x 10: +9 per critical, crit chance 0.1.
+    plain_damage = expected_damage(rifle, 10, DamageDefenses())
+    assert expected_damage(maximal, 10, DamageDefenses()) - plain_damage == pytest.approx(0.9)
+
+
+def test_ignore_resistance_lowers_every_resistance_for_the_attack() -> None:
+    defenses = DamageDefenses(resistances={"ballistic": 5})
+    target = replace(make_target(), defenses=defenses)
+    rifle = Attack("rifle", 1, CheckBonus(1, 5), (GUN,), ignore_resistance=3)
+    resolve_attack(ScriptedRandom([15, 6]), rifle, target)
+    assert target.hit_points == 100 - 4
+    assert expected_damage(rifle, 1, defenses) == pytest.approx(5.5 - 2 + 0.05 * 5.5)

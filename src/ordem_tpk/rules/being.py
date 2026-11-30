@@ -5,6 +5,7 @@ from enum import Enum
 
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
 from ordem_tpk.rules.powers import DamageRitual, Powers
+from ordem_tpk.rules.trails import TrailState
 
 
 class Side(Enum):
@@ -43,6 +44,10 @@ class Attack:
     multiplier: int = 2
     # Block and counterattack answer only melee attacks (rulebook p. 88).
     melee: bool = True
+    # A critical deals maximum damage instead of rolling (Atirar para Matar, rulebook p. 30).
+    max_on_critical: bool = False
+    # Points of the target's RD this attack ignores (Perfurante, rulebook p. 26).
+    ignore_resistance: int = 0
 
 
 @dataclass(frozen=True)
@@ -84,6 +89,7 @@ class Being:
     status: Status = field(init=False, default=Status.ACTIVE)
     dying_turns: int = field(init=False, default=0)
     sustained: SustainedRitual | None = field(init=False, default=None)
+    trail_state: TrailState = field(init=False, default_factory=TrailState)
 
     def __post_init__(self) -> None:
         if self.max_hit_points <= 0:

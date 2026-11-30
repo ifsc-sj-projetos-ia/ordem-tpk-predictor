@@ -7,6 +7,8 @@ from typing import Any
 from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
 from ordem_tpk.rules.powers import ClassPowers, agent_powers
+from ordem_tpk.rules.trail_build import agent_conditions, apply_trail, trail_grants_proficiency
+from ordem_tpk.rules.trails import Trail
 
 STRENGTH_DAMAGE_KINDS = frozenset({"melee", "thrown"})
 # Ammunition the "bullets" modifications fit: not arrows, not shotgun shells (rulebook p. 60).
@@ -125,6 +127,8 @@ class AgentBuild:
     overrides: StatOverrides = field(default_factory=StatOverrides)
     weapon_modifications: tuple[WeaponModification, ...] = ()
     protection_modifications: tuple[ProtectionModification, ...] = ()
+    # The class trail, from NEX 10 (configs/trails.yaml, docs/adr/0009); None = no trail.
+    trail: Trail | None = None
 
 
 def has_proficiency(class_rules: ClassRules, proficiency: str, nex: int) -> bool:
@@ -167,7 +171,9 @@ def weapon_attack(build: AgentBuild) -> Attack:
     ``weapon_attack(build).check`` -> ``CheckBonus(strength, melee grade)`` for a sword.
     """
     weapon = build.weapon
-    if weapon.proficiency not in build.class_rules.proficiencies:
+    if weapon.proficiency not in build.class_rules.proficiencies and not (
+        trail_grants_proficiency(build.trail, build.nex, build_conditions(build))
+    ):
         raise ValueError(
             f"{build.class_rules.name} lacks proficiency {weapon.proficiency!r} for "
             f"{weapon.name!r}; expected one of {sorted(build.class_rules.proficiencies)}"
@@ -197,6 +203,16 @@ def weapon_attack(build: AgentBuild) -> Attack:
         weapon.multiplier + sum(mod.multiplier_bonus for mod in mods),
         melee=weapon.kind == "melee",
     )
+
+
+def build_conditions(build: AgentBuild) -> frozenset[str]:
+    """The trail conditions the build's weapon and training meet (rules.trail_build).
+
+    ``"melee" in build_conditions(katana_build)``
+    """
+    weapon = build.weapon
+    aims = build.grades.get("ranged", 0) > 0
+    return agent_conditions(weapon.kind, weapon.damage_type, weapon.ammo, aims)
 
 
 def weapon_modification_fits(mod: WeaponModification, weapon: WeaponSpec) -> bool:
@@ -263,7 +279,7 @@ def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: i
         )
     attributes = build.attributes
     armor, resistances = _protection_values(protection, build.protection_modifications)
-    return Being(
+    agent = Being(
         name=build.name,
         side=Side.PARTY,
         defense=defense_base + attributes["agility"] + armor,  # rulebook p. 36
@@ -282,6 +298,7 @@ def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: i
             attributes,
         ),
     )
+    return apply_trail(agent, build.trail, build.nex, attributes, build_conditions(build))
 
 
 def _protection_values(

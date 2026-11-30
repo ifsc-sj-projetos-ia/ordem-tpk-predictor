@@ -8,6 +8,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from ordem_tpk.rules.damage import DamageComponent
+from ordem_tpk.rules.trails import TrailEffect, TrailRitual
 
 EFFORT_LIMIT_TERM = "effort_limit"
 
@@ -71,6 +72,13 @@ class Powers:
     special_attack: tuple[AttackBoost, ...] = ()
     rituals: tuple[DamageRitual, ...] = ()
     ritual_dc: int = 0
+    # Trail effects spent or checked during combat (docs/adr/0009); the passive ones are
+    # already in the being's numbers (rules.trail_build).
+    trail_effects: tuple[TrailEffect, ...] = ()
+    # Ritual forms the trail teaches, e.g. Amaldiçoar Arma (configs/trails.yaml).
+    trail_rituals: tuple[TrailRitual, ...] = ()
+    # Added to the PE limit only when the PE go to rituals (Presença Poderosa, p. 35).
+    ritual_effort_bonus: int = 0
 
 
 def effort_limit_at(limits: Sequence[tuple[int, int]], nex: int) -> int:

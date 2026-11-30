@@ -96,6 +96,22 @@ class Trail:
         )
 
 
+@dataclass
+class TrailState:
+    """What one being's trail tracks during a combat; fresh with every fresh being."""
+
+    # PE spent in the current turn, against the PE limit (rulebook p. 23).
+    spent: int = 0
+    # Effect keys used this round (once_per_round) or this scene (scene buffs).
+    used_this_round: set[str] = field(default_factory=set)
+    used_this_scene: set[str] = field(default_factory=set)
+    # Extra standard actions an ally granted for this being's next turn (Oficial Comandante).
+    granted_actions: int = 0
+    turns: int = 0
+    temporary_effort: int = 0
+    hurt_bonus: bool = False
+
+
 def category_reduction(trail: "Trail | None", nex: int) -> int:
     """How many categories the favorite weapon drops at ``nex``; a later power replaces the
     earlier one, so the largest counts (rulebook p. 26).
