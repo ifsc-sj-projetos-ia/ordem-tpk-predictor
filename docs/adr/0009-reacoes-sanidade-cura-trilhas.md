@@ -118,8 +118,9 @@ efeitos de `configs/trails.yaml`. O catálogo recusa um valor que o simulador n�
   insana, é TPK. `any_agent_death` não muda: insano não é morte. Em 2000 encontros
   sorteados só 7 de cerca de 6700 agentes terminaram insanos, porque as lutas duram umas
   três rodadas e as reservas de SAN são grandes.
-- **Custo de conjurar.** Todo ritual que o agente conjura (de dano ou de cura) testa
-  Ocultismo contra 20 + PE; falhar tira o PE em SAN, e falhar por 5 ou mais tira 1 de SAN
+- **Custo de conjurar.** Todo ritual que o agente conjura (de dano, de cura, de reforço
+  como os do ADR 0012, ou Amaldiçoar Arma) testa Ocultismo contra 20 + o PE total da forma
+  conjurada (discente e verdadeira incluem o PE extra); falhar tira o PE em SAN, e falhar por 5 ou mais tira 1 de SAN
   máxima. O ocultista é sempre treinado em Ocultismo e Vontade (p. 33), mesmo que a ficha
   não diga. Rituais de Medo nunca são conjurados, já que as criaturas são imunes.
 - **Cuidado no turno.** Antes de agir, o agente compara o ataque que planejou com cada
@@ -147,8 +148,6 @@ efeitos de `configs/trails.yaml`. O catálogo recusa um valor que o simulador n�
 Atalhos, cada um com `shortcut:` no código:
 
 - Só quem é treinado em Medicina carrega o kit; os outros fazem primeiros socorros com –5.
-- Amaldiçoar Arma não custa SAN: é comprada no começo do turno, onde o simulador ainda não
-  rola dados.
 - Inspirar Confiança só repete testes de ataque, não resistências nem primeiros socorros.
 - As ameaças genéricas (ADR 0004) não têm Presença Perturbadora, então o encontro genérico
   não perde SAN no começo.
