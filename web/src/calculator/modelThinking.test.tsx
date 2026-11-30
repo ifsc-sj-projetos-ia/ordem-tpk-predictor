@@ -1,8 +1,8 @@
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Prediction } from "../api/types";
 import { REPLAY_MS, replayAt } from "./ModelThinking";
-import { ModelFigure } from "./ResultsPanel";
+import { ModelFigure, SimulationFigure } from "./ResultsPanel";
 
 const TRAJECTORY = [
   { trees: 1, p_tpk: 0.26 },
@@ -21,6 +21,15 @@ const LANDED: Prediction = {
   },
   notices: [],
 };
+const SIMULATED = {
+  n: 1000,
+  elapsed_ms: 140,
+  p_tpk: { value: 0.17, low: 0.15, high: 0.19 },
+  p_any_death: { value: 0.5 },
+  rounds: { median: 4, p10: 2, p90: 7 },
+  model_disagrees: false,
+};
+
 function allowMotion(allowed: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: allowed, media: query }));
 }
@@ -73,5 +82,25 @@ describe("model replay", () => {
     render(<ModelFigure prediction={{ busy: true, failed: false }} />);
     expect(litTrees()).toBe(0);
     expect(document.querySelectorAll(".tree-glyph.animate-tree-think")).toHaveLength(24);
+  });
+});
+
+describe("simulation die", () => {
+  const figure = (state: Parameters<typeof SimulationFigure>[0]["state"]) =>
+    render(<SimulationFigure state={state} onRetry={() => {}} />);
+
+  it("rolls while the first run is on its way", () => {
+    figure({ status: "running" });
+    expect(screen.getByTestId("rolling-die")).toBeInTheDocument();
+  });
+
+  it("rolls beside the last result while the next one runs, and stops when it lands", () => {
+    const view = figure({ status: "done", simulation: SIMULATED, busy: true });
+    expect(screen.getByTestId("rolling-die")).toBeInTheDocument();
+    view.rerender(
+      <SimulationFigure state={{ status: "done", simulation: SIMULATED }} onRetry={() => {}} />,
+    );
+    expect(screen.queryByTestId("rolling-die")).not.toBeInTheDocument();
+    expect(screen.getByText("17%")).toBeInTheDocument();
   });
 });

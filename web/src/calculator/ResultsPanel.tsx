@@ -219,7 +219,12 @@ export function SimulationFigure({
       <Figure
         icon={Dices}
         label="Simulação"
-        row={<Percent value={p.value} busy={state.busy} />}
+        row={
+          <>
+            <Percent value={p.value} busy={state.busy} />
+            {state.busy && <RollingDie className="absolute -right-1 -bottom-1 size-7" />}
+          </>
+        }
         note={
           <span className="inline-flex items-center gap-3">
             {interval && <span className="figure text-body text-ink">{interval}</span>}
@@ -234,7 +239,7 @@ export function SimulationFigure({
       <Figure
         icon={Dices}
         label="Simulação"
-        row={<span className={cn(bigNumber, "animate-pulse text-line-strong")}>…</span>}
+        row={<RollingDie className="size-1/3" />}
         note={`simulando ${formatCount(SIMULATION_COUNT)}…`}
       />
     );
@@ -256,6 +261,22 @@ export function SimulationFigure({
         )
       }
     />
+  );
+}
+
+/** The simulation's die, tumbling (HostDice's motion) until the combats are rolled. */
+function RollingDie({ className }: { className?: string }) {
+  return (
+    <span
+      data-testid="rolling-die"
+      className={cn(
+        "grid place-items-center rounded-full border border-line-strong bg-panel text-danger",
+        className,
+      )}
+      aria-hidden="true"
+    >
+      <Dices className="size-3/5 animate-dice-roll motion-reduce:animate-none" strokeWidth={1.6} />
+    </span>
   );
 }
 

@@ -100,8 +100,10 @@
       transform: rotate(360deg);
     }
   }
-  /* the model at work: its trees light in a sweep while an answer is on its way */
+  /* the model at work: its trees light in a sweep while an answer is on its way, and the die
+     keeps tumbling while the simulation rolls its combats */
   --animate-tree-think: tree-think 960ms ease-in-out infinite;
+  --animate-dice-roll: dice-shake 640ms ease-in-out infinite;
 
   @keyframes tree-think {
     15% {
