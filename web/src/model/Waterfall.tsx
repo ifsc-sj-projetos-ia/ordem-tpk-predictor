@@ -24,7 +24,7 @@ const points = (delta: number) => {
 
 // Label, track, then the step and the running chance in two fixed columns, so numbers line up.
 const row =
-  "grid grid-cols-[minmax(0,10.5rem)_minmax(0,1fr)_4.5rem_2.5rem] items-center gap-x-2";
+  "grid grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)_4.5rem_2.5rem] items-center gap-x-2 sm:grid-cols-[minmax(0,10.5rem)_minmax(0,1fr)_4.5rem_2.5rem]";
 const figure = "text-right font-mono whitespace-nowrap tabular-nums";
 
 /**
@@ -51,9 +51,7 @@ export function Waterfall({ steps, final }: { steps: WaterfallStep[]; final: num
             <Dot at={place(Math.log(final / (1 - final)))} className="bg-danger" />
           </Track>
           <span />
-          <span className={cn(figure, "text-small font-semibold")}>
-            {formatPercent(final)}
-          </span>
+          <span className={cn(figure, "text-small font-semibold")}>{formatPercent(final)}</span>
         </li>
       </ol>
       <div className={row} aria-hidden="true">
