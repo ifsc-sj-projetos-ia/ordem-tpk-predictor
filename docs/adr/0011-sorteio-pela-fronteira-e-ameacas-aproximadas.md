@@ -63,6 +63,9 @@ em vez de Força ou Agilidade (`focus_attribute_by_class`), com os mesmos limite
 
 ## Consequências
 
+- Os números desta ADR (taxas de TPK, caudas, fronteira) são do simulador da ADR 0008, antes
+  das reações, da surpresa e das trilhas (ADR 0009); o piloto do retreino final os confere.
+
 - As faixas por NEX da ADR 0005 saem; o resto daquela ADR (patente, foco de ataque) segue.
 - A taxa de TPK do dataset sobe de 0,16 para 0,54, e as métricas de teste não são comparáveis
   com as anteriores: o teste agora concentra encontros perto da fronteira, onde errar é mais

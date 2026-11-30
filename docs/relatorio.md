@@ -43,6 +43,12 @@ sorteio os tira e 1.000 mantidos perto da fronteira.
 
 ## 3. Resultados
 
+**Versão do simulador destes números.** Vêm da rodada feita com o simulador da ADR 0008
+(poderes de classe, modificações de item e rituais de dano), antes das reações, da surpresa e
+das trilhas (ADR 0009) e do detector de fora do treino (ADR 0010). Não são os finais: o
+simulador segue mudando, e o retreino final refaz tudo com `make data reference high-vd train
+evaluation experiments generalization` (e os alvos `-generic`).
+
 Teste com 10.001 encontros, rótulo TPK (`reports/metrics.json`):
 
 | Modelo | ROC-AUC | PR-AUC | Brier | MAE vs MC |
@@ -165,7 +171,7 @@ e 3% contra 6% podem ser a mesma coisa. Dezessete ameaças ficam fora do sorteio
 - A mesma informação serve para proteger ou para caçar a party. A ferramenta escolhe proteger:
   não existe busca por um P(TPK) alvo.
 - Um P(TPK) baixo pode esconder um encontro perigoso para um único agente frágil.
-- Fora da região de treino (ameaça excluída ou feature fora dos limites do treino), a resposta
+- Fora da região de treino (ameaça excluída ou longe do treino pelo detector da ADR 0010), a resposta
   principal deve ser o Monte Carlo, com aviso.
 - Propriedade intelectual: a licença MIT cobre só o código. Ordem Paranormal pertence à Jambô e
   ao Cellbit; as fichas reais ficam só na máquina local (ADR 0001).

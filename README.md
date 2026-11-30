@@ -42,6 +42,12 @@ Os dados são **simulados**, não coletados. Resumo (detalhes, vieses e usos pro
 
 ## Modelo e resultados
 
+**Versão do simulador destes números.** Vêm da rodada feita com o simulador da ADR 0008
+(poderes de classe, modificações de item e rituais de dano), antes das reações, da surpresa e
+das trilhas (ADR 0009) e do detector de fora do treino (ADR 0010). Não são os finais: o
+simulador segue mudando, e o retreino final refaz tudo com `make data reference high-vd train
+evaluation experiments generalization` (e os alvos `-generic`).
+
 Quatro modelos, o mesmo split e o mesmo teste (10.001 encontros nunca vistos). O modelo final é
 um gradient boosting com restrições monotônicas (mais dano das ameaças nunca diminui o risco),
 hiperparâmetros escolhidos por validação cruzada agrupada e as probabilidades do próprio

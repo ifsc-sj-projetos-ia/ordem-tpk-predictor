@@ -6,6 +6,12 @@ um combate jogado pelo simulador de regras de `src/ordem_tpk/rules`, sorteado po
 catálogo real de ameaças (`make data`, semente 0) e do conjunto de referência Monte Carlo
 (`make reference`, semente 1).
 
+**Versão do simulador destes números.** Vêm da rodada feita com o simulador da ADR 0008
+(poderes de classe, modificações de item e rituais de dano), antes das reações, da surpresa e
+das trilhas (ADR 0009) e do detector de fora do treino (ADR 0010). Não são os finais: o
+simulador segue mudando, e o retreino final refaz tudo com `make data reference high-vd train
+evaluation experiments generalization` (e os alvos `-generic`).
+
 ## O que é cada linha
 
 Um combate entre uma party de 1 a 5 agentes e de 1 a 12 ameaças, do primeiro turno até um
@@ -100,9 +106,10 @@ sem poderes, ficaram fáceis demais.
 ## Região de treino
 
 O modelo viu: party de 1 a 5 agentes, NEX de 5% a 99%, de 1 a 12 ameaças das 50 sorteáveis
-(VD 10 a 400) e fichas variadas em torno das impressas. `configs/training_region.yaml` guarda os
-percentis 0,5% e 99,5% de cada feature, e o aviso "fora do que o modelo viu no treino" (RF02.f)
-usa esses limites. Uma ameaça excluída continua fora.
+(VD 10 a 400) e fichas variadas em torno das impressas. Um modelo treinado com o detector da
+ADR 0010 decide "fora do treino" pela distância no espaço de features; os modelos desta rodada
+foram treinados antes dele e usam a regra antiga, os percentis 0,5% e 99,5% de cada feature em
+`configs/training_region.yaml` (regenerado nesta rodada). Uma ameaça excluída continua fora.
 
 ## Vieses conhecidos
 
