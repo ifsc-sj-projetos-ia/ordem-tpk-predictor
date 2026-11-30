@@ -63,6 +63,9 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
   const [encounter, dispatch] = useReducer(encounterReducer, EMPTY_ENCOUNTER);
   const remembered = useRememberedEncounter(api, catalog);
   const [current, setCurrent] = useState(0);
+  // Bumped by every draw and reset: remounting the party replays its entrance, so a new party
+  // visibly arrives even when the names (Agente 1, 2…) repeat.
+  const [draws, setDraws] = useState(0);
   const [editing, setEditing] = useState<number | null>(null);
   const [choosing, setChoosing] = useState(false);
   // The party as it was before the last removal, so one click brings the agent back.
@@ -118,12 +121,16 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
     const party = encounter.party;
     const drawn = await api.randomEncounter(keepParty ? { keep_party: true, party } : {});
     dispatch({ type: "load", party: keepParty ? party : drawn.party, threats: drawn.threats });
-    if (!keepParty) setCurrent(0);
+    if (!keepParty) {
+      setCurrent(0);
+      setDraws((n) => n + 1);
+    }
   };
 
   const reset = async () => {
     dispatch({ type: "load", ...(await startingEncounter(api, catalog)) });
     setCurrent(0);
+    setDraws((n) => n + 1);
   };
 
   const step = (id: string, delta: 1 | -1) =>
@@ -139,6 +146,7 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
       >
         <div className="flex flex-col gap-6 lg:min-h-0 lg:overflow-y-auto">
           <PartySide
+            key={draws}
             catalog={catalog}
             party={encounter.party}
             current={shownAgent}
