@@ -1,0 +1,83 @@
+# 0009 — Reações, surpresa, sanidade, cura e trilhas
+
+**Status:** proposta
+
+## Contexto
+
+O ADR 0008 deixou de fora as reações defensivas, a surpresa, a sanidade, a cura e as trilhas.
+Sem elas, um agente nunca esquiva, ninguém salva o aliado que está morrendo e a criatura não
+abala a mente de ninguém. São regras que mudam quem cai primeiro, então pesam no P(TPK).
+Este ADR registra o recorte que entra na configuração. A mecânica no simulador vem depois,
+a partir desses arquivos.
+
+## Decisão
+
+Os números ficam em configuração, cada um com a página do livro (ADR 0001):
+
+- **`configs/rules.yaml`**:
+  - surpresa (p. 83–84, 311): o lado surpreendido age só a partir da 2ª rodada, fica
+    desprevenido e não bloqueia nem esquiva. Quem está surpreso é uma entrada do encontro
+    (nenhum lado, agentes ou ameaças), e o padrão é nenhum, porque o simulador não tem
+    Percepção contra Furtividade;
+  - condições desprevenido, indefeso, inconsciente e machucado (p. 310–311);
+  - reações defensivas (p. 88): bloqueio, contra-ataque e esquiva, uma por rodada, cada uma
+    com a perícia treinada que exige;
+  - primeiros socorros (p. 46): Medicina DT 20, +5 por estabilização anterior na cena,
+    ação padrão, kit ou –5.
+- **`configs/sanity.yaml`**: dano mental tira SAN; Presença Perturbadora (p. 180) no início do
+  combate, com a regra de várias criaturas; perturbado, enlouquecendo e insano (p. 88).
+  O agente insano sai da luta como um morto. Também ficam lá Acalmar (p. 44) e o custo em
+  SAN de conjurar (p. 121).
+- **`configs/powers.yaml`**: um ritual de cura por círculo (p. 126, 142). O livro não tem
+  ritual de cura de 3º e 4º círculo, então esses usam a forma avançada mais forte que só
+  pede o círculo (Transfusão Vital discente e verdadeira).
+- **`configs/trails.yaml`**: as 15 trilhas das três classes, cada poder de NEX 10, 40, 65 e
+  99% com efeitos tipados de um vocabulário curto, listado no topo do arquivo. Poder que não
+  muda a conta do combate fica com `modeled: false` e uma linha dizendo por quê. Os rituais
+  que as trilhas dão (Amaldiçoar Arma e os de Medo) ficam no mesmo arquivo.
+
+## Leituras do livro que precisaram de escolha
+
+- Cura de PV acorda o inconsciente, mas não encerra **morrendo** (p. 88). Só primeiros
+  socorros ou efeito específico encerram. Seguimos o texto ao pé da letra.
+- **Surpresa** tira bloqueio e esquiva (p. 85 diz que essas reações são a exceção). As outras
+  reações continuam valendo.
+- Reações sem limite de rodada no texto (Revidar, Duro de Matar, Abraçar a Dor) são limitadas
+  só pelos PE (p. 85).
+- **Dano paranormal** quer dizer os tipos dos elementos (Sangue, Morte, Conhecimento,
+  Energia, Medo). O resto, inclusive mental, conta como não paranormal.
+- **Presença Perturbadora** é resolvida uma vez por agente, antes da 1ª rodada. Pessoas e
+  animais não a têm.
+- **Ataque Furtivo** só dispara contra alvo desprevenido, porque não há flanco sem mapa.
+- **Discurso Motivador** soma dado em Luta, Pontaria e nos testes de resistência, já que
+  são perícias.
+- **Reanimação** devolve o aliado com 1 PV (o livro não diz quanto). Não vale para quem caiu
+  por dano massivo.
+- **Equipe de Trauma** pode encerrar enlouquecendo, porque é uma condição negativa.
+- O alcance dos poderes (curto, médio, adjacente) é ignorado: todo aliado e todo inimigo
+  estão ao alcance.
+
+## Fica de fora
+
+- **Posicionamento, cobertura, flanco, camuflagem e terreno** (p. 89–90). Não há mapa, então
+  ações de movimento extras (Estrategista, Iniciativa Aprimorada) não valem nada.
+- **Manobras** (derrubar, empurrar, desarmar): Força Opressora e Disparo Impactante.
+- **Poderes sociais e de investigação**: Negociador (exceto Discurso Motivador), Técnico,
+  Gatuno, Sombra Fugaz, Eloquência.
+- Mais rituais conhecidos (Saber Ampliado, Grimório), Anular Ritual (as ameaças não conjuram)
+  e Conhecendo o Medo (as ameaças não têm SAN no simulador).
+- Afinidade com elemento, e por isso Cicatrização verdadeira.
+- Efeito de insanidade de perturbado, que é só interpretação.
+- Itens de cura (cicatrizante) e os poderes de classe fora das trilhas, que continuam no
+  recorte do ADR 0008.
+
+## Consequências
+
+- Esquiva e bloqueio sobem a sobrevivência de quem treinou Reflexos ou Fortitude.
+  Combatentes ganham mais, e a diferença entre as classes deve crescer.
+- A SAN vira uma segunda barra de vida. Criaturas de VD alto podem tirar agentes de NEX
+  baixo da luta sem dano físico, e o ocultista que conjura muito arrisca a própria mente.
+- Médico de Campo e os rituais de cura viram ações que competem com atacar. A política do
+  simulador precisa decidir quando curar.
+- As ameaças genéricas (ADR 0004) não têm Presença Perturbadora. Elas vão precisar de uma
+  ajustada das fichas reais, ou o encontro genérico subestima a perda de SAN.
