@@ -1,4 +1,4 @@
-# 0009 — Fora do treino pela distância no espaço de features
+# 0010 — Fora do treino pela distância no espaço de features
 
 **Status:** aceita (30/11/2026)
 

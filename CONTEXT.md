@@ -120,8 +120,8 @@ Mecânicas que o simulador não modela; a demo as lista no aviso fixo (RF01.e).
 | Termo na tela | Nome no código | Significado |
 |---|---|---|
 | Tranquilo, tenso, perigoso, mortal | `calm`, `tense`, `dangerous`, `deadly` | Veredito por P(TPK): < 5%, 5–15%, 15–35%, > 35% (RF01.b) |
-| Fora do que o modelo viu no treino | `outside_training` | Encontro cujo vetor de features fica longe dos encontros de treino: `ood_score` acima de 1 (ADR 0009) |
-| Escore de distância ao treino | `ood_score` | Distância ao 5º vizinho de treino dividida pelo limiar do detector (ADR 0009) |
+| Fora do que o modelo viu no treino | `outside_training` | Encontro cujo vetor de features fica longe dos encontros de treino: `ood_score` acima de 1 (ADR 0010) |
+| Escore de distância ao treino | `ood_score` | Distância ao 5º vizinho de treino dividida pelo limiar do detector (ADR 0010) |
 | Habilidades aproximadas | `simulator_approximates` | Ameaça com habilidades que o simulador só aproxima; o aviso vale para modelo e simulação |
 | Resposta principal | `monte_carlo_leads` | Qual número a tela destaca: o modelo, ou a simulação quando o modelo não serve |
 | Veredito (tranquilo, tenso, perigoso, mortal) | `verdict` | Palavra e cor da faixa de P(TPK): <5%, 5–15%, 15–35%, >35% (RF01.b) |
