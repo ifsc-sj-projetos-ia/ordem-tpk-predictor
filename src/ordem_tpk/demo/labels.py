@@ -99,6 +99,14 @@ FEATURE_LABELS: Mapping[str, str] = {
     "rounds_for_party_to_drop_threats": "Rodadas para o grupo derrubar as ameaças",
 }
 
+# Model names as reports/metrics.json keys them; "Modelo" is the one the demo serves.
+MODEL_LABELS: Mapping[str, str] = {
+    "rulebook": "Regra do livro",
+    "logistic": "Regressão logística",
+    "random_forest": "Floresta aleatória",
+    "boosting_calibrated": "Modelo",
+}
+
 
 def label(labels: Mapping[str, str], name: str) -> str:
     """The Portuguese label of ``name``, or ``name`` itself when there is none.

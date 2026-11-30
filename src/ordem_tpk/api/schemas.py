@@ -207,6 +207,46 @@ class CatalogView(BaseModel):
     balance: Mapping[str, float]
 
 
+class TrainedOn(BaseModel):
+    train_encounters: int
+    test_encounters: int
+
+
+class ModelMetrics(BaseModel):
+    model: str
+    label: str
+    roc_auc: float
+    brier: float
+    # Mean |model - Monte Carlo| on the reference set; absent when it was not measured.
+    mae_vs_mc: float | None = None
+
+
+class CalibrationBin(BaseModel):
+    predicted: float
+    observed: float
+    count: int
+
+
+class Importance(BaseModel):
+    feature: str
+    label: str
+    value: float
+
+
+class LearningPoint(BaseModel):
+    rows: int
+    model: float | None = None
+    logistic: float | None = None
+
+
+class ModelView(BaseModel):
+    trained_on: TrainedOn | None = None
+    metrics: list[ModelMetrics] | None = None
+    calibration: dict[str, list[CalibrationBin]] | None = None
+    importance: list[Importance] | None = None
+    learning_curve: list[LearningPoint] | None = None
+
+
 class PartyPresetView(BaseModel):
     id: str
     label: str

@@ -31,6 +31,7 @@ def test_generic_catalog_without_any_model_runs_on_monte_carlo(generic_repo: Pat
     assert not context.demo.source.is_real
     assert context.predictor.predictor is None
     assert context.metrics is None
+    assert context.experiments is None
     assert context.script.encounters
     assert context.threat_tags["generic_vd_10"] == ("generic", None)
     body = TestClient(create_app(context)).get("/api/presentation").json()
@@ -53,9 +54,12 @@ def test_generic_model_and_report_load_when_trained(generic_repo: Path) -> None:
     reports = generic_repo / "reports/generic"
     reports.mkdir(parents=True)
     (reports / "metrics.json").write_text('{"test_encounters": 3}', encoding="utf-8")
+    (reports / "experiments").mkdir()
+    (reports / "experiments/summary.json").write_text('{"learning_curve": []}', encoding="utf-8")
     context = load_api_context(generic_repo, load_fake)
     assert context.predictor.predictor is not None
     assert context.metrics == {"test_encounters": 3}
+    assert context.experiments == {"learning_curve": []}
 
 
 def test_without_a_build_the_root_says_how_to_build(tmp_path: Path) -> None:

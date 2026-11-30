@@ -82,6 +82,7 @@ def api_context(**changes: Any) -> ApiContext:
         scenarios=parse_scenario_presets({"scenarios": [scenario_doc()]}),
         script=PresentationScript(simulations=100, seed=7, encounters=(SCRIPTED,)),
         metrics=None,
+        experiments=None,
         web_dist=Path("/nonexistent/web/dist"),
         art_dir=Path("/nonexistent/web/public/art"),
     )

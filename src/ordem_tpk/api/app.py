@@ -14,7 +14,7 @@ from starlette.exceptions import HTTPException
 from starlette.responses import Response
 from starlette.types import Scope
 
-from ordem_tpk.api import answers, schemas, views
+from ordem_tpk.api import answers, model_report, schemas, views
 from ordem_tpk.api.context import ApiContext
 from ordem_tpk.api.problems import ProblemsError, problems_handler, request_validation_handler
 from ordem_tpk.api.sheets import encounter_problems, encounter_spec, suggested_sheet
@@ -98,6 +98,11 @@ def simulate(body: schemas.SimulationRequest, context: Context) -> schemas.Simul
 @router.get("/presentation", response_model_exclude_none=True)
 def presentation(context: Context) -> schemas.PresentationView:
     return views.presentation_view(context)
+
+
+@router.get("/model", response_model_exclude_none=True)
+def model(context: Context) -> schemas.ModelView:
+    return model_report.model_view(context.metrics, context.experiments)
 
 
 @router.get("/presets", response_model_exclude_none=True)

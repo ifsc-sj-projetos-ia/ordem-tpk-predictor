@@ -49,6 +49,8 @@ class ApiContext:
     script: PresentationScript
     # reports/metrics.json of the active catalog's model; None before it was trained.
     metrics: Mapping[str, Any] | None
+    # reports/experiments/summary.json under the same reports folder; None before it was run.
+    experiments: Mapping[str, Any] | None
     web_dist: Path
     # web/public/art: the wiki portraits (docs/adr/0006).
     art_dir: Path
@@ -85,13 +87,14 @@ def load_api_context(repo_root: Path, load_model: Callable[[Path], RiskPredictor
         parties=load_party_presets(repo_root),
         scenarios=load_scenario_presets(repo_root),
         script=parse_presentation_script(script_text, kind),
-        metrics=_read_metrics(demo.source.reports_path / "metrics.json"),
+        metrics=_read_report(demo.source.reports_path / "metrics.json"),
+        experiments=_read_report(demo.source.reports_path / "experiments" / "summary.json"),
         web_dist=repo_root / WEB_DIST,
         art_dir=repo_root / WEB_ART,
     )
 
 
-def _read_metrics(path: Path) -> Any:
+def _read_report(path: Path) -> Any:
     if not path.exists():
         return None
     return json.loads(path.read_text(encoding="utf-8"))
