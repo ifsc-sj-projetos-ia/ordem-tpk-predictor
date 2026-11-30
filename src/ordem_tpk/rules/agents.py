@@ -86,6 +86,8 @@ class WeaponModification:
     extra_damage_multiplies: bool = False
     # Turn-time effects in the trails vocabulary (Energética, Vibrante), played like a trail's.
     effects: tuple[TrailEffect, ...] = ()
+    # False keeps it out of the sampler (Antielemento needs the threats, drawn after).
+    sampled: bool = True
 
     @property
     def on_ammo(self) -> bool:

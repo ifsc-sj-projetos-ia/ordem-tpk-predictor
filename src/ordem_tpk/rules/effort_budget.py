@@ -47,7 +47,9 @@ from ordem_tpk.rules.trails import TrailEffect
 SCENE_ROUNDS = 3
 # Elements Amaldiçoar Arma may take (rulebook p. 124): the one the target suffers most from.
 CURSE_ELEMENTS = ("blood", "death", "knowledge", "energy")
-BOOST_KINDS = frozenset({"threat_range_bonus", "multiplier_bonus", "ignore_resistance", "energize"})
+BOOST_KINDS = frozenset(
+    {"threat_range_bonus", "multiplier_bonus", "ignore_resistance", "energize", "element_bane"}
+)
 # "Ignores damage resistance" with no number (Energética, rulebook p. 146): more than any RD.
 IGNORE_ALL_RESISTANCE = 10**6
 FREE_RITUAL = "ritual_as_free_action"
@@ -333,7 +335,11 @@ def boost_attack(being: Being, attack: Attack, target: Being, *, pay: bool = Tru
     boosts = [e for e in being.powers.trail_effects if e.kind in BOOST_KINDS and e.cost > 0]
     while boosts:
         base = attack_value(attack, target)
-        boosted = [(e, _boosted(attack, e)) for e in boosts if not pay or can_spend(being, e.cost)]
+        boosted = [
+            (e, BOOSTS[e.kind](attack, e, target))
+            for e in boosts
+            if not pay or can_spend(being, e.cost)
+        ]
         option = best_option(
             Option(e.kind, e.cost, attack_value(better, target) - base, better)
             for e, better in boosted
@@ -347,18 +353,7 @@ def boost_attack(being: Being, attack: Attack, target: Being, *, pay: bool = Tru
     return attack
 
 
-def _boosted(attack: Attack, effect: TrailEffect) -> Attack:
-    value = effect.number("value")
-    if effect.kind == "threat_range_bonus":
-        return replace(attack, threat_range=attack.threat_range - value)
-    if effect.kind == "multiplier_bonus":
-        return replace(attack, multiplier=attack.multiplier + value)
-    if effect.kind == "energize":
-        return _energized(attack, effect)
-    return replace(attack, ignore_resistance=attack.ignore_resistance + value)
-
-
-def _energized(attack: Attack, effect: TrailEffect) -> Attack:
+def _energized(attack: Attack, effect: TrailEffect, target: Being) -> Attack:
     # Energética: +5 on the test, no RD, every damage part becomes Energy (rulebook p. 146).
     element = str(effect.params["damage_type"])
     return replace(
@@ -367,6 +362,33 @@ def _energized(attack: Attack, effect: TrailEffect) -> Attack:
         damage=tuple(replace(part, damage_type=element) for part in attack.damage),
         ignore_resistance=IGNORE_ALL_RESISTANCE,
     )
+
+
+def _baned(attack: Attack, effect: TrailEffect, target: Being) -> Attack:
+    # Antielemento: extra dice of the weapon's type, only on a creature of that element
+    # (rulebook p. 145); they do not multiply on a critical.
+    if target.element != effect.params["element"]:
+        return attack
+    dice = DamageComponent(
+        effect.number("dice"), effect.number("sides"), 0, attack.damage[0].damage_type, False
+    )
+    return replace(attack, damage=(*attack.damage, dice))
+
+
+def _value(effect: TrailEffect) -> int:
+    return effect.number("value")
+
+
+# How each paid technique or curse changes one attack against ``target``.
+BOOSTS: dict[str, Callable[[Attack, TrailEffect, Being], Attack]] = {
+    "threat_range_bonus": lambda a, e, _: replace(a, threat_range=a.threat_range - _value(e)),
+    "multiplier_bonus": lambda a, e, _: replace(a, multiplier=a.multiplier + _value(e)),
+    "ignore_resistance": lambda a, e, _: replace(
+        a, ignore_resistance=a.ignore_resistance + _value(e)
+    ),
+    "energize": _energized,
+    "element_bane": _baned,
+}
 
 
 def _strike(context: TurnContext, attack: Attack, target: Being) -> Attack:

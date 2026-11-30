@@ -71,11 +71,7 @@ def _rows[T](block: Mapping[str, Any], key: str, parse: Any) -> dict[str, T]:
 
 def _weapon_curse(row: Mapping[str, Any], where: str, costs: _Costs) -> WeaponModification:
     extra = require_mapping(row.get("extra_damage", {}), f"{where}.extra_damage")
-    multiplies = extra.get("multiplies", False)
-    if not isinstance(multiplies, bool):
-        raise ValueError(
-            f"{where}.extra_damage.multiplies must be true or false, got {multiplies!r}"
-        )
+    multiplies = _flag(extra.get("multiplies", False), f"{where}.extra_damage.multiplies")
     return WeaponModification(
         mod_id=require_str(row["id"], f"{where}.id"),
         applies_to=modification_targets(row, where, MODIFICATION_TARGETS),
@@ -90,6 +86,7 @@ def _weapon_curse(row: Mapping[str, Any], where: str, costs: _Costs) -> WeaponMo
         if extra
         else None,
         extra_damage_multiplies=multiplies,
+        sampled=_flag(row.get("sampled", True), f"{where}.sampled"),
         effects=tuple(
             parse_effect(require_mapping(effect, f"{where}.effects[]"), 0, f"{where}.effects")
             for effect in require_list(row.get("effects", []), f"{where}.effects")
@@ -149,3 +146,9 @@ def _oppresses(value: object) -> dict[str, str]:
 
 def _int(fields: Mapping[str, Any], key: str, where: str) -> int:
     return require_int(require_key(fields, key, where), f"{where}.{key}")
+
+
+def _flag(value: object, where: str) -> bool:
+    if not isinstance(value, bool):
+        raise ValueError(f"{where} must be true or false, got {value!r}")
+    return value

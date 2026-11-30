@@ -167,7 +167,7 @@ def best_weapon_modifications(  # noqa: PLR0913 - the cursed flag is its own ran
     plain = sorted(
         (m for m in fitting if m.element is None), key=_modification_priority, reverse=True
     )
-    curses = [mod for mod in fitting if mod.element is not None] if cursed else []
+    curses = [m for m in fitting if m.element is not None and m.sampled] if cursed else []
     oppresses = catalog.curse_rules.oppresses
     chosen: list[WeaponModification] = []
     for mod in (*curses, *plain):

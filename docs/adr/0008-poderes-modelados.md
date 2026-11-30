@@ -39,7 +39,8 @@ modela:
   Certeiro (só arco e besta, as "armas de disparo"), Segurar o Gatilho (até três ataques extras
   de 2, 4 e 6 PE, sem parar no erro), Proteção Pesada, Reflexos Defensivos, Tanque de Guerra e
   Armamento Pesado; Balística Avançada e Ninja Urbano; Ritual Potente e Especialista em
-  Elemento (+2 na DT de todos os rituais, já que os rituais da config não têm elemento). Um
+  Elemento (+2 na DT de todos os rituais: os rituais já têm elemento, mas a DT do agente é um
+  número só; atalho até a DT ser por ritual). Um
   poder a cada 15% de NEX até 90%, mais um no NEX 50% pela Versatilidade. O sorteio pega os
   poderes na ordem da config, pulando os que falham no pré-requisito ou não servem para a arma
   e a proteção do agente; a ficha lista os que quiser em `powers`.
@@ -53,8 +54,9 @@ modela:
   Pujança, Disposição, Esforço Adicional e Potência num acessório de categoria I. A primeira
   maldição sobe a categoria em II, as seguintes em I, e um item não junta elementos opressores.
   O sorteio põe as maldições de arma antes das modificações e enche o acessório com o que a
-  patente deixa. Ficam de fora o preço em Sanidade de cada elemento, Antielemento (a ameaça não
-  tem elemento no simulador) e as maldições sem número de combate num simulador sem mapa.
+  patente deixa. Antielemento (+4d8 por 2 PE contra criatura do elemento escolhido, p. 145)
+  vale só na ficha: o sorteio monta a party antes das ameaças. Ficam de fora o preço em
+  Sanidade de cada elemento e as maldições sem número de combate num simulador sem mapa.
 
 ## Como o simulador usa os poderes
 

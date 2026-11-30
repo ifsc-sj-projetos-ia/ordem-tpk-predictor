@@ -86,8 +86,9 @@ class_powers:
   occultist:
     # Intellect on ritual damage rolls (and healing; healing rituals are not touched here).
     - {id: potent_ritual, requires: {attributes: {intellect: 2}}, effects: [{kind: ritual_damage_bonus, attribute: intellect}]}  # ritual potente, p. 34
-    # +2 DC on the rituals of one element. shortcut: every damage ritual, as the config's
-    # rituals carry no element; upgrade when they do.
+    # +2 DC on the rituals of one element. shortcut: every damage ritual, since the agent has
+    # one ritual DC (Powers.ritual_dc) though rituals carry an element; upgrade to a DC per
+    # ritual if element builds matter.
     - {id: element_specialist, effects: [{kind: ritual_dc_bonus, value: 2}]}  # especialista em elemento, p. 33
 
 # Weapon modifications that change attack, damage or criticals (Tabela 3.5).  # p. 60-61
@@ -123,8 +124,7 @@ protection_modifications:
 # Only special agents and up take them: from NEX 30 under the rank of docs/adr/0005.  # p. 144
 # The SAN price of each element (p. 145) is not modeled.
 # Left out: curses with no combat number in a mapless simulator (Empuxo, Senciente, Lepida,
-# Sombria...), Antielemento (+4d8 vs one element: threats carry no element in the simulator),
-# Erosiva/Consumidora/Sanguinaria (lingering conditions), and every curse that resists one
+# Sombria...), Erosiva/Consumidora/Sanguinaria (lingering conditions), and every curse that resists one
 # element or reacts to rituals (threats cast none here).
 curses:
   from_nex: 30  # p. 144
@@ -143,6 +143,13 @@ curses:
     - {id: predatory, element: blood, applies_to: [melee, firing], threat_range_multiplier: 2}  # predadora, p. 146
     # +1d8 Blood damage that multiplies on a critical.
     - {id: lancinating, element: blood, applies_to: [melee, firing], extra_damage: {dice: 1, sides: 8, type: blood, multiplies: true}}  # lancinante, p. 146
+    # 2 PE per attack on a creature of the chosen element: +4d8 on a hit. One id per element
+    # (the book rolls 1d4 or lets the agent choose); sampled: false, as the sampler draws the
+    # party before the threats.
+    - {id: antielement_blood, element: knowledge, applies_to: [melee, firing], sampled: false, effects: [{kind: element_bane, cost: 2, dice: 4, sides: 8, element: blood}]}  # antielemento, p. 145
+    - {id: antielement_death, element: knowledge, applies_to: [melee, firing], sampled: false, effects: [{kind: element_bane, cost: 2, dice: 4, sides: 8, element: death}]}  # antielemento, p. 145
+    - {id: antielement_knowledge, element: knowledge, applies_to: [melee, firing], sampled: false, effects: [{kind: element_bane, cost: 2, dice: 4, sides: 8, element: knowledge}]}  # antielemento, p. 145
+    - {id: antielement_energy, element: knowledge, applies_to: [melee, firing], sampled: false, effects: [{kind: element_bane, cost: 2, dice: 4, sides: 8, element: energy}]}  # antielemento, p. 145
   # general_resistance: RD on every damage type, by the protection it is on.
   protection:
     # +2 Defense and RD 2 (light protection or shield) or 5 (heavy).

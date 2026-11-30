@@ -137,3 +137,20 @@ def test_vibrant_extra_attack_counts_what_energetic_would_buy() -> None:
     play_plan(TurnContext(Random(5), agent, order), TurnPlan(agent.attacks[0]), target)
     # Energética on the attack (2), the extra attack (2) and Energética on it (2).
     assert agent.trail_state.spent == 6
+
+
+def test_antielement_adds_dice_only_on_its_element() -> None:
+    agent = trail_agent(
+        "combatant",
+        None,
+        99,
+        "katana",
+        grades=EXPERT_MELEE,
+        weapon_modifications=(CURSE["antielement_blood"],),
+    )
+    blood = spawn_threat(replace(KERBEROS_LIKE, defense=10, element="blood"))
+    death = spawn_threat(replace(KERBEROS_LIKE, defense=10, element="death"))
+    on_blood = boost_attack(agent, agent.attacks[0], blood, pay=False)
+    assert on_blood.damage[-1] == DamageComponent(4, 8, 0, "slashing", multiplies=False)
+    assert boost_attack(agent, agent.attacks[0], death, pay=False) == agent.attacks[0]
+    assert not CURSE["antielement_blood"].sampled

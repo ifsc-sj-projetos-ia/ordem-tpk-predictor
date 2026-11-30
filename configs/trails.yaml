@@ -26,6 +26,8 @@
 #   ignore_resistance   {value}                          ignores up to value points of the target's RD
 #   energize            {attack_bonus, damage_type}      paid per attack: + attack_bonus on the test,
 #                                                        ignores all RD, all damage becomes that type
+#   element_bane        {dice, sides, element}           paid per attack: extra dice of the weapon's
+#                                                        type on a creature of that element
 #   max_damage_on_critical {}                            critical deals maximum damage, no roll
 #   defense_bonus       {value}                          flat Defense bonus
 #   save_bonus          {value}                          bonus on Fortitude/Reflexes/Will tests
