@@ -40,6 +40,9 @@ export const elementLabel = (element?: string | null) => ELEMENT_LABELS[element 
 export function ThreatRoster({ catalog, threats, onStep }: ThreatRosterProps) {
   const [filter, setFilter] = useState({ band: "", element: "" });
   const [focus, setFocus] = useState(0);
+  // The threat last hovered, focused or tapped, named under the frame so touch sees it too.
+  const [hovered, setHovered] = useState<CatalogThreat>();
+  const named = hovered ?? catalog.threats.find((t) => t.id === threats.at(-1)?.id);
   const grid = useRef<HTMLUListElement>(null);
   const ordered = useMemo(() => rosterOrder(catalog.threats), [catalog.threats]);
   const visible = filterThreats(ordered, filter);
@@ -84,9 +87,16 @@ export function ThreatRoster({ catalog, threats, onStep }: ThreatRosterProps) {
                 count={counts.get(threat.id) ?? 0}
                 full={full}
                 focusable={index === current}
-                onAdd={() => onStep(threat.id, 1)}
+                onAdd={() => {
+                  setHovered(threat);
+                  onStep(threat.id, 1);
+                }}
                 onRemove={() => onStep(threat.id, -1)}
-                onFocus={() => setFocus(index)}
+                onFocus={() => {
+                  setHovered(threat);
+                  setFocus(index);
+                }}
+                onHover={() => setHovered(threat)}
                 onKey={(event) => onKey(event, index, threat)}
               />
             ))}
@@ -96,6 +106,14 @@ export function ThreatRoster({ catalog, threats, onStep }: ThreatRosterProps) {
           </ul>
         </div>
       </Frame>
+      <p className="-mt-2 min-h-5 truncate text-small font-semibold" aria-hidden="true">
+        {named && (
+          <>
+            {named.label}{" "}
+            <span className="font-mono font-normal text-muted">VD {named.challenge_value}</span>
+          </>
+        )}
+      </p>
     </section>
   );
 }
@@ -108,10 +126,21 @@ interface TileProps {
   onAdd: () => void;
   onRemove: () => void;
   onFocus: () => void;
+  onHover: () => void;
   onKey: (event: KeyboardEvent) => void;
 }
 
-function Tile({ threat, count, full, focusable, onAdd, onRemove, onFocus, onKey }: TileProps) {
+function Tile({
+  threat,
+  count,
+  full,
+  focusable,
+  onAdd,
+  onRemove,
+  onFocus,
+  onHover,
+  onKey,
+}: TileProps) {
   const picked = count > 0;
   const label = `Adicionar ${threat.label}, VD ${threat.challenge_value}${picked ? `, ${count} no combate` : ""}`;
   return (
@@ -134,6 +163,7 @@ function Tile({ threat, count, full, focusable, onAdd, onRemove, onFocus, onKey 
           onRemove();
         }}
         onFocus={onFocus}
+        onPointerEnter={onHover}
         onKeyDown={onKey}
       >
         <ThreatPortrait

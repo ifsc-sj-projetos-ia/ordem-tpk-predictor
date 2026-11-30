@@ -56,6 +56,12 @@ export function PickedThreats({ catalog, threats, problems, onRemove }: PickedTh
                     −
                   </span>
                 </button>
+                <span
+                  className="mt-0.5 line-clamp-2 text-[10px] leading-tight text-muted"
+                  aria-hidden="true"
+                >
+                  {threat?.label ?? pick.id}
+                </span>
               </li>
             );
           })}
