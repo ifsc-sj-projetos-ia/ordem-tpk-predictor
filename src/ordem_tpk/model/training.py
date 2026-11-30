@@ -34,6 +34,7 @@ from ordem_tpk.model.evaluation import (
     reference_mean_absolute_error,
 )
 from ordem_tpk.model.explanation import BoostingExplainer, global_importance
+from ordem_tpk.model.ood import fit_ood_detector
 from ordem_tpk.model.predictor import TpkPredictor
 from ordem_tpk.model.splitting import encounter_groups, grouped_folds, split_by_encounter
 
@@ -229,7 +230,9 @@ def train_surrogate(
     )
     train, test = frame.iloc[split.train], frame.iloc[split.test]
     models = {label: fit_label_models(train, label, config) for label in LABEL_COLUMNS}
-    predictor = TpkPredictor(models["tpk"].main, models["any_agent_death"].main)
+    predictor = TpkPredictor(
+        models["tpk"].main, models["any_agent_death"].main, ood=fit_ood_detector(train, test)
+    )
     unseen = None if reference is None else unseen_reference(reference, train)
     scored = 0 if unseen is None else len(unseen)
     report = TrainingReport(

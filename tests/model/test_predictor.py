@@ -146,3 +146,15 @@ def test_trained_predictor_nests_risks_over_many_encounters(
 ) -> None:
     risk = small_predictor.probabilities(ENCOUNTERS)
     assert np.all(risk["any_agent_death"] >= risk["tpk"])
+
+
+def test_ood_score_is_low_on_a_training_like_encounter(small_predictor: TpkPredictor) -> None:
+    score = small_predictor.ood_score(features_of(3))
+    assert score is not None
+    assert 0.0 <= score < 3.0
+
+
+def test_artifact_without_the_detector_has_no_ood_score(small_predictor: TpkPredictor) -> None:
+    legacy = TpkPredictor(small_predictor.tpk, small_predictor.any_death)
+    del legacy.__dict__["ood"]
+    assert legacy.ood_score(features_of(3)) is None

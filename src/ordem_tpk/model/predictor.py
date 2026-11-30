@@ -19,6 +19,7 @@ from ordem_tpk.model.artifact_files import dump_object, load_object
 from ordem_tpk.model.columns import feature_matrix
 from ordem_tpk.model.estimators import MainModel, positive_probability
 from ordem_tpk.model.explanation import BoostingExplainer, FeatureContribution, top_contributions
+from ordem_tpk.model.ood import OodDetector
 
 DEFAULT_TOP_FACTORS = 3
 # Isotonic calibration is a step function and outputs exactly 0 or 1 on its end plateaus.
@@ -102,11 +103,16 @@ class TpkPredictor:
     """
 
     def __init__(
-        self, tpk: MainModel, any_death: MainModel, top_k: int = DEFAULT_TOP_FACTORS
+        self,
+        tpk: MainModel,
+        any_death: MainModel,
+        top_k: int = DEFAULT_TOP_FACTORS,
+        ood: OodDetector | None = None,
     ) -> None:
         self.tpk = tpk
         self.any_death = any_death
         self.top_k = top_k
+        self.ood = ood
         self._explainer: BoostingExplainer | None = None
 
     def __getstate__(self) -> dict[str, object]:
@@ -156,6 +162,18 @@ class TpkPredictor:
         """
         risk = self.probabilities(pd.DataFrame([contract_row(row) for row in encounters]))
         return list(zip(risk["tpk"].tolist(), risk["any_agent_death"].tolist(), strict=True))
+
+    def ood_score(self, features: Mapping[str, float]) -> float | None:
+        """How far the encounter is from training (``model.ood``): above 1 is out of it.
+
+        None when the artifact predates the detector, so the caller falls back to its own rule.
+        ``predictor.ood_score(features) > 1`` means trust Monte Carlo over the model here.
+        """
+        # Artifacts pickled before the detector existed lack the attribute altogether.
+        detector = self.__dict__.get("ood")
+        if detector is None:
+            return None
+        return float(detector.scores(encounter_frame(features))[0])
 
     def _contributions(self, encounter: pd.DataFrame) -> list[FeatureContribution]:
         # SHAP walks the same booster; one OpenMP thread for the same reason as above.
