@@ -6,7 +6,13 @@ from random import Random
 
 from ordem_tpk.rules.being import Being, Side, Status
 from ordem_tpk.rules.dice import roll_test
-from ordem_tpk.rules.effort_budget import TurnContext, play_plan, sanity_payer, start_turn
+from ordem_tpk.rules.effort_budget import (
+    TurnContext,
+    boost_attack,
+    play_plan,
+    sanity_payer,
+    start_turn,
+)
 from ordem_tpk.rules.policy import OPTIMAL, DecisionPolicy
 from ordem_tpk.rules.reactions import CombatReactions
 from ordem_tpk.rules.rituals import tick_sustained
@@ -194,6 +200,7 @@ def _take_attack_action(
         allies_standing=any(ally.is_active for ally in allies),
         sustaining=any(enemy.sustained and enemy.sustained.caster is attacker for enemy in enemies),
         policy=attacker.policy,
+        preview=lambda attack: boost_attack(attacker, attack, target, pay=False),
     )
     play_plan(TurnContext(rng, attacker, order, reactions), plan, target)
 

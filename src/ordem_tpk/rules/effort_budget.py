@@ -561,7 +561,11 @@ def _weapon_attack(context: TurnContext, target: Being) -> None:
     if being.powers.rituals:
         plan = TurnPlan(best_attack(being, target, being.policy))
     else:
-        plan = plan_turn(being, target, policy=being.policy)
+
+        def preview(attack: Attack) -> Attack:
+            return boost_attack(being, attack, target, pay=False)
+
+        plan = plan_turn(being, target, policy=being.policy, preview=preview)
     pay_effort(being, plan.effort_cost)
     _strike(context, plan.attack, target)
 

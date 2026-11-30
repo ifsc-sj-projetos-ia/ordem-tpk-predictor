@@ -62,10 +62,13 @@ modela:
 
 - **PE por combate:** cada agente começa o combate com o máximo de PE da classe (inicial +
   Presença, mais por nível + Presença). Gasta no máximo uma habilidade por turno.
-- **Ataque Especial:** se o acerto é improvável (abaixo de 50%), o combatente paga o passo mais
-  barato que torna o acerto provável, no teste; se nenhum passo chega lá, guarda o PE. Se o
-  acerto já é provável, paga o maior passo no dano. O passo mais barato sempre pode, mesmo
-  acima do limite de PE do turno (p. 23).
+- **Ataque Especial:** cada +5 do passo vai no teste ou no dano, como o livro deixa (p. 24).
+  O combatente compara toda divisão de todo passo que pode pagar, já contando as técnicas e
+  maldições que o ataque compraria (o +5 da Energética, por exemplo), e paga a de maior dano
+  esperado; se nenhuma rende mais que o ataque sem passo, guarda o PE. O passo mais barato
+  sempre pode, mesmo acima do limite de PE do turno (p. 23). Até a ADR 0015 o passo ia todo
+  num lado só e era escolhido sem a Energética, e um combatente de NEX 50% contra Defesa 38
+  guardava o PE e nunca acertava.
 - **Rituais:** com PE, o ocultista conjura o ritual de maior dano esperado no alvo (empate vai
   ao círculo maior), contando um sustentado como três golpes (a conjuração e os dois turnos que
   o alvo precisa, no mínimo, para passar dois testes seguidos). Ataca com a arma quando ela

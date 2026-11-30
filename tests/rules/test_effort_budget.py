@@ -114,9 +114,10 @@ def test_annihilator_spends_its_limit_on_one_attack() -> None:
     play_plan(
         TurnContext(Random(3), annihilator, order), plan_turn(annihilator, kerberos), kerberos
     )
-    # Ataque Especial +15 on the test (4), Letal (2), Destruidor (2). Letal twice would widen
-    # the range below the face the hit needs, and Perfurante is worthless on slashing.
-    assert annihilator.trail_state.spent == 8
+    # Ataque Especial +20 split +15 on the test and +5 on the damage (5), Letal (2), Destruidor
+    # (2). Letal twice would widen the range below the face the hit needs, and Perfurante is
+    # worthless on slashing.
+    assert annihilator.trail_state.spent == 9
 
 
 def test_wide_hits_a_second_enemy() -> None:

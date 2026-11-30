@@ -45,7 +45,7 @@ determinísticas e em NEX baixo quase aleatórias.
 | Alvo | inimigos de pé | menos os PV restantes |
 | Arma | ataques da ficha | dano esperado |
 | Ritual | rituais que rendem mais que a arma, mais "atacar" | dano esperado (atacar = dano da arma) |
-| Ataque Especial | "guardar o PE" e os passos que a regra de 50% consideraria (todos os de dano num acerto provável, o mais barato que torna o acerto provável num erro provável) | dano esperado |
+| Ataque Especial | "guardar o PE" e cada divisão (teste ou dano) de cada passo que dá para pagar (ADR 0015) | dano esperado, com as técnicas que o ataque compraria |
 | PE de trilha, cura, buffs, Cai Dentro, Inspirar Confiança | opções de valor positivo, mais "nada" (0) | PV esperados |
 | Reação defensiva | nada, esquiva, bloqueio, contra-ataque | PV salvos ou causados |
 

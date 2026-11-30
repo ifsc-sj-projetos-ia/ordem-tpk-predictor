@@ -143,8 +143,9 @@ def test_run_combat_seats_each_side_policy() -> None:
 
 
 def test_optimal_tactics_reproduce_the_greedy_simulator_exactly() -> None:
-    # Fingerprint of 60 generic-catalog combats recorded before rules.policy existed: λ = ∞
-    # must give the same outcomes, rounds and damage, combat for combat.
+    # Fingerprint of 60 generic-catalog combats: λ = ∞ must give the same outcomes, rounds and
+    # damage, combat for combat. Recorded before rules.policy existed; re-recorded when the
+    # Ataque Especial started splitting its +5s between test and damage (rulebook p. 24).
     catalog = load_catalog(
         CONFIGS / "rules.yaml", CONFIGS / "generic_threats.yaml", CONFIGS / "encounters.yaml"
     )
@@ -158,4 +159,4 @@ def test_optimal_tactics_reproduce_the_greedy_simulator_exactly() -> None:
         result = fight(Random(1000 + seed), catalog, spec)
         outcomes.append((result.tpk, result.rounds, result.agent_statuses, result.threat_damage))
     digest = hashlib.sha256(repr(outcomes).encode()).hexdigest()
-    assert digest == "0246fa90079c7c30808137ea64a8320b17125915a77ab63aed9adb1c5fc44eb8"
+    assert digest == "eb0209d38fe775eca2ea86f763a383c85c5633bab77d9fc7e406dbf36f85606d"

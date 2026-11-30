@@ -13,27 +13,28 @@ A ritual's base cost is its minimum, which the PE limit always allows (p. 23); a
 form (discente, verdadeiro) must fit the limit left this turn (p. 121), so the policy pays
 for the strongest form the limit allows.
 
-Ataque Especial policy (rulebook p. 24), one step per attack, paid from the turn's PE:
-- a likely miss (hit chance below ``LIKELY_HIT``) gets the cheapest step that makes the hit
-  likely, on the attack test; when no step can, the PE is kept for a target it can hit;
-- a likely hit gets the largest step on the damage roll, since the test needs no help.
+Ataque Especial policy (rulebook p. 24), one step per attack, paid from the turn's PE: each
++5 of the step goes on the attack test or on the damage roll, as the book allows, so every
+split of every affordable step is a candidate, scored by its expected damage after the
+paid techniques and curses the attack would buy (``preview``, e.g. Energética's +5 on the
+test). The best one is bought when it beats the plain attack; a hopeless attack (no split
+hurts more than none) keeps the PE.
 
 A finite ``DecisionPolicy`` (docs/adr/0013) draws each of these choices by softmax over the
 same expected damage: the weapon (``best_attack``), the ritual against the weapon attack,
-and the step against keeping the PE, among the steps the rule above would consider (every
-damage step on a likely hit, the cheapest step that makes the hit likely otherwise).
+and the step against keeping the PE, among every split of every affordable step.
 """
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
-from ordem_tpk.rules.attack import best_attack, expected_damage, hit_probability
+from ordem_tpk.rules.attack import best_attack, expected_damage
 from ordem_tpk.rules.being import Attack, Being
 from ordem_tpk.rules.policy import OPTIMAL_POLICY, DecisionPolicy
 from ordem_tpk.rules.powers import AttackBoost, DamageRitual
 from ordem_tpk.rules.rituals import PASSES_TO_END, expected_ritual_damage
 from ordem_tpk.rules.trail_runtime import can_spend, limit_left
 
-LIKELY_HIT = 0.5
 BASIC_FORM = "basic"
 SUSTAINED_STRIKES = 1 + PASSES_TO_END
 
@@ -48,15 +49,17 @@ class TurnPlan:
     ritual: DamageRitual | None = None
 
 
-def plan_turn(
+def plan_turn(  # noqa: PLR0913 - the turn's state, the policy and the boosts it previews
     attacker: Being,
     target: Being,
     *,
     allies_standing: bool = True,
     sustaining: bool = False,
     policy: DecisionPolicy = OPTIMAL_POLICY,
+    preview: Callable[[Attack], Attack] = lambda attack: attack,
 ) -> TurnPlan:
-    """A ritual or the best attack against ``target``, per the policies above.
+    """A ritual or the best attack against ``target``, per the policies above; ``preview``
+    adds the paid boosts the attack would buy, so a step is scored with them.
 
     ``plan_turn(combatant, zombie).effort_cost`` -> 2 when +5 turns a miss into a hit.
     """
@@ -67,31 +70,45 @@ def plan_turn(
     )
     if ritual is not None:
         return TurnPlan(attack, ritual.cost, ritual)
-    steps = affordable_steps(attacker)
-    if not steps:
-        return TurnPlan(attack)
-    if hit_probability(attack.check, target.defense) >= LIKELY_HIT:
-        plans = [TurnPlan(_with_damage_bonus(attack, s.bonus), s.cost) for s in steps]
-        step = max(steps, key=lambda option: option.bonus)
-        best = TurnPlan(_with_damage_bonus(attack, step.bonus), step.cost)
-        return _boost_or_keep(policy, TurnPlan(attack), best, plans, target)
-    reaching = [step for step in steps if _boosted_hit(attack, step, target) >= LIKELY_HIT]
-    if not reaching:
-        return TurnPlan(attack)
-    step = min(reaching, key=lambda option: option.cost)
-    best = TurnPlan(_with_test_bonus(attack, step.bonus), step.cost)
-    return _boost_or_keep(policy, TurnPlan(attack), best, [best], target)
+    plans = special_attack_plans(attack, affordable_steps(attacker))
+
+    def value(plan: TurnPlan) -> float:
+        return expected_damage(preview(plan.attack), target.defense, target.defenses)
+
+    return _step_or_keep(TurnPlan(attack), plans, value, policy)
 
 
-def _boost_or_keep(
-    policy: DecisionPolicy, plain: TurnPlan, best: TurnPlan, plans: list[TurnPlan], target: Being
+def _step_or_keep(
+    plain: TurnPlan,
+    plans: list[TurnPlan],
+    value: Callable[[TurnPlan], float],
+    policy: DecisionPolicy,
 ) -> TurnPlan:
-    """``best`` for an optimal policy; else a softmax draw over ``plans`` and ``plain``."""
+    """The best of ``plans`` when it beats ``plain`` (cheaper on a tie); else ``plain``. A
+    finite ``policy`` draws among ``plain`` and every plan instead."""
+    best = max(plans, key=lambda plan: (value(plan), -plan.effort_cost), default=plain)
+    if value(best) <= value(plain):
+        return plain
     if policy.optimal:
         return best
-    return policy.sample(
-        [plain, *plans], lambda plan: expected_damage(plan.attack, target.defense, target.defenses)
-    )
+    return policy.sample([plain, *plans], value)
+
+
+def special_attack_plans(attack: Attack, steps: Sequence[AttackBoost]) -> list[TurnPlan]:
+    """Every way to pay one of ``steps``: each +5 on the attack test or on the damage roll
+    (rulebook p. 24, "você pode aplicar cada bônus de +5 em ataque ou dano"). The smallest
+    step's bonus is the +5 that splits; ``affordable_steps`` always keeps it.
+
+    ``len(special_attack_plans(sword, [AttackBoost(5, 2, 5)])) == 2`` (+0/+5, +5/+0)
+    """
+    if not steps:
+        return []
+    size = min(step.bonus for step in steps)
+    return [
+        TurnPlan(_with_damage_bonus(_with_test_bonus(attack, on_test), s.bonus - on_test), s.cost)
+        for s in steps
+        for on_test in range(0, s.bonus + 1, size)
+    ]
 
 
 def choose_ritual(  # noqa: PLR0913 - the turn's state plus the policy that weighs it
@@ -167,10 +184,6 @@ def expected_turn_damage(attacker: Being, target: Being, allies_standing: bool =
     if plan.ritual is not None:
         return expected_ritual_damage(plan.ritual, attacker.powers.ritual_dc, target)
     return expected_damage(plan.attack, target.defense, target.defenses)
-
-
-def _boosted_hit(attack: Attack, step: AttackBoost, target: Being) -> float:
-    return hit_probability(_with_test_bonus(attack, step.bonus).check, target.defense)
 
 
 def _with_test_bonus(attack: Attack, bonus: int) -> Attack:
