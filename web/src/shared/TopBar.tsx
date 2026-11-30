@@ -14,7 +14,7 @@ export function TopBar({ mocked }: { mocked: boolean }) {
       <h1 className="flex min-w-0 items-baseline gap-3 font-text text-small leading-none tracking-normal whitespace-nowrap">
         <span className="font-black tracking-[0.16em] uppercase">Ordem · TPK</span>
         <span className="truncate font-normal text-muted max-sm:hidden">
-          risco de TPK em Ordem Paranormal
+          previsão de TPK em Ordem Paranormal
         </span>
       </h1>
       {mocked && (

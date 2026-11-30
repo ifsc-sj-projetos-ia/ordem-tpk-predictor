@@ -17,7 +17,7 @@ import { usePrediction, useSimulation } from "./usePrediction";
 export function CalculatorPage() {
   const backend = useBackend();
   useEffect(() => {
-    document.title = "Ordem · TPK: calculadora de risco para mestres de Ordem Paranormal";
+    document.title = "Ordem · TPK: previsão de risco de TPK para mestres de Ordem Paranormal";
   }, []);
   return (
     // The app fills the viewport on a desktop and never scrolls as a page: only the threat
