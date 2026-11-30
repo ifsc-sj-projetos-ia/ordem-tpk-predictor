@@ -5,13 +5,23 @@ expectations. Nothing measured during combat may leak in, or the model would lea
 """
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from statistics import fmean
 
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
+from ordem_tpk.model.mechanics_features import (
+    first_aid_chance,
+    healing_per_scene,
+    reaction_damage_saved,
+    surprise_flags,
+    trail_damage_per_round,
+)
 from ordem_tpk.rules.agents import AgentBuild
-from ordem_tpk.rules.being import Being
+from ordem_tpk.rules.being import Being, Side
 from ordem_tpk.rules.combat import DEFAULT_MAX_ROUNDS
+from ordem_tpk.rules.healing import CareRules
 from ordem_tpk.rules.policy import OPTIMAL
+from ordem_tpk.rules.reactions import ReactionRules
 from ordem_tpk.rules.tactics import expected_turn_damage
 from ordem_tpk.rules.threats import ThreatSpec
 
@@ -24,6 +34,16 @@ ROUNDS_CAP = float(DEFAULT_MAX_ROUNDS)
 # λ = ∞ as a feature value: at 50 the softmax already takes an option worth 10% less than
 # the best one less than 1% of the time, and a finite number keeps every estimator usable.
 TACTICS_FEATURE_CAP = 50.0
+
+
+@dataclass(frozen=True)
+class TableRules:
+    """What the encounter's table plays besides the beings: the side surprised (None for
+    neither) and the reaction and care rules of the catalog (None leaves them out)."""
+
+    surprise: Side | None = None
+    reactions: ReactionRules | None = None
+    care: CareRules | None = None
 
 
 def damage_per_round(attackers: Sequence[Being], targets: Sequence[Being]) -> float:
@@ -62,9 +82,11 @@ def encounter_features(
     *,
     party_tactics: float = OPTIMAL,
     gm_tactics: float = OPTIMAL,
+    table: TableRules = TableRules(),
 ) -> dict[str, float]:
-    """Every FEATURE_COLUMNS value for one encounter, from fresh (full HP) beings and the
-    tactics level (λ, rules.policy) each side plays at, capped at ``TACTICS_FEATURE_CAP``.
+    """Every FEATURE_COLUMNS value for one encounter, from fresh (full HP) beings, the
+    tactics level (λ, rules.policy) each side plays at, capped at ``TACTICS_FEATURE_CAP``,
+    and the ``table`` rules the mechanics features read.
 
     ``encounter_features([(build, build_agent(build, levels))], [(spec, spawn_threat(spec))])``
     """
@@ -80,6 +102,7 @@ def encounter_features(
     features |= _balance_features(features)
     features["party_tactics"] = min(party_tactics, TACTICS_FEATURE_CAP)
     features["gm_tactics"] = min(gm_tactics, TACTICS_FEATURE_CAP)
+    features |= _mechanics_features(agents, enemies, table)
     return {column: features[column] for column in FEATURE_COLUMNS}
 
 
@@ -122,4 +145,16 @@ def _balance_features(features: dict[str, float]) -> dict[str, float]:
         "rounds_for_party_to_drop_threats": rounds_to_drop(
             features["threat_hit_points_total"], features["party_damage_per_round"]
         ),
+    }
+
+
+def _mechanics_features(
+    agents: Sequence[Being], enemies: Sequence[Being], table: TableRules
+) -> dict[str, float]:
+    return {
+        "party_trail_damage_per_round": trail_damage_per_round(agents, enemies),
+        "party_healing_per_scene": healing_per_scene(agents),
+        "party_first_aid_chance": first_aid_chance(agents, table.care),
+        "reaction_damage_saved_per_round": reaction_damage_saved(agents, enemies, table.reactions),
+        **surprise_flags(table.surprise),
     }

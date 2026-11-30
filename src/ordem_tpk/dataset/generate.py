@@ -22,7 +22,7 @@ from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.dataset.perturbation import perturb_catalog
 from ordem_tpk.dataset.sampling import EncounterSpec, sample_encounter
 from ordem_tpk.dataset.settings import BoundarySampling, SamplingSettings
-from ordem_tpk.model.features import PartyMember, ThreatMember, encounter_features
+from ordem_tpk.model.features import PartyMember, TableRules, ThreatMember, encounter_features
 from ordem_tpk.rules.agents import build_agent
 from ordem_tpk.rules.combat import CombatResult, run_combat
 from ordem_tpk.rules.reactions import CombatReactions
@@ -91,13 +91,15 @@ def build_encounter(
 
 
 def spec_features(catalog: Catalog, spec: EncounterSpec) -> dict[str, float]:
-    """The model features of ``spec``: its fresh beings plus both sides' tactics.
+    """The model features of ``spec``: its fresh beings, both sides' tactics, its surprised
+    side and the catalog's reaction and care rules.
 
     ``spec_features(catalog, spec)["party_tactics"]``
     """
     party, threats = build_encounter(catalog, spec)
+    table = TableRules(spec.surprise, catalog.reaction_rules, catalog.care_rules)
     return encounter_features(
-        party, threats, party_tactics=spec.party_tactics, gm_tactics=spec.gm_tactics
+        party, threats, party_tactics=spec.party_tactics, gm_tactics=spec.gm_tactics, table=table
     )
 
 

@@ -7,6 +7,7 @@ from ordem_tpk.dataset.schema import FEATURE_COLUMNS
 from ordem_tpk.model.features import (
     ROUNDS_CAP,
     PartyMember,
+    TableRules,
     ThreatMember,
     damage_per_round,
     encounter_features,
@@ -14,6 +15,7 @@ from ordem_tpk.model.features import (
 )
 from ordem_tpk.rules.agents import AgentBuild, ClassRules, WeaponSpec, build_agent
 from ordem_tpk.rules.attack import expected_damage
+from ordem_tpk.rules.being import Side
 from ordem_tpk.rules.damage import DamageComponent
 from ordem_tpk.rules.powers import DamageRitual, Powers
 from ordem_tpk.rules.rituals import expected_ritual_damage
@@ -25,6 +27,7 @@ from tests.tiny_catalog import (
     NEX_LEVELS,
     OCCULTIST,
     PISTOL,
+    REACTION_RULES,
     SWORD,
     ZOMBIE,
 )
@@ -46,6 +49,16 @@ def threat(spec: ThreatSpec, instance: int = 1) -> ThreatMember:
 def test_features_have_exactly_the_schema_columns() -> None:
     features = encounter_features([member(COMBATANT, SWORD, 10)], [threat(ZOMBIE)])
     assert list(features) == list(FEATURE_COLUMNS)
+
+
+def test_mechanics_features_read_the_table_rules() -> None:
+    party, threats = [member(COMBATANT, SWORD, 10)], [threat(ZOMBIE)]
+    bare = encounter_features(party, threats)
+    table = TableRules(Side.PARTY, REACTION_RULES)
+    surprised = encounter_features(party, threats, table=table)
+    assert (bare["party_surprised"], surprised["party_surprised"]) == (0, 1)
+    assert bare["reaction_damage_saved_per_round"] == 0
+    assert bare["party_first_aid_chance"] == 0
 
 
 def test_party_and_threat_aggregates() -> None:

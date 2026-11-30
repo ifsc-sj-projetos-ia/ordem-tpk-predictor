@@ -25,11 +25,28 @@ ROUNDS_TO_DROP: tuple[str, ...] = (
     "rounds_for_threats_to_drop_party",
     "rounds_for_party_to_drop_threats",
 )
+# The mechanics features (docs/adr/0014); the first two read both sides of the fight.
+CROSS_SIDE_MECHANICS: tuple[str, ...] = (
+    "party_trail_damage_per_round",
+    "reaction_damage_saved_per_round",
+)
+MECHANICS: tuple[str, ...] = (
+    *CROSS_SIDE_MECHANICS,
+    "party_healing_per_scene",
+    "party_first_aid_chance",
+    "party_surprised",
+    "threats_surprised",
+)
 # Engineered features: everything computed from two sides of the fight at once.
-ENGINEERED: tuple[str, ...] = (*RULEBOOK_RATIO, *EXPECTED_DAMAGE, *ROUNDS_TO_DROP)
+ENGINEERED: tuple[str, ...] = (
+    *RULEBOOK_RATIO,
+    *EXPECTED_DAMAGE,
+    *ROUNDS_TO_DROP,
+    *CROSS_SIDE_MECHANICS,
+)
 
 # docs/requisitos.md RF17 asks for the ladder ratio -> + HP and Defense -> + expected
-# damage -> all; the last two variants isolate the engineered features.
+# damage -> all; the next two isolate the engineered features, the last the mechanics ones.
 ABLATION_FEATURE_SETS: Mapping[str, tuple[str, ...]] = {
     "only_rulebook_ratio": RULEBOOK_RATIO,
     "ratio_hit_points_defense": (*RULEBOOK_RATIO, *HIT_POINTS_AND_DEFENSE),
@@ -40,6 +57,7 @@ ABLATION_FEATURE_SETS: Mapping[str, tuple[str, ...]] = {
     ),
     "only_raw_party_threat_stats": tuple(c for c in FEATURE_COLUMNS if c not in ENGINEERED),
     "without_rounds_to_drop": tuple(c for c in FEATURE_COLUMNS if c not in ROUNDS_TO_DROP),
+    "without_mechanics": tuple(c for c in FEATURE_COLUMNS if c not in MECHANICS),
     "all_features": FEATURE_COLUMNS,
 }
 

@@ -27,6 +27,13 @@ FEATURE_COLUMNS: tuple[str, ...] = (
     "rounds_for_party_to_drop_threats",  # threat HP total / party damage per round
     "party_tactics",  # softmax precision λ of the agents' choices (docs/adr/0013), capped
     "gm_tactics",  # softmax precision λ of the threats' choices, capped
+    # Mechanics the HP and damage columns miss (model/mechanics_features, docs/adr/0014).
+    "party_trail_damage_per_round",  # expected, of trail purchases past the main action
+    "party_healing_per_scene",  # expected HP healing rituals and Paramédico put back
+    "party_first_aid_chance",  # best chance to pass first aid against the base DC
+    "reaction_damage_saved_per_round",  # expected, kept off by dodge and block
+    "party_surprised",  # 1 when the party starts surprised (rulebook p. 83)
+    "threats_surprised",  # 1 when the threats start surprised
 )
 
 LABEL_COLUMNS: tuple[str, ...] = ("tpk", "any_agent_death")
@@ -69,6 +76,12 @@ TPK_RISK_DIRECTION: dict[str, int] = {
     # Left to the model until the sensitivity pilot (reports/policy_sensitivity) settles a sign.
     "party_tactics": 0,
     "gm_tactics": 0,
+    "party_trail_damage_per_round": -1,
+    "party_healing_per_scene": -1,
+    "party_first_aid_chance": -1,
+    "reaction_damage_saved_per_round": -1,
+    "party_surprised": 1,
+    "threats_surprised": -1,
 }
 
 # "At least one agent dies" has its own directions: a bigger party gives the threats more

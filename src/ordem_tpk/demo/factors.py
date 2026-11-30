@@ -34,6 +34,14 @@ def _play_level(tactics: float) -> str:
     return next((name for top, name in PLAY_LEVELS if tactics < top), "otimizada")
 
 
+def _percent(share: float) -> str:
+    return str(round(100 * share))
+
+
+def _yes_no(flag: float) -> str:
+    return "sim" if flag else "não"
+
+
 # feature -> (sentence template with {value}, how to print the value)
 FACTOR_SENTENCES: Mapping[str, tuple[str, Callable[[float], str]]] = {
     "rounds_for_threats_to_drop_party": (
@@ -64,6 +72,18 @@ FACTOR_SENTENCES: Mapping[str, tuple[str, Callable[[float], str]]] = {
     "nex_mean": ("O NEX médio do grupo é {value}%", _whole),
     "party_tactics": ("Os agentes jogam de forma {value}", _play_level),
     "gm_tactics": ("O mestre joga as ameaças de forma {value}", _play_level),
+    "party_trail_damage_per_round": (
+        "As trilhas somam cerca de {value} de dano por rodada",
+        _one_place,
+    ),
+    "party_healing_per_scene": ("O grupo cura cerca de {value} PV na cena", _whole),
+    "party_first_aid_chance": ("O melhor socorrista passa em {value}% das vezes", _percent),
+    "reaction_damage_saved_per_round": (
+        "Esquiva e bloqueio evitam cerca de {value} de dano por rodada",
+        _one_place,
+    ),
+    "party_surprised": ("Grupo surpreendido: {value}", _yes_no),
+    "threats_surprised": ("Ameaças surpreendidas: {value}", _yes_no),
 }
 
 

@@ -73,6 +73,24 @@ bounds:
   gm_tactics:
     low: 1.0162
     high: 50.0
+  party_trail_damage_per_round:
+    low: 0.0
+    high: 403.6981
+  party_healing_per_scene:
+    low: 0.0
+    high: 330.0
+  party_first_aid_chance:
+    low: 0.0
+    high: 0.9984
+  reaction_damage_saved_per_round:
+    low: 0.0
+    high: 36.9664
+  party_surprised:
+    low: 0.0
+    high: 1.0
+  threats_surprised:
+    low: 0.0
+    high: 1.0
 maxima:
   party_size: 5.0
   nex_mean: 99.0
@@ -96,3 +114,9 @@ maxima:
   rounds_for_party_to_drop_threats: 100.0
   party_tactics: 50.0
   gm_tactics: 50.0
+  party_trail_damage_per_round: 887.5424
+  party_healing_per_scene: 412.5
+  party_first_aid_chance: 0.9997
+  reaction_damage_saved_per_round: 69.5715
+  party_surprised: 1.0
+  threats_surprised: 1.0

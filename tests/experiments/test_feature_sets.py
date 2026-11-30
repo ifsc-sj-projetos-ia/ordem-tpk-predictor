@@ -4,6 +4,7 @@ import pytest
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
 from ordem_tpk.experiments.feature_sets import (
     ABLATION_FEATURE_SETS,
+    MECHANICS,
     ROUNDS_TO_DROP,
     mask_features,
 )
@@ -23,6 +24,11 @@ def test_every_feature_set_names_contract_columns() -> None:
 def test_without_rounds_drops_exactly_the_two_engineered_rounds() -> None:
     kept = ABLATION_FEATURE_SETS["without_rounds_to_drop"]
     assert set(FEATURE_COLUMNS) - set(kept) == set(ROUNDS_TO_DROP)
+
+
+def test_without_mechanics_drops_exactly_the_mechanics_features() -> None:
+    kept = ABLATION_FEATURE_SETS["without_mechanics"]
+    assert set(FEATURE_COLUMNS) - set(kept) == set(MECHANICS)
 
 
 def test_raw_stats_exclude_every_cross_side_feature() -> None:

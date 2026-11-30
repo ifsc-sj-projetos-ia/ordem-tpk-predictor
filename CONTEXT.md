@@ -150,6 +150,19 @@ Mecânicas que o simulador não modela; a demo as lista no aviso fixo (RF01.e).
 | Veredito (tranquilo, tenso, perigoso, mortal) | `verdict` | Palavra e cor da faixa de P(TPK): <5%, 5–15%, 15–35%, >35% (RF01.b) |
 | "x em 100 combates" | `natural_frequency` | Probabilidade dita como frequência (RF01.a) |
 
+## Features de mecânica
+
+Resumos das mecânicas que PV, dano e VD não mostram, calculados da ficha sem simular (ADR 0014).
+
+| Termo | Nome no código | Significado |
+|---|---|---|
+| Regras da mesa | `TableRules` | Lado surpreendido e regras de reação e cuidado do catálogo que as features leem |
+| Dano extra das trilhas | `party_trail_damage_per_round` | Dano esperado que as compras de trilha somam à rodada depois da ação principal, dentro do limite de PE |
+| Cura na cena | `party_healing_per_scene` | PV esperados que rituais de cura e Paramédico devolvem em `SCENE_ROUNDS` rodadas |
+| Chance de primeiros socorros | `party_first_aid_chance` | Chance do melhor socorrista do grupo passar na DT base |
+| Dano evitado por reação | `reaction_damage_saved_per_round` | Dano esperado que esquiva e bloqueio tiram por rodada |
+| Lado surpreendido | `party_surprised`, `threats_surprised` | 1 para o lado que começa surpreendido |
+
 ## Registro de runs
 
 | Termo | Nome no código | Significado |

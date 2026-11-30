@@ -179,6 +179,12 @@ FEATURE_LABELS: Mapping[str, str] = {
     "rounds_for_party_to_drop_threats": "Rodadas para o grupo derrubar as ameaças",
     "party_tactics": "Nível de jogo dos agentes",
     "gm_tactics": "Nível de jogo do mestre",
+    "party_trail_damage_per_round": "Dano extra das trilhas por rodada",
+    "party_healing_per_scene": "Cura do grupo na cena",
+    "party_first_aid_chance": "Chance de primeiros socorros",
+    "reaction_damage_saved_per_round": "Dano evitado por esquiva e bloqueio",
+    "party_surprised": "Grupo surpreendido",
+    "threats_surprised": "Ameaças surpreendidas",
 }
 
 # Model names as reports/metrics.json keys them; established ML names stay in English.
