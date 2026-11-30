@@ -4,9 +4,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from random import Random
 
-from ordem_tpk.rules.attack import best_attack, resolve_attack
+from ordem_tpk.rules.attack import resolve_attack
 from ordem_tpk.rules.being import Being, Side, Status
 from ordem_tpk.rules.dice import roll_test
+from ordem_tpk.rules.tactics import plan_turn
 from ordem_tpk.rules.wounds import begin_turn
 
 TargetPolicy = Callable[[Being, Sequence[Being], Random], Being]
@@ -104,7 +105,9 @@ def _take_attack_action(
 ) -> None:
     enemies = [being for being in order if being.side is not attacker.side and being.is_active]
     target = choose_target(attacker, enemies, rng)
-    resolve_attack(rng, best_attack(attacker, target), target)
+    plan = plan_turn(attacker, target)
+    attacker.effort_points -= plan.effort_cost
+    resolve_attack(rng, plan.attack, target)
 
 
 def _side_down(beings: Sequence[Being], side: Side) -> bool:

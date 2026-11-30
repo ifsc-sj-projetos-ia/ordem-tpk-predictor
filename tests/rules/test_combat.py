@@ -11,6 +11,7 @@ from ordem_tpk.rules.combat import (
     target_lowest_hit_points,
 )
 from ordem_tpk.rules.damage import DamageComponent
+from ordem_tpk.rules.powers import AttackBoost, Powers
 from tests.fakes import ScriptedRandom
 
 HEAVY_BLOW = Attack("blow", 1, CheckBonus(5, 50), (DamageComponent(10, 10, 100, "impact"),))
@@ -45,6 +46,16 @@ def test_overwhelming_party_never_suffers_tpk() -> None:
         threats = [make_being("rat", Side.THREATS, FEEBLE_BLOW, max_hit_points=5)]
         result = run_combat(Random(seed), party, threats)
         assert (result.tpk, result.agent_deaths, result.rounds) == (False, 0, 1)
+
+
+def test_agent_pays_ataque_especial_from_its_effort() -> None:
+    sword = Attack("sword", 1, CheckBonus(1, 0), (DamageComponent(1, 8, 0, "slashing"),))
+    powers = Powers(max_effort_points=4, effort_limit=2, special_attack=(AttackBoost(5, 2, 10),))
+    agent = replace(make_being("agent", Side.PARTY, sword), powers=powers)
+    # 1d20 vs Defense 15 is a likely miss that +10 fixes: two attacks spend all 4 PE.
+    threat = make_being("ghoul", Side.THREATS, FEEBLE_BLOW, max_hit_points=1000)
+    run_combat(Random(3), [agent], [threat], max_rounds=3)
+    assert agent.effort_points == 0
 
 
 def test_combat_without_hits_ends_in_stalemate() -> None:

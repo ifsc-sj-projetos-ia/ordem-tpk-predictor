@@ -15,10 +15,11 @@ from ordem_tpk.catalog.fields import (
 )
 from ordem_tpk.catalog.generic import GENERIC_ID_PREFIX
 from ordem_tpk.catalog.model import Catalog
-from ordem_tpk.catalog.powers import PowersSection, parse_powers
+from ordem_tpk.catalog.powers import PowersSection, parse_powers, with_powers
 from ordem_tpk.rules.agents import ClassRules, ProtectionSpec, WeaponSpec
 from ordem_tpk.rules.being import Attack, CheckBonus
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
+from ordem_tpk.rules.powers import AttackBoost, ClassPowers
 from ordem_tpk.rules.threats import ThreatSpec
 
 # Shields need heavy protection proficiency even though their category is 1 (rulebook p. 62).
@@ -92,6 +93,7 @@ def parse_class(name: str, entry: object) -> ClassRules:
     where = f"classes.{name}"
     fields = require_mapping(entry, where)
     hit_points = require_mapping(require_key(fields, "hit_points", where), f"{where}.hit_points")
+    effort = require_mapping(require_key(fields, "effort_points", where), f"{where}.effort_points")
     proficiencies = require_list(require_key(fields, "proficiencies", where), where)
     return ClassRules(
         name=name,
@@ -104,6 +106,23 @@ def parse_class(name: str, entry: object) -> ClassRules:
         proficiencies=frozenset(
             require_str(item, f"{where}.proficiencies[]") for item in proficiencies
         ),
+        powers=ClassPowers(
+            effort_initial=_threat_int(effort, "initial", f"{where}.effort_points"),
+            effort_per_level=_threat_int(effort, "per_level", f"{where}.effort_points"),
+            special_attack=_parse_special_attack(fields, where),
+        ),
+    )
+
+
+def _parse_special_attack(fields: Mapping[str, Any], where: str) -> tuple[AttackBoost, ...]:
+    steps = require_list(fields.get("special_attack", []), f"{where}.special_attack")
+    return tuple(
+        AttackBoost(
+            from_nex=_threat_int(step, "from_nex", f"{where}.special_attack[]"),
+            cost=_threat_int(step, "cost", f"{where}.special_attack[]"),
+            bonus=_threat_int(step, "bonus", f"{where}.special_attack[]"),
+        )
+        for step in (require_mapping(item, f"{where}.special_attack[]") for item in steps)
     )
 
 
@@ -379,7 +398,7 @@ def build_catalog(
         )
     return Catalog(
         nex_levels=rules.nex_levels,
-        classes=rules.classes,
+        classes={name: with_powers(rules, powers) for name, rules in rules.classes.items()},
         weapons=rules.weapons,
         protections=rules.protections,
         threats=threats,

@@ -12,6 +12,7 @@ from ordem_tpk.catalog.parsing import (
 )
 from ordem_tpk.rules.being import Attack, CheckBonus
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
+from ordem_tpk.rules.powers import AttackBoost, ClassPowers
 
 # Made-up numbers throughout: real stat blocks never enter the repo (docs/adr/0001).
 
@@ -22,7 +23,9 @@ def rules_doc() -> dict[str, Any]:
         "classes": {
             "fighter": {
                 "hit_points": {"initial": 21, "per_level": 5},
+                "effort_points": {"initial": 3, "per_level": 2},
                 "proficiencies": ["simple_weapons", "tactical_weapons"],
+                "special_attack": [{"from_nex": 10, "cost": 2, "bonus": 4}],
             }
         },
         "defense": {"base": 11},
@@ -111,6 +114,7 @@ def test_class_progression_and_proficiencies() -> None:
     fighter = parse_rules(rules_doc()).classes["fighter"]
     assert (fighter.hit_points_initial, fighter.hit_points_per_level) == (21, 5)
     assert fighter.proficiencies == {"simple_weapons", "tactical_weapons"}
+    assert fighter.powers == ClassPowers(3, 2, (AttackBoost(10, 2, 4),))
 
 
 def test_weapons_get_proficiency_from_tactical_flag() -> None:

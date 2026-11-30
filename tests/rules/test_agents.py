@@ -12,6 +12,7 @@ from ordem_tpk.rules.agents import (
 )
 from ordem_tpk.rules.being import CheckBonus, Side
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
+from ordem_tpk.rules.powers import AttackBoost, ClassPowers
 from ordem_tpk.rules.threats import ThreatSpec, spawn_threat
 
 NEX_LEVELS = [5, 10, 15, 20, 25]
@@ -131,6 +132,14 @@ def test_partial_overrides_keep_the_other_formulas() -> None:
 def test_rulebook_agent_ignores_overrides() -> None:
     build = make_build(overrides=StatOverrides(max_hit_points=99))
     assert rulebook_agent(build, NEX_LEVELS).max_hit_points == 28
+
+
+def test_agent_powers_come_from_class_and_nex() -> None:
+    powers = ClassPowers(2, 2, (AttackBoost(5, 2, 5),), effort_limits=((5, 1), (10, 2)))
+    combatant = ClassRules("combatant", 20, 4, COMBATANT.proficiencies, powers)
+    agent = build_agent(make_build(combatant), NEX_LEVELS)
+    # NEX 10, Presence 1: (2 + 1) + (2 + 1) PE, limit 2.
+    assert (agent.effort_points, agent.powers.effort_limit) == (6, 2)
 
 
 def test_override_to_zero_hit_points_is_rejected() -> None:

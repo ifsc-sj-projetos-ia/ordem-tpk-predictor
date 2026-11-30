@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
+from ordem_tpk.rules.powers import Powers
 
 
 class Side(Enum):
@@ -62,7 +63,10 @@ class Being:
     defenses: DamageDefenses = field(default_factory=DamageDefenses)
     reflexes: CheckBonus = field(kw_only=True)
     will: CheckBonus = field(kw_only=True)
+    powers: Powers = field(default_factory=Powers, kw_only=True)
     hit_points: int = field(init=False)
+    # PE left in this combat: every combat starts with a fresh being at its maximum.
+    effort_points: int = field(init=False)
     status: Status = field(init=False, default=Status.ACTIVE)
     dying_turns: int = field(init=False, default=0)
 
@@ -73,6 +77,7 @@ class Being:
                 f"for being {self.name!r}"
             )
         self.hit_points = self.max_hit_points
+        self.effort_points = self.powers.max_effort_points
 
     @property
     def is_active(self) -> bool:

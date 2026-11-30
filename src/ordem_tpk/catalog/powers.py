@@ -1,7 +1,7 @@
 """Turn the parsed configs/powers.yaml into rules-domain specs (pure: no file I/O)."""
 
 from collections.abc import Callable, Collection, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from ordem_tpk.catalog.fields import (
@@ -13,6 +13,7 @@ from ordem_tpk.catalog.fields import (
 )
 from ordem_tpk.rules.agents import (
     MODIFICATION_TARGETS,
+    ClassRules,
     ProtectionModification,
     WeaponModification,
 )
@@ -27,6 +28,17 @@ class PowersSection:
 
     weapon_modifications: Mapping[str, WeaponModification] = field(default_factory=dict)
     protection_modifications: Mapping[str, ProtectionModification] = field(default_factory=dict)
+    # (from_nex, PE limit per turn) in ascending NEX (rulebook p. 23).
+    effort_limits: tuple[tuple[int, int], ...] = ()
+
+
+def with_powers(class_rules: ClassRules, powers: PowersSection) -> ClassRules:
+    """``class_rules`` with the powers.yaml numbers every class shares, such as the PE limit.
+
+    ``with_powers(combatant, parse_powers(doc)).powers.effort_limits[0] == (5, 1)``
+    """
+    class_powers = replace(class_rules.powers, effort_limits=powers.effort_limits)
+    return replace(class_rules, powers=class_powers)
 
 
 def parse_powers(doc: object) -> PowersSection:
@@ -42,7 +54,17 @@ def parse_powers(doc: object) -> PowersSection:
         protection_modifications=_by_id(
             powers.get("protection_modifications", []), parse_protection_modification
         ),
+        effort_limits=_effort_limits(require_key(powers, "effort_limit_per_turn", "powers")),
     )
+
+
+def _effort_limits(entries: object) -> tuple[tuple[int, int], ...]:
+    where = "effort_limit_per_turn"
+    steps = [require_mapping(entry, f"{where}[]") for entry in require_list(entries, where)]
+    limits = tuple((_int(step, "from_nex", where), _int(step, "limit", where)) for step in steps)
+    if list(limits) != sorted(limits):
+        raise ValueError(f"{where} must ascend by from_nex; got {list(limits)}")
+    return limits
 
 
 def _by_id[T](entries: object, parse: Callable[[Mapping[str, Any], str], T]) -> dict[str, T]:

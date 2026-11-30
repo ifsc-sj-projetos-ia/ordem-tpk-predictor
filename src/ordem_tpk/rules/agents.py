@@ -6,6 +6,7 @@ from typing import Any
 
 from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
+from ordem_tpk.rules.powers import ClassPowers, agent_powers
 
 STRENGTH_DAMAGE_KINDS = frozenset({"melee", "thrown"})
 # Ammunition the "bullets" modifications fit: not arrows, not shotgun shells (rulebook p. 60).
@@ -16,12 +17,13 @@ MODIFICATION_TARGETS = frozenset({"melee", "firing", "firearm", "bullets"})
 
 @dataclass(frozen=True)
 class ClassRules:
-    """Per-class progression numbers from configs/rules.yaml."""
+    """Per-class progression numbers from configs/rules.yaml and configs/powers.yaml."""
 
     name: str
     hit_points_initial: int
     hit_points_per_level: int
     proficiencies: frozenset[str]
+    powers: ClassPowers = field(default_factory=ClassPowers)
 
 
 @dataclass(frozen=True)
@@ -133,11 +135,19 @@ def hit_points_at(class_rules: ClassRules, vigor: int, nex: int, nex_levels: Seq
     >>> hit_points_at(combatant, vigor=2, nex=10, nex_levels=[5, 10, 15])
     28
     """
+    first = class_rules.hit_points_initial + vigor
+    return first + levels_after_first(nex, nex_levels) * (class_rules.hit_points_per_level + vigor)
+
+
+def levels_after_first(nex: int, nex_levels: Sequence[int]) -> int:
+    """How many NEX levels the agent gained after the first one (NEX 5%).
+
+    >>> levels_after_first(15, [5, 10, 15])
+    2
+    """
     if nex not in nex_levels:
         raise ValueError(f"nex must be one of {list(nex_levels)}, got {nex!r}")
-    levels_after_first = list(nex_levels).index(nex)
-    first = class_rules.hit_points_initial + vigor
-    return first + levels_after_first * (class_rules.hit_points_per_level + vigor)
+    return list(nex_levels).index(nex)
 
 
 def weapon_attack(build: AgentBuild) -> Attack:
@@ -252,6 +262,12 @@ def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: i
         reflexes=CheckBonus(attributes["agility"], build.grades.get("reflexes", 0)),
         will=CheckBonus(attributes["presence"], build.grades.get("will", 0)),
         defenses=DamageDefenses(resistances=resistances),
+        powers=agent_powers(
+            build.class_rules.powers,
+            build.nex,
+            levels_after_first(build.nex, nex_levels),
+            attributes,
+        ),
     )
 
 
