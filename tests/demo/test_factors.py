@@ -1,5 +1,5 @@
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS
-from ordem_tpk.presentation.factors import factor_effect, factor_fact, why_lines
+from ordem_tpk.demo.factors import factor_effect, factor_fact, why_lines
 
 FEATURES = {column: 1.0 for column in FEATURE_COLUMNS} | {
     "rounds_for_threats_to_drop_party": 2.44,

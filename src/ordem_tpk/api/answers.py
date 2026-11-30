@@ -11,6 +11,7 @@ from ordem_tpk.api import schemas
 from ordem_tpk.api.context import ApiContext
 from ordem_tpk.dataset.sampling import EncounterSpec
 from ordem_tpk.demo.encounter_form import EncounterAssessment, assess_encounter
+from ordem_tpk.demo.factors import factor_effect, factor_fact
 from ordem_tpk.demo.labels import BALANCE_LABELS, FEATURE_LABELS, label
 from ordem_tpk.demo.messages import (
     OUTSIDE_TRAINING_NOTICE,
@@ -21,7 +22,6 @@ from ordem_tpk.demo.messages import (
 )
 from ordem_tpk.demo.risk import RiskEstimate, predict_or_notice
 from ordem_tpk.demo.simulation import estimate_by_simulation
-from ordem_tpk.presentation.factors import factor_effect, factor_fact
 from ordem_tpk.sheets.training_region import (
     nex_spread_reasons,
     out_of_training_lines,

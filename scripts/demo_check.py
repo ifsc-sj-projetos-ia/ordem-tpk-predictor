@@ -11,12 +11,12 @@ import time
 from pathlib import Path
 
 from ordem_tpk.dataset.sampling import EncounterSpec
+from ordem_tpk.demo.checks import Check, exit_status, report_line, run_checks
 from ordem_tpk.demo.encounter_form import assess_encounter
 from ordem_tpk.demo.files import load_demo_context
 from ordem_tpk.demo.formatting import format_probability, format_seconds
 from ordem_tpk.demo.simulation import estimate_by_simulation
 from ordem_tpk.demo.sources import DemoContext, catalog_source
-from ordem_tpk.presentation.checks import Check, exit_status, report_line, run_checks
 from ordem_tpk.presentation.scoreboard import build_scoreboard
 from ordem_tpk.presentation.script import (
     PresentationScript,

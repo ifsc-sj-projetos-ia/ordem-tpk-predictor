@@ -1,6 +1,6 @@
 from collections import deque
 
-from ordem_tpk.presentation.checks import CheckResult, exit_status, report_line, run_checks
+from ordem_tpk.demo.checks import CheckResult, exit_status, report_line, run_checks
 
 
 class SteppingClock:
