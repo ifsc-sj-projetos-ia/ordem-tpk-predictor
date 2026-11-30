@@ -154,9 +154,9 @@ medida em PV perdidos; as partes somam 1, ou ficam todas em 0 se ninguém levou 
 Parties e cenários prontos (RF03): `{"parties": [{"id", "label", "nex", "party": [AgentSheet], "iconic"}],
 "scenarios": [{"id", "label", "threats": [ThreatPick]}]}`.
 
-As parties icônicas (agentes oficiais das campanhas, ADR 0006) vêm primeiro, com `"iconic": true`
-e cada ficha com `"portrait"` (`/art/agents/<id>.webp`). Nas parties genéricas as duas chaves ficam
-de fora.
+Todas as parties são icônicas (agentes oficiais das campanhas, ADR 0006): vêm com `"iconic": true`
+e cada ficha com `"portrait"` (`/art/agents/<id>.webp`). A primeira é a do encontro inicial da
+calculadora.
 
 ### `POST /api/encounter/random`
 
@@ -174,8 +174,8 @@ Resposta no formato de `/predict`: `{"party": [AgentSheet], "threats": [ThreatPi
 "none", "party_tactics": 5, "gm_tactics": 5}`. O nível de jogo não é sorteado: é o da mesa, e
 volta como veio.
 Cada agente sorteado leva o nome e o `portrait` de um agente oficial diferente da mesma classe,
-tirado das parties prontas; a ficha é a do sorteio, no NEX sorteado. Com `keep_party` o grupo volta como
-veio (com `portrait`, se tinha). As ameaças com retrato (`/art/threats/<id>.webp`) têm
+tirado das parties prontas; a ficha é a do sorteio, no NEX sorteado. Com `keep_party` o grupo
+volta como veio (com `portrait`, se tinha). As ameaças com retrato (`/art/threats/<id>.webp`) têm
 preferência: o sorteio usa só elas quando conseguem preencher o orçamento de VD, senão o
 catálogo inteiro. Com `keep_party` o orçamento é a razão VD/NEX sorteada vezes a soma dos NEX do
 grupo, e nunca fica abaixo da ameaça mais barata. `surprise` também é sorteado.

@@ -19,6 +19,13 @@ confirmado.
 - As fichas dos agentes icônicos entram em `configs/presets/parties.yaml` como parties marcadas
   `iconic: true`. Classe e NEX vêm da wiki quando ela diz; o resto é estimado e marcado
   "estimado" no YAML. Toda ficha passa na checagem de regras como as outras.
+- As parties prontas são só de agentes oficiais, agrupados por campanha ou equipe (A Ordem
+  Paranormal, O Segredo na Floresta, Desconjuração, Calamidade, Sinais do Outro Lado). As parties
+  genéricas do projeto (Helena, Caio, Rui, Lívia... em NEX 5, 10, 20 e 35) saíram em 30/11/2026:
+  com tanto personagem oficial, nome inventado só tapava buraco.
+- O sorteio de encontros e o grupo de reserva da calculadora também usam agentes oficiais: cada
+  ficha sorteada leva o nome e o retrato de um agente diferente da mesma classe, no NEX sorteado.
+  O agente personalizado continua: é a ficha do próprio mestre, não um preset.
 - A ADR 0001 continua valendo: as estatísticas reais das ameaças seguem só em `livro/`. Da
   ameaça, o repositório recebe só o retrato, ligado pelo id.
 - Ameaça sem página própria na wiki (pessoas e a maioria dos animais) fica sem retrato; não se
