@@ -55,11 +55,16 @@ describe("encounter state", () => {
     expect(nextAgentName([a, b])).toBe("Agente 2");
   });
 
-  it("sets one play level for both sides and keeps it through a new fight", () => {
+  it("sets each side's level apart and keeps them through a new fight", () => {
     const casual = encounterReducer(EMPTY_ENCOUNTER, { type: "set_tactics", tactics: 2 });
-    expect([casual.party_tactics, casual.gm_tactics]).toEqual([2, 2]);
-    const drawn = encounterReducer(casual, { type: "load", party: [], threats: [] });
-    expect(drawn.gm_tactics).toBe(2);
+    expect([casual.party_tactics, casual.gm_tactics, casual.gm_mercy]).toEqual([2, 5, 0.5]);
+    const random = { type: "set_gm_style" as const, style: { gm_tactics: 0, gm_mercy: 0 } };
+    const drawn = encounterReducer(encounterReducer(casual, random), {
+      type: "load",
+      party: [],
+      threats: [],
+    });
+    expect([drawn.party_tactics, drawn.gm_tactics, drawn.gm_mercy]).toEqual([2, 0, 0]);
     const remembered = { type: "load" as const, party: [], threats: [], party_tactics: 15 };
     expect(encounterReducer(casual, remembered).party_tactics).toBe(15);
   });
@@ -420,12 +425,33 @@ describe("Nível de jogo", () => {
       return predict(encounter);
     };
     renderScreen(<Calculator api={api} catalog={MOCK_CATALOG} />);
-    const level = screen.getByRole("radiogroup", { name: "Nível de jogo da mesa" });
-    expect(within(level).getByRole("radio", { name: "Mesa atenta" })).toBeChecked();
-    await user.click(within(level).getByRole("radio", { name: "Mesa casual" }));
+    const level = screen.getByRole("radiogroup", { name: "Nível de jogo dos agentes" });
+    expect(within(level).getByRole("radio", { name: "Agentes atentos" })).toBeChecked();
+    await user.click(within(level).getByRole("radio", { name: "Agentes casuais" }));
     await waitFor(() => expect(asked).toContain(2), { timeout: 2000 });
-    await user.click(within(level).getByRole("radio", { name: "Mesa casual" }));
-    expect(within(level).getByRole("radio", { name: "Mesa casual" })).toBeChecked();
+    await user.click(within(level).getByRole("radio", { name: "Agentes casuais" }));
+    expect(within(level).getByRole("radio", { name: "Agentes casuais" })).toBeChecked();
+  });
+});
+
+describe("Estilo do mestre", () => {
+  it("starts equilibrado and asks the model again with the GM style picked", async () => {
+    const user = userEvent.setup();
+    const api = new MockTpkApi(undefined, async () => undefined);
+    const asked: [number | undefined, number | undefined][] = [];
+    const predict = api.predict.bind(api);
+    api.predict = (encounter) => {
+      asked.push([encounter.gm_tactics, encounter.gm_mercy]);
+      return predict(encounter);
+    };
+    renderScreen(<Calculator api={api} catalog={MOCK_CATALOG} />);
+    const gm = screen.getByRole("radiogroup", { name: "Estilo do mestre" });
+    expect(within(gm).getByRole("radio", { name: "Mestre equilibrado" })).toBeChecked();
+    await user.click(within(gm).getByRole("radio", { name: "Mestre otimizado" }));
+    await waitFor(() => expect(asked).toContainEqual([50, 0]), { timeout: 2000 });
+    await user.click(within(gm).getByRole("radio", { name: "Mestre aleatório" }));
+    await waitFor(() => expect(asked).toContainEqual([0, 0]), { timeout: 2000 });
+    expect(within(gm).getByRole("radio", { name: "Mestre aleatório" })).toBeChecked();
   });
 });
 
@@ -489,6 +515,7 @@ describe("O Anfitrião", () => {
       surprise: "none",
       party_tactics: 5,
       gm_tactics: 5,
+      gm_mercy: 0.5,
     });
     renderScreen(<Calculator api={api} catalog={MOCK_CATALOG} />);
     await waitFor(() => expect(agentNames().length).toBeGreaterThan(0));

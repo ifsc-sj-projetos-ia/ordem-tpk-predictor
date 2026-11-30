@@ -46,6 +46,7 @@ export const FEATURE_SHORT: Record<string, string> = {
   rounds_for_party_to_drop_threats: "Ameaças caem em",
   party_tactics: "Jogo dos agentes",
   gm_tactics: "Jogo do mestre",
+  gm_mercy: "Piedade do mestre",
   rounds_for_threats_to_drop_party: "Grupo cai em",
   challenge_value_max: "Maior VD",
   challenge_value_sum: "VD total",

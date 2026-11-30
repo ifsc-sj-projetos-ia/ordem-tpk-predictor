@@ -56,10 +56,12 @@ function pressure(encounter: Encounter, catalog: Catalog): number {
   const armored = encounter.party.filter((agent) => agent.protection !== undefined).length;
   const armorShare = encounter.party.length ? armored / encounter.party.length : 0;
   const smallParty = Math.max(0, 3 - encounter.party.length) * 0.25;
-  // A sharper table lowers the risk more than a sharper GM raises it (reports/policy_sensitivity).
+  // A sharper table lowers the risk more than a sharper GM raises it (reports/policy_sensitivity);
+  // a GM at λ 0 counts as λ 1, and mercy lowers it (docs/adr/0019).
   const tactics =
-    0.15 * Math.log((encounter.gm_tactics ?? 5) / 5) -
-    0.3 * Math.log((encounter.party_tactics ?? 5) / 5);
+    0.15 * Math.log(Math.max(encounter.gm_tactics ?? 5, 1) / 5) -
+    0.3 * Math.log((encounter.party_tactics ?? 5) / 5) -
+    0.3 * ((encounter.gm_mercy ?? 0.5) - 0.5);
   return ratio * (1 + meanNex / 40) + smallParty - armorShare * 0.15 + tactics;
 }
 

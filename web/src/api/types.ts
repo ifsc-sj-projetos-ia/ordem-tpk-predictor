@@ -131,9 +131,11 @@ export interface Encounter {
   threats: ThreatPick[];
   /** Which side starts surprised; the server's default is "none". Only the simulation uses it. */
   surprise?: Surprise;
-  /** How tactically the agents and the GM play (λ, 1 to 20); the server's default is 5. */
+  /** How tactically the agents (λ, 1 to 20) and the GM (0 to 50, 50 = ∞) play; default 5. */
   party_tactics?: number;
   gm_tactics?: number;
+  /** How much the GM spares the agents when picking targets, 0 to 1; the default is 0.5. */
+  gm_mercy?: number;
 }
 
 /** POST /api/encounter/random: no body draws everything; keep_party draws threats for `party`. */
@@ -143,6 +145,7 @@ export interface RandomRequest {
   party?: AgentSheet[];
   party_tactics?: number;
   gm_tactics?: number;
+  gm_mercy?: number;
 }
 
 export interface RandomEncounter extends Encounter {

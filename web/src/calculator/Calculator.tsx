@@ -7,6 +7,7 @@ import { SheetEditor } from "../sheet/SheetEditor";
 import { AgentRoster } from "./AgentRoster";
 import { DEFAULT_NEX, startingEncounter, useRememberedEncounter } from "./currentEncounter";
 import { HostDice } from "./HostDice";
+import { GmLevel } from "./GmLevel";
 import { PlayLevel } from "./PlayLevel";
 import { EMPTY_ENCOUNTER, encounterReducer, nextAgentName, sharedNex } from "./encounterState";
 import { PartySide } from "./PartySide";
@@ -188,6 +189,10 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
             <PlayLevel
               tactics={encounter.party_tactics}
               onChange={(tactics) => dispatch({ type: "set_tactics", tactics })}
+            />
+            <GmLevel
+              style={encounter}
+              onChange={(style) => dispatch({ type: "set_gm_style", style })}
             />
             <ThemeToggle className="size-11 lg:size-9" />
             {api.mocked && (

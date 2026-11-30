@@ -97,6 +97,7 @@ describe("FEATURE_SHORT", () => {
     "rounds_for_party_to_drop_threats",
     "party_tactics",
     "gm_tactics",
+    "gm_mercy",
   ];
 
   it("names every feature once, in three words at most", () => {
