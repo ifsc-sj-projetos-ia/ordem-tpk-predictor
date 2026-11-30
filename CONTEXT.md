@@ -48,6 +48,8 @@ commit em que é usado pela primeira vez.
 | Círculo | `circle` | Nível de um ritual (1º a 4º); o NEX do ocultista libera cada círculo e fixa o custo em PE |
 | Área (de ritual) | `area` (`all_in_area`) | Ritual que atinge todos os inimigos; o que atinge aliados (`hits_allies`) só é conjurado sem aliado de pé |
 | Sustentado | `sustained` | Ritual que se mantém pagando 1 PE no início de cada turno do conjurador |
+| Ritual de cura | `healing_ritual` | Ritual que devolve PV (Cicatrização, Transfusão Vital); acorda o inconsciente, mas não encerra morrendo |
+| Forma discente, verdadeira | `discente`, `verdadeiro` (`form`) | Versão avançada de um ritual: custa PE a mais e pede círculo mínimo |
 
 ## Combate
 
@@ -59,6 +61,7 @@ commit em que é usado pela primeira vez.
 | Morrendo | `dying` | Em 0 PV; morre ao iniciar 3 turnos assim na cena |
 | Caído | `down` (`agents_down`, `downed`) | Morrendo ou morto, fora da luta; TPK é a party inteira caída ao mesmo tempo |
 | Dano massivo | `massive_damage` | Dano ≥ metade dos PV de uma vez exige Fortitude |
+| Primeiros socorros | `first_aid` | Medicina DT 20 (+5 por vez na cena), ação padrão: o aliado morrendo fica com 1 PV |
 | Dano mental | `mental_damage` | Dano que reduz a SAN, nunca os PV |
 | Presença Perturbadora | `disturbing_presence` | Ao ver a criatura: Vontade contra a DT dela ou dano mental (metade se passar); NEX alto é imune |
 | Origem Paranormal | `paranormal_origin` | Criatura sem SAN, imune a dano mental e a rituais de Medo |

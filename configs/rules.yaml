@@ -152,6 +152,20 @@ wounds:  # p. 88
   # failure drops to 0 HP.
   massive_damage: {threshold_fraction: 0.5, base_dc: 15, dc_step: 2, damage_step: 10}
 
+# Medicine "Primeiros Socorros": an adjacent dying and unconscious character loses both
+# conditions and is left at 1 HP. Any character may try: Medicine is not trained-only.  # p. 46, p. 41
+# Healing HP alone (trail Paramedico, rituals) ends unconscious but not dying.  # p. 88
+first_aid:
+  skill: medicine  # Intellect
+  dc: 20  # same as wounds.stabilize_dc
+  # +5 DC for each time that character was already stabilized in the scene.  # p. 46, p. 311
+  dc_step_per_previous: 5
+  action: standard
+  sets_hit_points_to: 1
+  # Medicine needs a kit: -5 without one (kit de pericia, category 0, 1 slot).  # p. 46, p. 63
+  no_kit_penalty: -5
+  # The dying agent is unconscious, so it can never treat itself.
+
 # Weapons: dice "1d6/1d8" = one hand / two hands.  # p. 56-57
 # ammo_category: the item category of the ammunition the weapon needs, a separate item that
 # takes its own slot in the rank's item limits (weapons table, p. 56-57; the weapon's price

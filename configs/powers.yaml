@@ -101,3 +101,19 @@ rituals:
 ritual_dc:
   base: 10
   add: [effort_limit, presence]
+
+# Occultist healing rituals, one per circle; no save, no Occultism-free cast (the SAN cost
+# of configs/sanity.yaml applies). The book has no healing ritual of 3rd or 4th circle, so
+# those circles use the strongest advanced form that needs only that circle.  # p. 122-123
+# form: basic, discente or verdadeiro; cost = circle cost + the form's extra PE.
+# heal: dice + bonus HP, or transfer_max = the caster loses up to that many HP and the target
+# heals the same amount; the caster cannot drop below 1 HP this way.  # p. 142
+# Healing 1+ HP wakes an unconscious agent but does not end dying.  # p. 88
+healing_rituals:
+  # Target also ages 1 year (no combat effect).
+  - {circle: 1, from_nex: 5, id: scarring, form: basic, cost: 1, action: standard, heal: {dice: 3, sides: 8, bonus: 3}, targets: 1, range: touch}  # cicatrizacao, p. 126
+  - {circle: 2, from_nex: 25, id: scarring, form: discente, cost: 3, action: standard, heal: {dice: 5, sides: 8, bonus: 5}, targets: 1, range: touch}  # cicatrizacao discente (+2 PE), p. 126
+  - {circle: 3, from_nex: 55, id: vital_transfusion, form: discente, cost: 6, action: standard, heal: {transfer_max: 50}, targets: 1, range: touch}  # transfusao vital discente (+3 PE), p. 142
+  # Cicatrizacao verdadeiro (7d8+7, chosen beings in short range, +9 PE) needs affinity with
+  # Death, and affinity is not modeled (docs/adr/0008).  # p. 126
+  - {circle: 4, from_nex: 85, id: vital_transfusion, form: verdadeiro, cost: 10, action: standard, heal: {transfer_max: 100}, targets: 1, range: touch}  # transfusao vital verdadeiro (+7 PE), p. 142
