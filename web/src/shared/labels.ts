@@ -3,12 +3,6 @@ import type { AttributeId, ClassId, GradeId } from "../api/types";
 // Portuguese words for the English names of CONTEXT.md. Class, weapon and threat labels come
 // from the catalog; these are the ones the catalog does not carry.
 
-export const CLASS_LETTER: Record<ClassId, string> = {
-  combatant: "C",
-  specialist: "E",
-  occultist: "O",
-};
-
 export const ATTRIBUTES: Array<{ id: AttributeId; short: string; label: string }> = [
   { id: "agility", short: "AGI", label: "Agilidade" },
   { id: "strength", short: "FOR", label: "Força" },

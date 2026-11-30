@@ -1,39 +1,13 @@
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { Minus, Plus } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
 import type { VerdictId } from "../api/types";
 import { cn } from "./cn";
-import { ELEMENT_LABELS } from "./labels";
 import { VERDICT_TICKS } from "./risk";
 
 // Small parts shared by both screens, as Tailwind classes on the tasteskill tokens.
 
 /** Uppercase tracked micro-label: the brief's Ordem dossier look. */
 export const micro = "text-label font-medium uppercase tracking-[0.12em] text-muted";
-
-/** One panel recipe: a hairline box on the surface. */
-export function Panel({ className, ...props }: ComponentProps<"section">) {
-  return (
-    <section
-      className={cn(
-        "relative flex min-h-0 flex-col gap-4 rounded-md border border-hairline bg-panel p-4 sm:p-6",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function PanelHead({ id, label, aside }: { id: string; label: string; aside?: ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4">
-      <p id={id} className={micro}>
-        {label}
-      </p>
-      {aside}
-    </div>
-  );
-}
 
 const verdictText: Record<VerdictId, string> = {
   calm: "text-muted",
@@ -73,7 +47,7 @@ export function RiskBar({ value, verdict }: { value: number; verdict?: VerdictId
 
 const pressable = "active:enabled:translate-y-px active:enabled:scale-[.985]";
 
-export const chipClass = cn(
+const chipClass = cn(
   "h-8 min-w-9 cursor-pointer rounded-sm border border-line-strong bg-transparent px-2 font-mono text-label text-ink transition-colors duration-150 hover:border-ink max-sm:h-11 max-sm:min-w-11",
   "data-[state=on]:border-ink data-[state=on]:bg-ink data-[state=on]:text-bg",
   pressable,
@@ -171,44 +145,6 @@ export function Stepper({
         <Plus className="size-3.5" aria-hidden="true" />
       </button>
     </span>
-  );
-}
-
-export function ClassLetter({ letter, className }: { letter: string; className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-grid size-8 flex-none place-items-center rounded-sm border border-line-strong font-mono text-[15px] font-medium text-ink",
-        className,
-      )}
-      aria-hidden="true"
-    >
-      {letter}
-    </span>
-  );
-}
-
-const elementColor: Record<string, string> = {
-  blood: "bg-el-blood",
-  death: "bg-el-death",
-  knowledge: "bg-el-knowledge",
-  energy: "bg-el-energy",
-  fear: "bg-el-fear",
-};
-
-export function ElementDot({
-  element,
-  className,
-}: {
-  element?: string | null;
-  className?: string;
-}) {
-  const base = cn("inline-block size-2 flex-none rounded-full", className);
-  if (!element)
-    return <span className={cn(base, "border border-line-strong")} aria-hidden="true" />;
-  const label = ELEMENT_LABELS[element] ?? element;
-  return (
-    <span className={cn(base, elementColor[element])} role="img" aria-label={label} title={label} />
   );
 }
 
