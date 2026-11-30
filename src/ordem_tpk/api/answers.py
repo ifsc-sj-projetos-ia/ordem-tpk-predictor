@@ -3,6 +3,8 @@
 Both are built from the demo's pure pieces; this module only arranges them in the contract.
 """
 
+from collections import Counter
+from collections.abc import Iterable
 from statistics import median, quantiles
 
 from ordem_tpk.api import schemas
@@ -134,7 +136,23 @@ def simulate(context: ApiContext, spec: EncounterSpec, runs: int, seed: int) -> 
         p_any_death=_rate(estimate.p_any_death, runs),
         rounds=schemas.Rounds(median=median(rounds), p10=deciles[0], p90=deciles[-1]),
         model_disagrees=disagrees,
+        rounds_histogram=[
+            schemas.RoundsCount(rounds=value, count=count) for value, count in histogram(rounds)
+        ],
+        downed_histogram=[
+            schemas.DownedCount(downed=value, count=count)
+            for value, count in histogram(estimate.downed)
+        ],
     )
+
+
+def histogram(values: Iterable[int]) -> list[tuple[int, int]]:
+    """``(value, count)`` of each value seen, smallest first; unseen values are left out.
+
+    >>> histogram([3, 1, 3])
+    [(1, 1), (3, 2)]
+    """
+    return sorted(Counter(values).items())
 
 
 def _rate(rate: float, runs: int) -> schemas.Probability:

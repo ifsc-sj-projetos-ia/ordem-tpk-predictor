@@ -195,6 +195,17 @@ def test_simulation_has_intervals_rounds_and_model_gap() -> None:
     assert body["model_disagrees"] is (abs(tpk["value"] - 0.5) > 0.10)
 
 
+def test_simulation_histograms_count_every_combat() -> None:
+    body = client().post("/api/encounter/simulate", json={**ENCOUNTER, "n": 200, "seed": 3}).json()
+    rounds = [bar["rounds"] for bar in body["rounds_histogram"]]
+    assert rounds == sorted(rounds)
+    assert sum(bar["count"] for bar in body["rounds_histogram"]) == 200
+    downed = {bar["downed"]: bar["count"] for bar in body["downed_histogram"]}
+    assert sum(downed.values()) == 200
+    # A lone agent is down after exactly the TPKs.
+    assert downed.get(1, 0) == round(body["p_tpk"]["value"] * 200)
+
+
 def test_same_seed_gives_the_same_simulation() -> None:
     api = client()
     first = api.post("/api/encounter/simulate", json={**ENCOUNTER, "n": 30, "seed": 1}).json()

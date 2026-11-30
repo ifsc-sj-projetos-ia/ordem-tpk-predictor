@@ -131,6 +131,16 @@ class Rounds(BaseModel):
     p90: float
 
 
+class RoundsCount(BaseModel):
+    rounds: int
+    count: int
+
+
+class DownedCount(BaseModel):
+    downed: int
+    count: int
+
+
 class Simulation(BaseModel):
     n: int
     elapsed_ms: int
@@ -138,6 +148,8 @@ class Simulation(BaseModel):
     p_any_death: Probability
     rounds: Rounds
     model_disagrees: bool
+    rounds_histogram: list[RoundsCount]
+    downed_histogram: list[DownedCount]
 
 
 class ClassOption(BaseModel):
