@@ -10,6 +10,7 @@ from ordem_tpk.catalog.parsing import build_catalog
 
 POWERS_FILE = "powers.yaml"
 TRAILS_FILE = "trails.yaml"
+SANITY_FILE = "sanity.yaml"
 
 
 def read_yaml(path: Path) -> Any:
@@ -42,7 +43,7 @@ def _read_beside(rules_path: Path, name: str) -> Any:
 
 
 def load_catalog(rules_path: Path, threats_path: Path, encounters_path: Path) -> Catalog:
-    """The Catalog from configs/rules.yaml (plus configs/powers.yaml beside it), a creatures
+    """The Catalog from configs/rules.yaml (plus powers, trails, sanity beside it), a creatures
     file and configs/encounters.yaml.
 
     ``load_catalog(Path("configs/rules.yaml"), Path("configs/generic_threats.yaml"),
@@ -54,4 +55,5 @@ def load_catalog(rules_path: Path, threats_path: Path, encounters_path: Path) ->
         read_yaml(encounters_path),
         read_powers(rules_path),
         read_trails(rules_path),
+        sanity_doc=_read_beside(rules_path, SANITY_FILE),
     )

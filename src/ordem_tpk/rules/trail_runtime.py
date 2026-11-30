@@ -98,6 +98,24 @@ def refresh_hurt_bonus(being: Being) -> None:
     being.defenses = with_resistances(being.defenses, resistances, {}, sign)
 
 
+def paranormal_save_bonus(being: Being) -> int:
+    """Bonus on saves against paranormal effects (Mente Sã, rulebook p. 35).
+
+    ``paranormal_save_bonus(intuitive_occultist) == 5``
+    """
+    bonuses = effects_of(being, "save_bonus")
+    return sum(e.number("value") for e in bonuses if e.condition in (None, "paranormal_effect"))
+
+
+def takes_nothing_on_save(being: Being, save: str) -> bool:
+    """Whether a passed ``save`` against a paranormal "half" effect takes nothing
+    (Inabalável, rulebook p. 35).
+
+    ``takes_nothing_on_save(unshakable_occultist, "will") is True``
+    """
+    return any(e.params.get("save") == save for e in effects_of(being, "no_damage_on_save"))
+
+
 def acts_while_dying(being: Being) -> bool:
     """A dying agent still acting: woken by healing (HP above 0, still dying, p. 88) or with
     Inquebrável (rulebook p. 27). Dying still counts as down for the TPK.

@@ -2,10 +2,12 @@
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 from ordem_tpk.catalog.class_powers import ClassPowersSection, parse_class_powers
 from ordem_tpk.catalog.curses import CursesSection, parse_curses
+from ordem_tpk.catalog.care import parse_care_rules, parse_disturbing_presence
 from ordem_tpk.catalog.fields import (
     require_int,
     require_int_pair,
@@ -42,6 +44,9 @@ PRINTED_ZERO_ATTRIBUTE_DICE = -2
 # A stat block attack without a kind is melee, the usual case (configs/generic_threats.yaml).
 ATTACK_KINDS = ("melee", "ranged")
 
+# A class's trained_skills entry naming a choice (melee_or_ranged): the sheet picks the skill.
+SKILL_CHOICE = "_or_"
+
 # No threat range listed = 20; no multiplier listed = x2 (rulebook p. 82).
 DEFAULT_CRITICAL = {"threat_range": 20, "multiplier": 2}
 
@@ -66,9 +71,12 @@ def parse_rules(doc: object) -> RulesSection:
     rules = require_mapping(doc, "rules")
     nex_levels = require_list(require_key(rules, "nex_levels", "rules"), "nex_levels")
     defense = require_mapping(require_key(rules, "defense", "rules"), "defense")
+    # Only the classes' trained_skills read it; a rules document without either stays valid.
+    grades = require_mapping(rules.get("skill_grades", {"trained": 0}), "skill_grades")
+    trained = require_int(require_key(grades, "trained", "skill_grades"), "skill_grades.trained")
     return RulesSection(
         nex_levels=tuple(require_int(level, "nex_levels[]") for level in nex_levels),
-        classes=_parse_section(rules, "classes", parse_class),
+        classes=_parse_section(rules, "classes", partial(parse_class, trained_bonus=trained)),
         weapons=_skip_none(_parse_section(rules, "weapons", parse_weapon)),
         protections=_parse_section(rules, "protections", parse_protection),
         encounter_balance=_parse_section(rules, "encounter_balance", _parse_ratio),
@@ -91,8 +99,9 @@ def _parse_ratio(name: str, value: object) -> float:
     return require_number(value, f"encounter_balance.{name}")
 
 
-def parse_class(name: str, entry: object) -> ClassRules:
-    """One class's HP progression and proficiencies (rulebook p. 25, 29, 33).
+def parse_class(name: str, entry: object, trained_bonus: int = 0) -> ClassRules:
+    """One class's HP and SAN progression, proficiencies and the skills it always trains, at
+    ``trained_bonus`` (rulebook p. 25, 29, 33); ``sanity`` and ``trained_skills`` may be absent.
 
     ``parse_class("occultist", {"hit_points": {"initial": 12, "per_level": 2},
     "proficiencies": ["simple_weapons"]})``
@@ -102,6 +111,7 @@ def parse_class(name: str, entry: object) -> ClassRules:
     hit_points = require_mapping(require_key(fields, "hit_points", where), f"{where}.hit_points")
     effort = require_mapping(require_key(fields, "effort_points", where), f"{where}.effort_points")
     proficiencies = require_list(require_key(fields, "proficiencies", where), where)
+    sanity = require_mapping(fields.get("sanity", {}), f"{where}.sanity")
     return ClassRules(
         name=name,
         hit_points_initial=require_int(
@@ -118,6 +128,13 @@ def parse_class(name: str, entry: object) -> ClassRules:
             effort_per_level=_threat_int(effort, "per_level", f"{where}.effort_points"),
             special_attack=_parse_special_attack(fields, where),
         ),
+        sanity_initial=_threat_int(sanity, "initial", f"{where}.sanity") if sanity else 0,
+        sanity_per_level=_threat_int(sanity, "per_level", f"{where}.sanity") if sanity else 0,
+        trained_grades={
+            require_str(skill, f"{where}.trained_skills[]"): trained_bonus
+            for skill in require_list(fields.get("trained_skills", []), f"{where}.trained_skills")
+            if SKILL_CHOICE not in skill
+        },
     )
 
 
@@ -231,9 +248,10 @@ def parse_threat(entry: object, where: str) -> ThreatSpec:
     threat_id = require_str(require_key(fields, "id", where), f"{where}.id")
     where = f"threat {threat_id!r}"
     attacks = require_list(require_key(fields, "attacks", where), f"{where}.attacks")
+    challenge_value = _threat_int(fields, "challenge_value", where)
     return ThreatSpec(
         threat_id=threat_id,
-        challenge_value=_threat_int(fields, "challenge_value", where),
+        challenge_value=challenge_value,
         defense=_threat_int(fields, "defense", where),
         hit_points=_threat_int(fields, "hit_points", where),
         initiative=parse_check(require_key(fields, "initiative", where), f"{where}.initiative"),
@@ -245,6 +263,7 @@ def parse_threat(entry: object, where: str) -> ThreatSpec:
         reflexes=_parse_save(fields, "reflexes", where),
         will=_parse_save(fields, "will", where),
         element=_optional_str(fields, "element", where),
+        disturbing_presence=parse_disturbing_presence(fields, where, challenge_value),
     )
 
 
@@ -393,16 +412,19 @@ def _require_known_ids(threats: Mapping[str, ThreatSpec], key: str, ids: frozens
         )
 
 
-def build_catalog(
+def build_catalog(  # noqa: PLR0913 - one parsed document per config file
     rules_doc: object,
     threats_doc: object,
     encounters_doc: object,
     powers_doc: object = None,
     trails_doc: object = None,
+    *,
+    sanity_doc: object = None,
 ) -> Catalog:
     """The full Catalog from the parsed config documents; ``powers_doc`` (configs/powers.yaml)
     is optional and, when None, leaves agents without powers or item modifications;
-    ``trails_doc`` (configs/trails.yaml) likewise leaves them without trails.
+    ``trails_doc`` (configs/trails.yaml) likewise leaves them without trails, and
+    ``sanity_doc`` (configs/sanity.yaml) leaves combat without SAN and healing.
 
     Raises ValueError when a threat without attacks could be sampled, since combat needs at
     least one attack option per threat, and when an excluded id names no threat in the file.
@@ -410,6 +432,7 @@ def build_catalog(
     ``build_catalog(rules_doc, threats_doc, encounters_doc).sampleable_threats``
     """
     rules = parse_rules(rules_doc)
+    rules_mapping = require_mapping(rules_doc, "rules")
     powers = PowersSection() if powers_doc is None else parse_powers(powers_doc)
     curses = _curses(powers_doc)
     class_powers = _class_powers(powers_doc)
@@ -437,12 +460,13 @@ def build_catalog(
         approximated_threats=approximated,
         weapon_modifications={**powers.weapon_modifications, **curses.weapon},
         protection_modifications={**powers.protection_modifications, **curses.protection},
-        reaction_rules=parse_reaction_rules(require_mapping(rules_doc, "rules")),
+        reaction_rules=parse_reaction_rules(rules_mapping),
         trails={} if trails_doc is None else parse_trails(trails_doc),
         accessory_curses=curses.accessory,
         curse_rules=curses.rules,
         class_powers=class_powers.by_class,
         class_power_picks=class_powers.picks_at_nex,
+        care_rules=None if sanity_doc is None else parse_care_rules(rules_mapping, sanity_doc),
     )
 
 

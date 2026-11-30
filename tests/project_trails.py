@@ -6,6 +6,7 @@ from typing import Any
 
 import yaml
 
+from ordem_tpk.catalog.care import parse_care_rules
 from ordem_tpk.catalog.parsing import build_catalog
 from ordem_tpk.catalog.trails import parse_trails
 from ordem_tpk.rules.agents import AgentBuild, build_agent
@@ -29,6 +30,8 @@ CATALOG = build_catalog(
     _read("powers.yaml"),
     _read("trails.yaml"),
 )
+# SAN and healing of configs/sanity.yaml and configs/rules.yaml first_aid.
+CARE = parse_care_rules(_read("rules.yaml"), _read("sanity.yaml"))
 ATTRIBUTES = {"agility": 3, "strength": 5, "intellect": 2, "presence": 4, "vigor": 3}
 HARMLESS = Attack("nibble", 1, CheckBonus(1, -100), (DamageComponent(1, 1, 0, "blood"),))
 # Kerberos's printed defenses (rulebook p. 194), a harmless attack and HP that never run out.

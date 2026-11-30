@@ -11,6 +11,7 @@ from ordem_tpk.rules.agents import (
     WeaponSpec,
 )
 from ordem_tpk.rules.curses import AccessoryCurse, CurseRules
+from ordem_tpk.rules.healing import CareRules
 from ordem_tpk.rules.reactions import ReactionRules
 from ordem_tpk.rules.threats import ThreatSpec
 from ordem_tpk.rules.trails import ClassPower, Trail
@@ -51,6 +52,8 @@ class Catalog:
     # NEX of each pick (rulebook p. 25, 29, 33); empty without them.
     class_powers: Mapping[str, tuple[ClassPower, ...]] = field(default_factory=dict)
     class_power_picks: tuple[int, ...] = ()
+    # SAN and healing (configs/sanity.yaml, rules.yaml first_aid); None without sanity.yaml.
+    care_rules: CareRules | None = None
 
     @property
     def sampleable_threats(self) -> dict[str, ThreatSpec]:

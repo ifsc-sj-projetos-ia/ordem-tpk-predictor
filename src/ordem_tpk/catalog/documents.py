@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from typing import Any
 
-from ordem_tpk.rules.being import Attack, CheckBonus
+from ordem_tpk.rules.being import Attack, CheckBonus, DisturbingPresence
 from ordem_tpk.rules.damage import DamageComponent
 from ordem_tpk.rules.threats import ThreatSpec
 
@@ -21,7 +21,9 @@ def threat_document(spec: ThreatSpec, display_name: str, category: str) -> dict[
 
     ``threat_document(spec, "Generic VD 20", "generic")["defense"] == spec.defense``
     """
-    return {
+    presence = spec.disturbing_presence
+    extra = {} if presence is None else {"disturbing_presence": _presence_document(presence)}
+    return extra | {
         "id": spec.threat_id,
         "display_name": display_name,
         "challenge_value": spec.challenge_value,
@@ -38,6 +40,14 @@ def threat_document(spec: ThreatSpec, display_name: str, category: str) -> dict[
         "vulnerabilities": sorted(spec.defenses.vulnerabilities),
         "immunities": sorted(spec.defenses.immunities),
         "attacks": [_attack_document(attack) for attack in spec.attacks],
+    }
+
+
+def _presence_document(presence: DisturbingPresence) -> dict[str, Any]:
+    return {
+        "dc": presence.dc,
+        "mental_damage": {"dice": presence.dice, "sides": presence.sides},
+        "immune_from_nex": presence.immune_from_nex,
     }
 
 

@@ -40,6 +40,9 @@ commit em que é usado pela primeira vez.
 | Luta | `melee` | Perícia de ataque corpo a corpo (Força) |
 | Pontaria | `ranged` | Perícia de ataque à distância (Agilidade) |
 | Fortitude, Reflexos, Vontade | `fortitude`, `reflexes`, `will` | Perícias de resistência |
+| Ocultismo | `occultism` | Perícia (Intelecto); o teste ao conjurar decide se o ritual custa SAN |
+| Diplomacia | `diplomacy` | Perícia (Presença) que Acalmar pede treinada |
+| Perícias da classe | `trained_grades` | Perícias que a classe sempre treina (ocultista: Ocultismo e Vontade), mesmo fora da ficha |
 | Patente | `rank` | Posição na Ordem; limita itens por categoria (`item_limits_by_nex`, ADR 0005) |
 | Ataque especial | `special_attack` | Poder do combatente: PE por +5 em ataque ou dano |
 | Limite de PE | `effort_limit` | Máximo de PE gasto por turno, fixado pelo NEX (`effort_limit_per_turn`) |
@@ -73,7 +76,9 @@ commit em que é usado pela primeira vez.
 | Margem de ameaça | `threat_range` | Menor valor do d20 que causa crítico |
 | Multiplicador | `multiplier` | Quantas vezes os dados de dano multiplicam no crítico |
 | Morrendo | `dying` | Em 0 PV; morre ao iniciar 3 turnos assim na cena |
-| Caído | `down` (`agents_down`, `downed`) | Morrendo ou morto, fora da luta; TPK é a party inteira caída ao mesmo tempo |
+| Caído | `down` (`agents_down`, `downed`) | Morrendo, morto ou insano, fora da luta; TPK é a party inteira caída ao mesmo tempo |
+| Insano | `insane` (`Status.INSANE`) | Três turnos enlouquecendo: o agente vira NPC do mestre e conta como fora da luta |
+| Cuidado (SAN e cura) | `care` (`CareRules`, `CareState`) | Regras de SAN e cura do combate, e o que a cena conta de cada ser (vezes acalmado, estabilizado) |
 | Dano massivo | `massive_damage` | Dano ≥ metade dos PV de uma vez exige Fortitude |
 | Primeiros socorros | `first_aid` | Medicina DT 20 (+5 por vez na cena), ação padrão: o aliado morrendo fica com 1 PV |
 | Dano mental | `mental_damage` | Dano que reduz a SAN, nunca os PV |

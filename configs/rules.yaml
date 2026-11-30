@@ -74,6 +74,11 @@ skills:
   initiative: {attribute: agility}  # p. 15
   fortitude: {attribute: vigor}
   reflexes: {attribute: agility}
+  will: {attribute: presence}  # p. 15
+  # Rolled for first aid, the SAN cost of rituals and Acalmar (configs/sanity.yaml).
+  medicine: {attribute: intellect}  # p. 46
+  occultism: {attribute: intellect}  # p. 45
+  diplomacy: {attribute: presence}  # p. 44
 
 attack:
   # Melee and thrown weapons add Strength to damage; firing weapons add nothing.  # p. 82

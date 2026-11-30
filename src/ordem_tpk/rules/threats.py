@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 
-from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side
+from ordem_tpk.rules.being import Attack, Being, CheckBonus, DisturbingPresence, Side
 from ordem_tpk.rules.damage import DamageDefenses
 
 
@@ -22,6 +22,8 @@ class ThreatSpec:
     will: CheckBonus = field(kw_only=True)
     # The creature's element (rulebook p. 118); None for a person or a generic threat.
     element: str | None = field(default=None, kw_only=True)
+    # Paranormal creatures only (rulebook p. 180); people, animals and generic threats: None.
+    disturbing_presence: DisturbingPresence | None = field(default=None, kw_only=True)
 
 
 def spawn_threat(spec: ThreatSpec, instance: int = 1) -> Being:
@@ -41,4 +43,5 @@ def spawn_threat(spec: ThreatSpec, instance: int = 1) -> Being:
         reflexes=spec.reflexes,
         will=spec.will,
         element=spec.element,
+        disturbing_presence=spec.disturbing_presence,
     )

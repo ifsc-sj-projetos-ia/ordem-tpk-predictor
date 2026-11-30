@@ -9,6 +9,7 @@ from ordem_tpk.rules.dice import roll_test
 from ordem_tpk.rules.effort_budget import TurnContext, play_plan, start_turn
 from ordem_tpk.rules.reactions import CombatReactions
 from ordem_tpk.rules.rituals import tick_sustained
+from ordem_tpk.rules.sanity import advance_insanity, resolve_disturbing_presence
 from ordem_tpk.rules.tactics import plan_turn
 from ordem_tpk.rules.wounds import begin_turn
 
@@ -20,18 +21,18 @@ DEFAULT_MAX_ROUNDS = 100
 class CombatResult:
     """Outcome of one combat.
 
-    ``tpk`` means every agent was down (dying or dead) at the same time. A ``stalemate``
-    combat hit the round cap with both sides still standing.
+    ``tpk`` means every agent was down (dying, dead or insane) at the same time. A
+    ``stalemate`` combat hit the round cap with both sides still standing.
     """
 
     tpk: bool
     agent_deaths: int
     rounds: int
     stalemate: bool
-    # Agents down (dying or dead) when the combat ended; equals the party size on a TPK.
+    # Agents down (dying, dead or insane) when the combat ended; the party size on a TPK.
     agents_down: int
-    # Each agent's status when the combat ended, in party order: active, dying (went down) or
-    # dead. Nothing heals in the simulator, so a downed agent is still down at the end.
+    # Each agent's status when the combat ended, in party order: active, dying (went down),
+    # dead or insane. First aid and Reanimação can bring a downed agent back before the end.
     agent_statuses: tuple[Status, ...] = ()
     # HP the party lost on each threat's turns, in threat order: the damage it dealt.
     threat_damage: tuple[int, ...] = ()
@@ -86,8 +87,9 @@ def run_combat(  # noqa: PLR0913 - each is an independent knob of one combat
 ) -> CombatResult:
     """Simulate one combat to the end and report whether it was a TPK.
 
-    ``reactions`` (fresh per combat) plays defensive reactions and surprise; without it
-    nobody reacts. ``run_combat(Random(42), party, threats).tpk``
+    ``reactions`` (fresh per combat) plays defensive reactions and surprise, and carries the
+    SAN and healing rules (``reactions.care``); without it nobody reacts, heals or loses SAN.
+    ``run_combat(Random(42), party, threats).tpk``
     """
     if not party or not threats:
         raise ValueError(
@@ -96,6 +98,8 @@ def run_combat(  # noqa: PLR0913 - each is an independent knob of one combat
     order = initiative_order(rng, party, threats)
     reactions = reactions or CombatReactions()
     reactions.start(order)
+    if reactions.care is not None:
+        resolve_disturbing_presence(rng, party, threats, reactions.care.sanity.presence)
     # Keyed by identity: two copies of one threat are equal dataclasses but deal their own damage.
     dealt = {id(threat): 0 for threat in threats}
     for round_number in range(1, max_rounds + 1):
@@ -136,6 +140,8 @@ def _take_turn(
     reactions: CombatReactions,
 ) -> None:
     """A turn: one standard action, or as many as the trail's PE buys (rules.effort_budget)."""
+    if reactions.care is not None:
+        advance_insanity(being, reactions.care.sanity)
     if not begin_turn(being):
         return
     for _ in range(start_turn(being, order)):

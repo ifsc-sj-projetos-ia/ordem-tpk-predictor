@@ -96,7 +96,7 @@ def fight(rng: Random, catalog: Catalog, spec: EncounterSpec) -> CombatResult:
     ``fight(Random(1), catalog, spec).tpk``
     """
     party, threats = build_encounter(catalog, spec)
-    reactions = CombatReactions(catalog.reaction_rules, spec.surprise)
+    reactions = CombatReactions(catalog.reaction_rules, spec.surprise, catalog.care_rules)
     agents, enemies = [being for _, being in party], [being for _, being in threats]
     return run_combat(rng, agents, enemies, reactions=reactions)
 

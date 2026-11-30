@@ -15,6 +15,7 @@ from random import Random
 
 from ordem_tpk.rules.attack import best_attack, expected_damage, hit_probability, strike
 from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side, Status
+from ordem_tpk.rules.healing import CareRules
 from ordem_tpk.rules.rituals import save_check
 
 # What each defensive reaction answers and when it is declared, as the simulator plays it;
@@ -158,15 +159,22 @@ def guard_scores(
 class CombatReactions:
     """One combat's defensive reactions and surprise; build a fresh one for every combat.
 
-    Without ``rules`` nobody reacts and no side may be surprised.
+    Without ``rules`` nobody reacts and no side may be surprised. ``care`` (SAN and healing,
+    rules.healing) rides along for the turns to read; None plays neither.
     ``run_combat(rng, party, threats, reactions=CombatReactions(rules, Side.PARTY))``
     """
 
-    def __init__(self, rules: ReactionRules | None = None, surprised: Side | None = None):
+    def __init__(
+        self,
+        rules: ReactionRules | None = None,
+        surprised: Side | None = None,
+        care: CareRules | None = None,
+    ):
         if surprised is not None and rules is None:
             raise ValueError(f"surprised side {surprised.value!r} needs reaction rules, got None")
         self._rules = rules
         self._surprised = surprised
+        self.care = care
         surprise = None if rules is None else rules.surprise
         late = surprise is not None and not surprise.can_act
         self._first_turn = surprise.first_round_with_turn if surprise and late else 1

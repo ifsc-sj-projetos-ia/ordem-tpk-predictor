@@ -22,10 +22,12 @@ So a combatant buys actions and attacks first and technique on each of them; a s
 spends on the speech and the aim; an occultist on the curse and a second ritual.
 
 Left to other parts of the simulator, so a no-op here: Ataque Furtivo and Assassinar (they
-need a flat-footed target, which surprise owns), Revidar (needs a block), and the healing and
-sanity effects (heal, remove_condition, revive, save_bonus, no_damage_on_save). The reactions
-(taunt, reroll) live in ``rules.trail_reactions``, halving a hit and acting while dying in
-``rules.trail_runtime``.
+need a flat-footed target, which surprise owns), Revidar (needs a block), and the healing
+effects (heal, remove_condition, revive). The reactions (taunt, reroll) live in
+``rules.trail_reactions``, halving a hit and acting while dying in ``rules.trail_runtime``,
+save bonuses in ``rules.sanity``.
+shortcut: Amaldiçoar Arma costs no SAN; it is bought at the turn start, which rolls no dice.
+Upgrade when the turn start gets the combat's dice.
 """
 
 from collections.abc import Callable, Sequence
@@ -39,6 +41,7 @@ from ordem_tpk.rules.powers import BuffRitual, DamageRitual
 from ordem_tpk.rules.reactions import CombatReactions
 from ordem_tpk.rules.ritual_buffs import apply_buff, buff_candidates
 from ordem_tpk.rules.rituals import cast_ritual, expected_ritual_damage
+from ordem_tpk.rules.sanity import pay_ritual_sanity
 from ordem_tpk.rules.scoring import SCENE_ROUNDS, Option, best_option
 from ordem_tpk.rules.tactics import TurnPlan, choose_ritual, expected_turn_damage, plan_turn
 from ordem_tpk.rules.trail_reactions import reroll_miss, taunted_target
@@ -396,6 +399,9 @@ def _strike(context: TurnContext, attack: Attack, target: Being) -> Attack:
 
 
 def _cast(context: TurnContext, ritual: DamageRitual, target: Being) -> None:
+    care = context.reactions.care
+    if care is not None:
+        pay_ritual_sanity(context.rng, context.being, ritual.cost, care.sanity.ritual)
     enemies = context.enemies()
     cast_ritual(context.rng, context.being, ritual, enemies if ritual.area else [target])
     dropped = len(enemies) - len(context.enemies())

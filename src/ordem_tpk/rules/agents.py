@@ -18,6 +18,9 @@ from ordem_tpk.rules.trail_build import (
 from ordem_tpk.rules.trails import ClassPower, Trail, TrailEffect, TrailPower
 
 STRENGTH_DAMAGE_KINDS = frozenset({"melee", "thrown"})
+# Out-of-combat skills the simulator rolls and their attribute (rulebook p. 41-46): first
+# aid, the SAN cost of a ritual, Acalmar.
+CARE_SKILL_ATTRIBUTES = {"medicine": "intellect", "occultism": "intellect", "diplomacy": "presence"}
 # Ammunition the "bullets" modifications fit: not arrows, not shotgun shells (rulebook p. 60).
 BULLET_AMMO = frozenset({"short_bullets", "long_bullets"})
 # The heavy protection and the trail condition of wearing it (Tanque de Guerra, p. 26).
@@ -35,6 +38,11 @@ class ClassRules:
     hit_points_per_level: int
     proficiencies: frozenset[str]
     powers: ClassPowers = field(default_factory=ClassPowers)
+    # SAN = initial + per_level for each NEX level after the first (rulebook p. 25, 29, 33).
+    sanity_initial: int = 0
+    sanity_per_level: int = 0
+    # Skills the class always trains, at their trained bonus (occultist: occultism, will).
+    trained_grades: Mapping[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -329,6 +337,8 @@ def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: i
             f"{protection.name!r} protection"
         )
     attributes = build.attributes
+    grades = skill_grades(build)
+    levels = levels_after_first(build.nex, nex_levels)
     armor, resistances = _protection_values(protection, build.protection_modifications)
     agent = Being(
         name=build.name,
@@ -336,18 +346,19 @@ def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: i
         defense=defense_base + attributes["agility"] + armor,  # rulebook p. 36
         max_hit_points=hit_points_at(build.class_rules, attributes["vigor"], build.nex, nex_levels),
         attacks=(weapon_attack(build),),
-        initiative=CheckBonus(attributes["agility"], build.grades.get("initiative", 0)),
-        fortitude=CheckBonus(attributes["vigor"], build.grades.get("fortitude", 0)),
-        reflexes=CheckBonus(attributes["agility"], build.grades.get("reflexes", 0)),
-        will=CheckBonus(attributes["presence"], build.grades.get("will", 0)),
+        initiative=CheckBonus(attributes["agility"], grades.get("initiative", 0)),
+        fortitude=CheckBonus(attributes["vigor"], grades.get("fortitude", 0)),
+        reflexes=CheckBonus(attributes["agility"], grades.get("reflexes", 0)),
+        will=CheckBonus(attributes["presence"], grades.get("will", 0)),
         defenses=DamageDefenses(resistances=resistances),
-        trained=frozenset(skill for skill, grade in build.grades.items() if grade > 0),
-        powers=agent_powers(
-            build.class_rules.powers,
-            build.nex,
-            levels_after_first(build.nex, nex_levels),
-            attributes,
-        ),
+        trained=frozenset(skill for skill, grade in grades.items() if grade > 0),
+        powers=agent_powers(build.class_rules.powers, build.nex, levels, attributes),
+        nex=build.nex,
+        max_sanity=build.class_rules.sanity_initial + levels * build.class_rules.sanity_per_level,
+        skills={
+            skill: CheckBonus(attributes[attribute], grades.get(skill, 0))
+            for skill, attribute in CARE_SKILL_ATTRIBUTES.items()
+        },
         attributes=dict(attributes),
     )
     agent = with_accessory(agent, build.accessory_curses)
@@ -387,6 +398,18 @@ def _cheaper_if_owned(effect: TrailEffect, owned: Sequence[TrailEffect]) -> Trai
         == (effect.kind, effect.condition, effect.frequency, effect.cost)
     ]
     return replace(effect, cost=effect.cost - 1) if same else effect
+
+
+def skill_grades(build: AgentBuild) -> dict[str, int]:
+    """The build's grades, with the skills its class always trains at least trained.
+
+    ``skill_grades(occultist_build)["occultism"] == 5`` even when the sheet leaves it out.
+    """
+    trained = build.class_rules.trained_grades
+    return {
+        skill: max(build.grades.get(skill, 0), trained.get(skill, 0))
+        for skill in {*build.grades, *trained}
+    }
 
 
 def _protection_values(

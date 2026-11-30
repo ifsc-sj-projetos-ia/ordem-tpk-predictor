@@ -183,8 +183,7 @@ ritual_cost_by_circle: {1: 1, 2: 3, 3: 6, 4: 10}
 
 # A damage ritual never rolls to hit: it lands and the target rolls the listed save.  # p. 121
 # half = a passed save halves the damage, applied before damage resistance.  # p. 121
-# Casting spends PE only in the simulator. The book also asks an Occultism test
-# (DC 20 + PE cost) or the caster loses SAN equal to the cost; not modeled.  # p. 121
+# Casting also costs SAN (Occultism test, configs/sanity.yaml ritual_casting).  # p. 121
 # Casting in light/heavy protection forces a Will test (DC 15/20 + PE cost) or the ritual
 # fails; occultists have no protection proficiency, so not modeled.  # p. 119
 # sustained: the caster pays 1 PE (free action) at the start of each own turn to keep it,

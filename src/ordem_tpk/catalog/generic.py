@@ -156,6 +156,8 @@ def generic_threat(challenge_value: int, trends: Mapping[str, Trend]) -> ThreatS
     count = _rounded(trends["attack_count"], challenge_value, 1)
     damage = max(trends["damage_per_action"].at(challenge_value), 1.0)
     resistance = _rounded(trends["physical_resistance"], challenge_value, 0)
+    # shortcut: no Presença Perturbadora, so generic encounters cost no SAN at the start and
+    # underrate SAN loss (docs/adr/0009); fit a presence trend if the generic data needs it.
     return ThreatSpec(
         threat_id=f"{GENERIC_ID_PREFIX}{challenge_value}",
         challenge_value=challenge_value,
