@@ -58,6 +58,9 @@ def create_app(context: ApiContext) -> FastAPI:
     app.add_exception_handler(RequestValidationError, request_validation_handler)
     app.add_exception_handler(ProblemsError, problems_handler)
     app.include_router(router)
+    # Before a rebuild web/dist has no art/; serve it from its source so `make serve` shows it.
+    if not (context.web_dist / "art").is_dir() and context.art_dir.is_dir():
+        app.mount("/art", StaticFiles(directory=context.art_dir), name="art")
     if (context.web_dist / "index.html").exists():
         app.mount("/", SinglePageApp(directory=context.web_dist, html=True), name="web")
     else:

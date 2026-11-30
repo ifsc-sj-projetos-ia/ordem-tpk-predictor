@@ -50,6 +50,8 @@ class AgentSheet(Body):
     weapon: str
     protection: str | None = None
     overrides: Overrides | None = None
+    # Display only: the agent's portrait under /art/, sent on iconic presets; never simulated.
+    portrait: str | None = None
 
 
 class ThreatPick(Body):
@@ -165,6 +167,7 @@ class ThreatOption(BaseModel):
     challenge_value: int
     category: str | None = None
     element: str | None = None
+    portrait: str | None = None
 
 
 class Limits(BaseModel):
@@ -189,6 +192,7 @@ class PartyPresetView(BaseModel):
     label: str
     nex: int
     party: list[AgentSheet]
+    iconic: bool | None = None
 
 
 class ScenarioPresetView(BaseModel):

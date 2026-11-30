@@ -29,6 +29,8 @@ from ordem_tpk.sheets.training_region import TrainingRegion
 
 PRESENTATION_SCRIPT = Path("configs/presentation.yaml")
 WEB_DIST = Path("web/dist")
+# The art's source of truth; Vite copies it into web/dist/art on a build.
+WEB_ART = Path("web/public/art")
 
 # threat id -> (category, element) as the creatures file states them; absent fields are None.
 type ThreatTags = Mapping[str, tuple[str | None, str | None]]
@@ -48,6 +50,8 @@ class ApiContext:
     # reports/metrics.json of the active catalog's model; None before it was trained.
     metrics: Mapping[str, Any] | None
     web_dist: Path
+    # web/public/art: the wiki portraits (docs/adr/0006).
+    art_dir: Path
 
 
 def threat_tags(threats_doc: object) -> dict[str, tuple[str | None, str | None]]:
@@ -83,6 +87,7 @@ def load_api_context(repo_root: Path, load_model: Callable[[Path], RiskPredictor
         script=parse_presentation_script(script_text, kind),
         metrics=_read_metrics(demo.source.reports_path / "metrics.json"),
         web_dist=repo_root / WEB_DIST,
+        art_dir=repo_root / WEB_ART,
     )
 
 

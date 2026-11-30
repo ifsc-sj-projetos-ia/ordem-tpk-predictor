@@ -19,8 +19,9 @@ simulações).
   "protection": "light",           // ou null
   "overrides": {                   // opcional (RF02); cada ajuste com observação
     "max_hit_points": {"value": 40, "note": "Trilha Tropa de Choque"}
-  }
-}
+  },
+  "portrait": "/art/agents/joui_jouki.webp"   // opcional, só exibição: vem nas parties icônicas
+}                                  // de /api/presets e pode voltar no corpo; não muda a simulação
 
 // ThreatPick: uma ameaça escolhida
 {"id": "blood_zombie", "count": 2}
@@ -45,7 +46,8 @@ Tudo que a interface precisa para montar os formulários.
   "classes": [{"id": "combatant", "label": "Combatente", "weapons": ["sword", "..."], "protections": ["light"]}],
   "weapons": [{"id": "sword", "label": "Espada", "damage": "1d8", "critical": "19/x2", "kind": "melee"}],
   "protections": [{"id": "light", "label": "Proteção leve", "defense": 5}],
-  "threats": [{"id": "blood_zombie", "label": "Zumbi de Sangue", "challenge_value": 20, "category": "creature", "element": "blood"}],
+  "threats": [{"id": "blood_zombie", "label": "Zumbi de Sangue", "challenge_value": 20, "category": "creature", "element": "blood",
+               "portrait": "/art/threats/blood_zombie.webp"}],   // portrait: só se web/public/art/threats/<id>.webp existir (ADR 0006)
   "limits": {"max_threats": 12, "party_size": [1, 5]},
   "balance": {"easy": 0.5, "balanced": 1.0, "hard": 1.5}
 }
@@ -125,8 +127,12 @@ no catálogo genérico) quando existirem.
 
 ### `GET /api/presets`
 
-Parties e cenários prontos (RF03): `{"parties": [{"id", "label", "nex", "party": [AgentSheet]}],
+Parties e cenários prontos (RF03): `{"parties": [{"id", "label", "nex", "party": [AgentSheet], "iconic"}],
 "scenarios": [{"id", "label", "threats": [ThreatPick]}]}`.
+
+As parties icônicas (agentes oficiais das campanhas, ADR 0006) vêm primeiro, com `"iconic": true`
+e cada ficha com `"portrait"` (`/art/agents/<id>.webp`). Nas parties genéricas as duas chaves ficam
+de fora.
 
 ## Erros
 
@@ -146,3 +152,6 @@ demo rodar em qualquer máquina só com `uv run` e sem Node: `make serve` (ou `u
 abre em <http://127.0.0.1:8000>. Qualquer caminho fora de `/api` que não seja arquivo devolve
 `index.html` (recarregar `/apresentacao` funciona). Sem `web/dist`, `/` mostra um aviso para
 rodar `make web-build`.
+
+Os retratos (`/art/...`) vêm de `web/public/art`, que o build copia para `web/dist/art`. Enquanto
+`web/dist/art` não existir, o servidor serve `/art/` direto de `web/public/art`.

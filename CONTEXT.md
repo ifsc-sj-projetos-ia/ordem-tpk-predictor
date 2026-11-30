@@ -10,6 +10,8 @@ commit em que é usado pela primeira vez.
 | TPK | `tpk` | Todos os agentes fora de combate ao mesmo tempo |
 | Agente | `agent` | Personagem jogador |
 | Grupo | `party` | Os agentes que enfrentam o encontro juntos |
+| Party icônica | `iconic` (party pronta) | Party pronta com agentes oficiais das campanhas e seus retratos da wiki (ADR 0006) |
+| Retrato | `portrait` | Arte de um agente ou ameaça, servida em `/art/` (ADR 0006) |
 | Criatura | `creature` | Inimigo paranormal controlado pelo mestre |
 | Ameaça | `threat` | Qualquer inimigo: criatura, pessoa ou animal |
 | Encontro | `encounter` | Uma party contra um grupo de ameaças |

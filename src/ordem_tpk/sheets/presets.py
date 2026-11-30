@@ -1,6 +1,7 @@
 """Ready-made parties and threat scenarios (configs/presets/), in the adventure sheet format.
 
-Parties are the project's own builds, never the publisher's ready-made characters. Each
+Generic parties are the project's own builds; iconic parties are the publisher's characters
+with the wiki portrait of each agent (docs/adr/0006). Each
 scenario has a generic version (generic_vd_* ids, publishable) and a real version (real
 threat ids only; the stat blocks stay in the local catalog, docs/adr/0001).
 """
@@ -19,11 +20,14 @@ SCENARIO_VERSIONS = (GENERIC_VERSION, REAL_VERSION)
 
 @dataclass(frozen=True)
 class PartyPreset:
-    """A ready-made party: id, Portuguese label and its sheets."""
+    """A ready-made party: id, Portuguese label, its sheets and, for an iconic party, the
+    portrait path of each agent (None where it has none)."""
 
     preset_id: str
     label: str
     agents: tuple[AgentSheet, ...]
+    iconic: bool = False
+    portraits: tuple[str | None, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -57,10 +61,32 @@ def parse_party_presets(document: object) -> tuple[PartyPreset, ...]:
 
     ``parse_party_presets(yaml.safe_load(text))[0].agents[0].class_name``
     """
-    return tuple(
-        PartyPreset(_text(entry, "id"), _text(entry, "label"), parse_party(entry.get("agents")))
-        for entry in _entries(document, "parties")
+    return tuple(_party_preset(entry) for entry in _entries(document, "parties"))
+
+
+def _party_preset(entry: Mapping[str, Any]) -> PartyPreset:
+    agents = entry.get("agents")
+    rows = agents if isinstance(agents, list) else []
+    # A portrait is preset display data, not part of the adventure sheet format.
+    portraits = tuple(row.get("portrait") if isinstance(row, dict) else None for row in rows)
+    if not all(portrait is None or isinstance(portrait, str) for portrait in portraits):
+        raise ValueError(
+            f"preset {entry.get('id')!r} portraits must be text paths, got {portraits!r}"
+        )
+    sheets = [_without_portrait(row) for row in rows] if isinstance(agents, list) else agents
+    return PartyPreset(
+        _text(entry, "id"),
+        _text(entry, "label"),
+        parse_party(sheets),
+        iconic=entry.get("iconic") is True,
+        portraits=portraits if any(portraits) else (),
     )
+
+
+def _without_portrait(row: object) -> object:
+    if not isinstance(row, dict):
+        return row
+    return {key: value for key, value in row.items() if key != "portrait"}
 
 
 def parse_scenario_presets(document: object) -> tuple[ScenarioPreset, ...]:

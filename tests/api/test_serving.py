@@ -78,6 +78,25 @@ def test_built_interface_is_served_with_spa_fallback(tmp_path: Path) -> None:
     assert web.get("/api/nao-existe").status_code == 404
 
 
+def test_art_is_served_from_its_source_before_a_rebuild(tmp_path: Path) -> None:
+    art = tmp_path / "art"
+    (art / "agents").mkdir(parents=True)
+    (art / "agents/ana.webp").write_bytes(b"RIFF-source")
+    web = client(web_dist=tmp_path / "dist", art_dir=art)
+    assert web.get("/art/agents/ana.webp").content == b"RIFF-source"
+
+
+def test_built_art_wins_over_its_source(tmp_path: Path) -> None:
+    dist, art = tmp_path / "dist", tmp_path / "art"
+    (dist / "art/agents").mkdir(parents=True)
+    (dist / "index.html").write_text("<div id=root></div>", encoding="utf-8")
+    (dist / "art/agents/ana.webp").write_bytes(b"RIFF-built")
+    (art / "agents").mkdir(parents=True)
+    (art / "agents/ana.webp").write_bytes(b"RIFF-source")
+    web = client(web_dist=dist, art_dir=art)
+    assert web.get("/art/agents/ana.webp").content == b"RIFF-built"
+
+
 def test_unknown_validation_error_still_reads_in_portuguese() -> None:
     problem = translate_error({"type": "uuid_parsing", "loc": ("query", "id")})
     assert (problem.field, problem.message) == ("query.id", "Valor inválido.")

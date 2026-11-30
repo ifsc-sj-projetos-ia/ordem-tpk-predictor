@@ -79,6 +79,7 @@ def api_context(**changes: Any) -> ApiContext:
         script=PresentationScript(simulations=100, seed=7, encounters=(SCRIPTED,)),
         metrics=None,
         web_dist=Path("/nonexistent/web/dist"),
+        art_dir=Path("/nonexistent/web/public/art"),
     )
     return replace(context, **changes)
 

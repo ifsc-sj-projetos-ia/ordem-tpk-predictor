@@ -9,7 +9,7 @@ from ordem_tpk.sheets.presets import (
     scenario_lineup,
 )
 from ordem_tpk.sheets.sheet import AgentSheet, SheetError
-from tests.sheets.preset_docs import CREATION, party_doc, scenario_doc
+from tests.sheets.preset_docs import CREATION, SHEET_DOC, party_doc, scenario_doc
 from tests.tiny_catalog import tiny_catalog
 
 CATALOG = tiny_catalog()
@@ -35,6 +35,33 @@ def test_party_preset_with_bad_sheet_raises_sheet_error() -> None:
 def test_party_file_needs_a_list(document: object) -> None:
     with pytest.raises(ValueError, match="'parties' list"):
         parse_party_presets(document)
+
+
+def test_iconic_party_keeps_portraits_out_of_the_sheets() -> None:
+    portrayed = SHEET_DOC | {"portrait": "/art/agents/ana.webp"}
+    unportrayed = SHEET_DOC | {"name": "Beto"}
+    (party,) = parse_party_presets(
+        {"parties": [party_doc(agents=[portrayed, unportrayed]) | {"iconic": True}]}
+    )
+    assert party.iconic
+    assert party.portraits == ("/art/agents/ana.webp", None)
+    assert [sheet.name for sheet in party.agents] == ["Ana", "Beto"]
+
+
+def test_party_without_portraits_has_none() -> None:
+    (party,) = parse_party_presets({"parties": [party_doc()]})
+    assert (party.iconic, party.portraits) == (False, ())
+
+
+def test_portrait_must_be_a_path() -> None:
+    with pytest.raises(ValueError, match="portraits must be text paths"):
+        parse_party_presets({"parties": [party_doc(agents=[SHEET_DOC | {"portrait": 3}])]})
+
+
+@pytest.mark.parametrize("agents", [["x"], "x"])
+def test_malformed_agents_still_raise_sheet_errors(agents: object) -> None:
+    with pytest.raises(SheetError):
+        parse_party_presets({"parties": [{"id": "x", "label": "X", "agents": agents}]})
 
 
 def test_preset_needs_a_label() -> None:

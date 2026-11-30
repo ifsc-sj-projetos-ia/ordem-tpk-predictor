@@ -1,12 +1,15 @@
 """Every endpoint of docs/api.md over the tiny context: shapes, problems and fallbacks."""
 
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from ordem_tpk.demo.risk import PredictorStatus
+from ordem_tpk.sheets.presets import parse_party_presets
 from tests.api.fixtures import AGENT, ENCOUNTER, BrokenPredictor, FixedPredictor, client
 from tests.presentation.test_scoreboard import metrics_report
+from tests.sheets.preset_docs import SHEET_DOC, party_doc
 
 
 def test_catalog_lists_the_form_options() -> None:
@@ -250,3 +253,28 @@ def test_presets_use_the_active_catalog_version() -> None:
     assert body["scenarios"] == [
         {"id": "pack", "label": "Matilha", "threats": [{"id": "zombie", "count": 2}]}
     ]
+
+
+def test_threat_portrait_comes_from_the_art_folder(tmp_path: Path) -> None:
+    (tmp_path / "threats").mkdir()
+    (tmp_path / "threats/zombie.webp").write_bytes(b"RIFF")
+    threats = client(art_dir=tmp_path).get("/api/catalog").json()["threats"]
+    portraits = {threat["id"]: threat.get("portrait") for threat in threats}
+    assert portraits["zombie"] == "/art/threats/zombie.webp"
+    # A threat without a file gets no key at all, never null.
+    assert len([threat for threat in threats if "portrait" in threat]) == 1
+
+
+def test_iconic_preset_sends_flag_and_portraits() -> None:
+    doc = party_doc("iconic", [SHEET_DOC | {"portrait": "/art/agents/ana.webp"}])
+    parties = parse_party_presets({"parties": [doc | {"iconic": True}, party_doc()]})
+    iconic, generic = client(parties=parties).get("/api/presets").json()["parties"]
+    assert iconic["iconic"] is True
+    assert iconic["party"][0]["portrait"] == "/art/agents/ana.webp"
+    assert "iconic" not in generic
+    assert "portrait" not in generic["party"][0]
+
+
+def test_preset_sheet_with_portrait_is_accepted_back() -> None:
+    body = ENCOUNTER | {"party": [AGENT | {"portrait": "/art/agents/ana.webp"}]}
+    assert client().post("/api/encounter/predict", json=body).json()["valid"] is True

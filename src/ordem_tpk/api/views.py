@@ -67,6 +67,7 @@ def catalog_view(context: ApiContext) -> schemas.CatalogView:
                 challenge_value=option.challenge_value,
                 category=context.threat_tags.get(option.threat_id, (None, None))[0],
                 element=context.threat_tags.get(option.threat_id, (None, None))[1],
+                portrait=threat_portrait(context, option.threat_id),
             )
             for option in threat_options(catalog, context.demo.display_names)
         ],
@@ -76,6 +77,15 @@ def catalog_view(context: ApiContext) -> schemas.CatalogView:
         ),
         balance=catalog.encounter_balance,
     )
+
+
+def threat_portrait(context: ApiContext, threat_id: str) -> str | None:
+    """The URL of the threat's wiki portrait, when web/public/art has one (docs/adr/0006).
+
+    ``threat_portrait(context, "blood_zombie") == "/art/threats/blood_zombie.webp"``
+    """
+    relative = f"threats/{threat_id}.webp"
+    return f"/art/{relative}" if (context.art_dir / relative).is_file() else None
 
 
 def presets_view(context: ApiContext) -> schemas.Presets:
@@ -91,7 +101,13 @@ def presets_view(context: ApiContext) -> schemas.Presets:
                 id=party.preset_id,
                 label=party.label,
                 nex=party.agents[0].nex,
-                party=[from_sheet(sheet, rules) for sheet in party.agents],
+                party=[
+                    from_sheet(sheet, rules).model_copy(update={"portrait": portrait})
+                    for sheet, portrait in zip(
+                        party.agents, party.portraits or (None,) * len(party.agents), strict=True
+                    )
+                ],
+                iconic=party.iconic or None,
             )
             for party in context.parties
         ],
