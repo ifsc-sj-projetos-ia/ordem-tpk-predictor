@@ -139,6 +139,25 @@ As parties icônicas (agentes oficiais das campanhas, ADR 0006) vêm primeiro, c
 e cada ficha com `"portrait"` (`/art/agents/<id>.webp`). Nas parties genéricas as duas chaves ficam
 de fora.
 
+### `POST /api/encounter/random`
+
+Um encontro sorteado pelo mesmo sorteador do dataset (`dataset/sampling.py`, configurações em
+`configs/encounters.yaml`): sempre dentro do que o modelo viu no treino e com fichas legais.
+Corpo opcional:
+
+```jsonc
+{"seed": 7}                                          // sem seed: um sorteio novo a cada chamada
+{"keep_party": true, "party": [AgentSheet], "seed": 7}   // mantém o grupo, sorteia só as ameaças
+```
+
+Resposta no formato de `/predict`: `{"party": [AgentSheet], "threats": [ThreatPick], "surprise": "none"}`.
+Os agentes sorteados se chamam "Agente 1", "Agente 2"...; com `keep_party` o grupo volta como
+veio (com `portrait`, se tinha). As ameaças com retrato (`/art/threats/<id>.webp`) têm
+preferência: o sorteio usa só elas quando conseguem preencher o orçamento de VD, senão o
+catálogo inteiro. Com `keep_party` o orçamento é a razão VD/NEX sorteada vezes a soma dos NEX do
+grupo, e nunca fica abaixo da ameaça mais barata. `surprise` também é sorteado.
+`keep_party` sem `party`: 422 com `problems`.
+
 ### `GET /api/model`
 
 O que o modelo aprendeu e como ele se sai, para a tela de estatísticas. Vem de
