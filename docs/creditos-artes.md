@@ -1,8 +1,8 @@
 # Créditos das artes
 
-Retratos da [wiki oficial de Ordem Paranormal](https://ordemparanormal.fandom.com), usados com
-permissão neste projeto escolar (ADR 0006). Arquivo gerado por `scripts/fetch_wiki_art.py`; não
-edite à mão.
+Retratos e símbolos da [wiki oficial de Ordem Paranormal](https://ordemparanormal.fandom.com),
+usados com permissão neste projeto escolar (ADR 0006). Arquivo gerado por
+`scripts/fetch_wiki_art.py`; não edite à mão.
 
 ## Ameaças
 
@@ -65,3 +65,11 @@ edite à mão.
 - `art/agents/rubens_naluti.webp`: página [Rubens Naluti](https://ordemparanormal.fandom.com/wiki/Rubens_Naluti), imagem <https://static.wikia.nocookie.net/ordemparanormal/images/0/08/Rubens_Naluti_Calamidade.jpg/revision/latest?cb=20210830232109&path-prefix=pt-br>
 - `art/agents/antonio_pontevedra.webp`: página [Antônio Pontevedra](https://ordemparanormal.fandom.com/wiki/Ant%C3%B4nio_Pontevedra), imagem <https://static.wikia.nocookie.net/ordemparanormal/images/b/ba/Ant%C3%B4nio_Pontevedra.jpg/revision/latest?cb=20210902223502&path-prefix=pt-br>
 - `art/agents/carina_leone.webp`: página [Carina Leone](https://ordemparanormal.fandom.com/wiki/Carina_Leone), imagem <https://static.wikia.nocookie.net/ordemparanormal/images/c/ca/Carina_Leone.jpg/revision/latest?cb=20210831223837&path-prefix=pt-br>
+
+## Símbolos dos elementos
+
+- `art/elements/blood.webp`: página [Sangue](https://ordemparanormal.fandom.com/wiki/Sangue), imagem <https://static.wikia.nocookie.net/ordemparanormal/images/c/cc/Sangue.png/revision/latest?cb=20221031204745&path-prefix=pt-br>
+- `art/elements/death.webp`: página [Morte](https://ordemparanormal.fandom.com/wiki/Morte), imagem <https://static.wikia.nocookie.net/ordemparanormal/images/a/ad/Morte.png/revision/latest?cb=20221031215135&path-prefix=pt-br>
+- `art/elements/knowledge.webp`: página [Conhecimento](https://ordemparanormal.fandom.com/wiki/Conhecimento), imagem <https://static.wikia.nocookie.net/ordemparanormal/images/2/20/Conhecimento.png/revision/latest?cb=20211227034840&path-prefix=pt-br>
+- `art/elements/energy.webp`: página [Energia](https://ordemparanormal.fandom.com/wiki/Energia), imagem <https://static.wikia.nocookie.net/ordemparanormal/images/e/e1/Energia.png/revision/latest?cb=20221031212916&path-prefix=pt-br>
+- `art/elements/fear.webp`: página [Medo](https://ordemparanormal.fandom.com/wiki/Medo), imagem <https://static.wikia.nocookie.net/ordemparanormal/images/a/af/Medo.png/revision/latest?cb=20220324232436&path-prefix=pt-br>

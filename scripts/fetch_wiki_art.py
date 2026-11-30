@@ -1,7 +1,9 @@
-"""Download the threat and iconic agent portraits from the official wiki (docs/adr/0006).
+"""Download the threat and iconic agent portraits and the element symbols from the official wiki
+(docs/adr/0006).
 
 Asks the wiki's MediaWiki API for each image's URL, downloads it, crops a square biased toward
-the face, writes a 512 px webp under web/public/art/ and regenerates docs/creditos-artes.md.
+the face (a symbol: trimmed to its marks, transparency kept), writes a webp under
+web/public/art/ and regenerates docs/creditos-artes.md.
 Re-running skips images already on disk (``--force`` downloads them again); the credits always
 list every image on disk.
 
@@ -29,6 +31,7 @@ USER_AGENT = (
 # Sequential requests with a pause, to be gentle with the wiki.
 REQUEST_DELAY_S = 0.5
 SIDE_PX, WEBP_QUALITY = 512, 80
+SYMBOL_PX = 256
 ART_DIR = Path("web/public/art")
 CREDITS = Path("docs/creditos-artes.md")
 
@@ -112,12 +115,22 @@ AGENT_ART: Mapping[str, tuple[str, str]] = {
     "carina_leone": ("Carina Leone", "Carina Leone.jpg"),
 }
 
+# element id -> (wiki page, image file): the five symbols of the Other Side, white on
+# transparent, used as the interface's element icons.
+ELEMENT_ART: Mapping[str, tuple[str, str]] = {
+    "blood": ("Sangue", "Sangue.png"),
+    "death": ("Morte", "Morte.png"),
+    "knowledge": ("Conhecimento", "Conhecimento.png"),
+    "energy": ("Energia", "Energia.png"),
+    "fear": ("Medo", "Medo.png"),
+}
+
 CREDITS_HEADER = """\
 # Créditos das artes
 
-Retratos da [wiki oficial de Ordem Paranormal](https://ordemparanormal.fandom.com), usados com
-permissão neste projeto escolar (ADR 0006). Arquivo gerado por `scripts/fetch_wiki_art.py`; não
-edite à mão.
+Retratos e símbolos da [wiki oficial de Ordem Paranormal](https://ordemparanormal.fandom.com),
+usados com permissão neste projeto escolar (ADR 0006). Arquivo gerado por
+`scripts/fetch_wiki_art.py`; não edite à mão.
 
 """
 
@@ -162,13 +175,24 @@ def square_portrait(original: bytes) -> Image.Image:
     return image.crop(box).resize((SIDE_PX, SIDE_PX), Image.Resampling.LANCZOS)
 
 
+def square_symbol(original: bytes) -> Image.Image:
+    """A SYMBOL_PX transparent square with the symbol's marks centered, nothing cropped off."""
+    image = Image.open(io.BytesIO(original)).convert("RGBA")
+    image = image.crop(image.getbbox())
+    side = max(image.size)
+    square = Image.new("RGBA", (side, side))
+    square.paste(image, ((side - image.width) // 2, (side - image.height) // 2))
+    return square.resize((SYMBOL_PX, SYMBOL_PX), Image.Resampling.LANCZOS)
+
+
 def fetch_portrait(file_name: str, out: Path, force: bool) -> str:
-    """Write the portrait of ``file_name`` to ``out`` unless it is there; its source URL."""
+    """Write the art of ``file_name`` to ``out`` unless it is there; its source URL."""
     url = image_url(file_name)
     if out.exists() and not force:
         return url
     out.parent.mkdir(parents=True, exist_ok=True)
-    square_portrait(http_get(url)).save(out, "WEBP", quality=WEBP_QUALITY, method=6)
+    shape = square_symbol if out.parent.name == "elements" else square_portrait
+    shape(http_get(url)).save(out, "WEBP", quality=WEBP_QUALITY, method=6)
     return url
 
 
@@ -200,13 +224,15 @@ def main(argv: list[str] | None = None) -> None:
     sections = {
         "Ameaças": fetch_group("threats", THREAT_ART, force),
         "Agentes icônicos": fetch_group("agents", AGENT_ART, force),
+        "Símbolos dos elementos": fetch_group("elements", ELEMENT_ART, force),
     }
     body = "".join(
         f"## {title}\n\n" + "\n".join(lines) + "\n\n" for title, lines in sections.items()
     )
     CREDITS.write_text(CREDITS_HEADER + body.rstrip() + "\n", encoding="utf-8")
     total = sum(len(lines) for lines in sections.values())
-    print(f"{total} de {len(THREAT_ART) + len(AGENT_ART)} retratos em {ART_DIR}; {CREDITS}")
+    expected = len(THREAT_ART) + len(AGENT_ART) + len(ELEMENT_ART)
+    print(f"{total} de {expected} artes em {ART_DIR}; {CREDITS}")
 
 
 if __name__ == "__main__":
