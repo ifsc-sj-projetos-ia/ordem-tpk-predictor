@@ -57,6 +57,15 @@ describe("startingEncounter", () => {
     expect(ids(start)).toEqual(["vd20x1"]);
   });
 
+  it("falls back to a drawn canon party when no scenario is valid", async () => {
+    const drawn = [{ ...agent(25), name: "Lírio Tellini" }];
+    const api = {
+      ...fakeApi(() => false),
+      randomEncounter: async () => ({ party: drawn, threats: [{ id: "vd10", count: 1 }] }),
+    } as unknown as TpkApi;
+    expect(await startingEncounter(api, catalog)).toEqual({ party: drawn, threats: [] });
+  });
+
   it("skips an invalid scenario", async () => {
     const start = await startingEncounter(
       fakeApi((e) => e.threats[0]?.id === "vd20" && e.threats[0].count === 3),

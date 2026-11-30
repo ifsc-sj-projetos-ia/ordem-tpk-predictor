@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import type { Catalog, Encounter, Presets, ThreatPick, TpkApi } from "../api/types";
-import { CLASS_ORDER } from "../shared/labels";
 
 export const DEFAULT_NEX = 10;
 
@@ -44,7 +43,8 @@ function scenarioPairs(presets: Presets, catalog: Catalog): { pair: Encounter; g
 
 /**
  * The first preset party against its fairest valid scenario; between equally fair ones, the one
- * inside the model's training. With no presets, three suggested agents and no threats.
+ * inside the model's training. Without a fair preset pair, a drawn party of canon agents and no
+ * threats.
  */
 export async function startingEncounter(api: TpkApi, catalog: Catalog): Promise<Encounter> {
   try {
@@ -59,14 +59,7 @@ export async function startingEncounter(api: TpkApi, catalog: Catalog): Promise<
       .sort((x, y) => x.gap - y.gap || Number(x.outside) - Number(y.outside))[0];
     if (best) return best.pair;
   } catch {
-    // presets are optional (RF03); fall through to suggestions
+    // presets are optional (RF03); fall through to a draw
   }
-  const nex = catalog.nex_levels.includes(DEFAULT_NEX) ? DEFAULT_NEX : (catalog.nex_levels[0] ?? 5);
-  const party = await Promise.all(
-    CLASS_ORDER.map(async (cls, i) => ({
-      ...(await api.suggestAgent(cls, nex)),
-      name: `Agente ${i + 1}`,
-    })),
-  );
-  return { party, threats: [] };
+  return { party: (await api.randomEncounter()).party, threats: [] };
 }
