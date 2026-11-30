@@ -123,7 +123,7 @@ relatório a resposta é `{}`.
   "trained_on": {"train_encounters": 39700, "test_encounters": 9927},
   "metrics": [   // rótulo TPK, conjunto de teste; um item por modelo do relatório, na ordem dele
     {"model": "rulebook", "label": "Regra do livro", "roc_auc": 0.78, "brier": 0.20, "mae_vs_mc": 0.34},
-    {"model": "boosting_calibrated", "label": "Modelo", "roc_auc": 0.97, "brier": 0.07, "mae_vs_mc": 0.05}
+    {"model": "boosting_calibrated", "label": "Gradient Boosting", "roc_auc": 0.97, "brier": 0.07, "mae_vs_mc": 0.05}
   ],               // (rulebook, logistic, random_forest, boosting_calibrated); mae_vs_mc ausente se não medido
   "calibration": {   // pontos (previsto, observado) por faixa, uma chave por modelo de "metrics"
     "rulebook": [{"predicted": 0.1, "observed": 0.02, "count": 812}],

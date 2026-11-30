@@ -114,7 +114,7 @@ export const MOCK_MODEL_REPORT: ModelReport = {
     { model: "rulebook", label: "Regra do livro", roc_auc: 0.78, brier: 0.2, mae_vs_mc: 0.34 },
     {
       model: "boosting_calibrated",
-      label: "Modelo",
+      label: "Gradient Boosting",
       roc_auc: 0.97,
       brier: 0.07,
       mae_vs_mc: 0.05,

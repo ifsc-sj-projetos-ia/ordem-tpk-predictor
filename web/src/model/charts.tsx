@@ -469,7 +469,7 @@ export function CalibrationChart({
     },
     {
       key: "model",
-      label: "modelo",
+      label: "Gradient Boosting",
       color: "var(--chart-model)",
       points: calibration.boosting_calibrated ?? [],
     },
@@ -619,17 +619,17 @@ export function LearningCurveChart({
   const auc = (value: number) => value.toFixed(2).replace(".", ",");
   return (
     <ChartCard
-      title="Curva de aprendizado do modelo"
+      title="Curva de aprendizado"
       legend={
         <>
-          <Key color="var(--chart-model)" label="modelo" />
+          <Key color="var(--chart-model)" label="Gradient Boosting" />
           <Key color="var(--chart-logistic)" label="regressão logística" dashed />
         </>
       }
       table={
         <HiddenTable
           caption="ROC-AUC no teste pelo tamanho do treino"
-          head={["Combates no treino", "Modelo", "Regressão logística"]}
+          head={["Combates no treino", "Gradient Boosting", "Regressão logística"]}
           rows={curve.map((row) => [formatCount(row.rows), auc(row.model), auc(row.logistic)])}
         />
       }
@@ -669,7 +669,7 @@ export function LearningCurveChart({
           />
           <Line
             dataKey="model"
-            name="modelo"
+            name="Gradient Boosting"
             stroke="var(--chart-model)"
             strokeWidth={2}
             dot={{ r: 3 }}

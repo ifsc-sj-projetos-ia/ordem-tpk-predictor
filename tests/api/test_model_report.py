@@ -45,7 +45,7 @@ def test_model_view_has_every_block_with_portuguese_labels() -> None:
         {"model": "rulebook", "label": "Regra do livro", "roc_auc": 0.78, "brier": 0.20},
         {
             "model": "boosting_calibrated",
-            "label": "Modelo",
+            "label": "Gradient Boosting",
             "roc_auc": 0.97,
             "brier": 0.07,
             "mae_vs_mc": 0.05,

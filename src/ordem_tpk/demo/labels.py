@@ -99,12 +99,12 @@ FEATURE_LABELS: Mapping[str, str] = {
     "rounds_for_party_to_drop_threats": "Rodadas para o grupo derrubar as ameaças",
 }
 
-# Model names as reports/metrics.json keys them; "Modelo" is the one the demo serves.
+# Model names as reports/metrics.json keys them; established ML names stay in English.
 MODEL_LABELS: Mapping[str, str] = {
     "rulebook": "Regra do livro",
     "logistic": "Regressão logística",
-    "random_forest": "Floresta aleatória",
-    "boosting_calibrated": "Modelo",
+    "random_forest": "Random Forest",
+    "boosting_calibrated": "Gradient Boosting",
 }
 
 
