@@ -85,6 +85,9 @@ class BuffRitual:
     extra_melee_attack: bool = False
     # The target cannot cast rituals while it lasts, so casters never take it.
     bars_casting: bool = False
+    # Illusory copies (Embaralhar, p. 131): each attack that misses the member takes one
+    # away and its share of ``defense_bonus`` with it.
+    images: int = 0
 
 
 @dataclass(frozen=True)

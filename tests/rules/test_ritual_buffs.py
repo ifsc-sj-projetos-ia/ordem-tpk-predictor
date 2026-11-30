@@ -1,6 +1,7 @@
 """Buff rituals: scored in expected HP per round, cast for the scene (rulebook p. 125, 136)."""
 
 from dataclasses import replace
+from random import Random
 
 import pytest
 
@@ -9,7 +10,14 @@ from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side
 from ordem_tpk.rules.damage import DamageComponent
 from ordem_tpk.rules.effort_budget import start_turn
 from ordem_tpk.rules.powers import BuffRitual, DamageRitual, Powers
-from ordem_tpk.rules.ritual_buffs import apply_buff, buff_candidates, buff_gain, buffed_attack
+from ordem_tpk.rules.reactions import CombatReactions
+from ordem_tpk.rules.ritual_buffs import (
+    apply_buff,
+    buff_candidates,
+    buff_gain,
+    buffed_attack,
+    shed_image,
+)
 
 AXE = Attack("axe", 1, CheckBonus(2, 10), (DamageComponent(1, 12, 4, "slashing"),))
 RIFLE = Attack(
@@ -109,3 +117,26 @@ def test_a_buff_cast_at_the_turn_start_pays_san_on_the_forms_pe() -> None:
     paid: list[tuple[Being, int]] = []
     start_turn(occultist, [occultist, fighter, enemy], lambda who, cost: paid.append((who, cost)))
     assert paid == [(occultist, HATRED.cost)]
+
+
+SHUFFLE = BuffRitual("shuffle", "basic", 1, 5, 1, to="self", defense_bonus=6, images=3)
+
+
+def test_each_miss_takes_one_copy_and_its_defense() -> None:
+    # Embaralhar, p. 131: +6 Defense from three copies, -2 per attack that misses.
+    occultist = caster(SHUFFLE)
+    shed_image(occultist)
+    assert occultist.defense == 20
+    apply_buff(SHUFFLE, occultist)
+    assert occultist.defense == 26
+    for expected in (24, 22, 20, 20):
+        shed_image(occultist)
+        assert occultist.defense == expected
+
+
+def test_a_miss_in_combat_sheds_a_copy() -> None:
+    occultist = caster(SHUFFLE)
+    apply_buff(SHUFFLE, occultist)
+    miss = Attack("miss", 2, CheckBonus(1, -50), AXE.damage)
+    CombatReactions().resolve(Random(1), miss, being(Side.THREATS), occultist)
+    assert (occultist.defense, occultist.trail_state.images) == (22, 1)

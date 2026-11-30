@@ -17,6 +17,7 @@ from ordem_tpk.rules.attack import best_attack, expected_damage, hit_probability
 from ordem_tpk.rules.being import Attack, Being, Side, Status
 from ordem_tpk.rules.healing import CareRules
 from ordem_tpk.rules.policy import OPTIMAL_POLICY, DecisionPolicy
+from ordem_tpk.rules.ritual_buffs import shed_image
 from ordem_tpk.rules.rituals import save_check
 
 # What each defensive reaction answers and when it is declared, as the simulator plays it;
@@ -230,6 +231,8 @@ class CombatReactions:
             defense_bonus, resistance = self._guard(attack, attacker, target)
             hit = strike(rng, attack, target, defense_bonus, resistance)
             hits += hit
+            if not hit:
+                shed_image(target)
             if not hit and attack.melee:
                 self._counterattack(rng, attacker, target)
         return hits

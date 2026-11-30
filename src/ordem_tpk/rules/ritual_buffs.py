@@ -6,6 +6,11 @@ member (more Defense or RD against the enemies' best attacks, shared by the part
 they spread their attacks). ``rules.effort_budget`` multiplies that by the scene rounds,
 takes off the caster's own turn (a buff costs the standard action) and keeps the best.
 
+Embaralhar's copies (p. 131) leave one by one: each attack that misses the member takes a
+copy and its share of the Defense (``shed_image``).
+shortcut: the score counts the whole Defense bonus for the scene, though misses wear it
+down, and a member never recasts it once the copies are gone. Upgrade if it shows.
+
 A member takes each buff ritual once per scene; an advanced form must fit the PE limit left,
 like a damage ritual's (p. 121). Skipped: buffs that need positioning or do nothing to the
 numbers of a fight without a map, and Distorção Temporal (its three rounds cannot touch
@@ -119,10 +124,26 @@ def apply_buff(buff: BuffRitual, member: Being) -> None:
     member.attacks = tuple(buffed_attack(buff, attack) for attack in member.attacks)
     member.defense += buff.defense_bonus
     member.defenses = _with_physical_resistance(member.defenses, buff.physical_resistance)
+    if buff.images:
+        member.trail_state.images = buff.images
+        member.trail_state.image_defense = buff.defense_bonus // buff.images
     if buff.extra_melee_attack:
         # Reuses the trail's extra attack: one more weapon attack after each Agredir.
         frenzy = TrailEffect("extra_attack", 0, effect_id=FRENZY)
         member.powers = replace(member.powers, trail_effects=(*member.powers.trail_effects, frenzy))
+
+
+def shed_image(member: Being) -> None:
+    """An attack missed ``member``: one of its Embaralhar copies vanishes, and the Defense
+    it gave (rulebook p. 131); nothing without copies.
+
+    ``shed_image(occultist)`` -> Defense +6 becomes +4
+    """
+    state = member.trail_state
+    if state.images <= 0:
+        return
+    state.images -= 1
+    member.defense -= state.image_defense
 
 
 def _guarded(buff: BuffRitual, member: Being) -> Being:

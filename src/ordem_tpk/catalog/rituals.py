@@ -35,6 +35,7 @@ BUFF_NUMBERS = (
     "attribute_bonus",
     "defense_bonus",
     "physical_resistance",
+    "images",
 )
 BUFF_FLAGS = ("melee_only", "extra_melee_attack", "bars_casting")
 # Row keys besides the effects; element and action document the row.

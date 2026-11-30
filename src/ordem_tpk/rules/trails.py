@@ -157,6 +157,9 @@ class TrailState:
     hurt_bonus: bool = False
     # Defense this being lent with Resgate (being, amount), taken back at its next turn.
     lent_defense: list[tuple["Being", int]] = field(default_factory=list)
+    # Embaralhar's copies left on this being and the Defense each one is worth (p. 131).
+    images: int = 0
+    image_defense: int = 0
 
 
 def category_reduction(trail: "Trail | None", nex: int) -> int:

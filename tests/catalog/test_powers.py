@@ -256,6 +256,9 @@ def test_project_buff_rituals_reach_the_occultist() -> None:
         read("encounters.yaml"),
         powers_doc(buff_rituals=[buff()]),
     )
+    # Embaralhar verdadeiro, p. 131: eight copies for +16 Defense, needs the 3rd circle.
+    shuffle = next(b for b in buffs if b.ritual_id == "shuffle" and b.form == "verdadeiro")
+    assert (shuffle.cost, shuffle.from_nex, shuffle.defense_bonus, shuffle.images) == (6, 55, 16, 8)
     assert [b.ritual_id for b in catalog.classes["occultist"].powers.buff_rituals] == ["armor"]
     assert catalog.classes["combatant"].powers.buff_rituals == ()
 
