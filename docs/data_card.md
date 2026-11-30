@@ -94,7 +94,7 @@ nos 21% do meio.
 
 O modelo só viu: party de 1 a 5 agentes, NEX de 5% a 99%, de 1 a 12 ameaças das 28
 sorteáveis (VD 10 a 140) e a razão VD/NEX dentro da faixa do NEX médio (tabela acima). Fora
-disso (uma ameaça excluída ou só da calculadora, razão fora da faixa) a resposta é extrapolação,
+disso (uma ameaça excluída ou só da tela de previsão, razão fora da faixa) a resposta é extrapolação,
 e o aviso "fora do que o modelo viu no treino" (RF02.f) deve usar exatamente esta região.
 
 ## Vieses conhecidos

@@ -111,7 +111,7 @@ modelo não vale para elas.
 - A mesma informação serve para proteger ou para caçar a party. A ferramenta escolhe proteger:
   não existe busca por um P(TPK) alvo.
 - Um P(TPK) baixo pode esconder um encontro perigoso para um único agente frágil.
-- Fora da região de treino (ameaça excluída ou só da calculadora, razão fora da faixa), a resposta
+- Fora da região de treino (ameaça excluída ou só da tela de previsão, razão fora da faixa), a resposta
   principal deve ser o Monte Carlo, com aviso.
 - Propriedade intelectual: a licença MIT cobre só o código. Ordem Paranormal pertence à Jambô e
   ao Cellbit; as fichas reais ficam só na máquina local (ADR 0001).

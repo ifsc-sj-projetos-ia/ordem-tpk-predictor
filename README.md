@@ -219,7 +219,7 @@ existir na máquina, senão `configs/generic_threats.yaml`.
 
 ### Interface web (React)
 
-A interface nova fica em `web/` (Vite, React, TypeScript, Tailwind) e abre na calculadora
+A interface nova fica em `web/` (Vite, React, TypeScript, Tailwind) e abre na tela de previsão
 em `/`. Ela fala com o backend só pelos endpoints de `docs/api.md`.
 
 O `web/dist` já construído vai versionado: o backend serve a interface em `/` e a API em
@@ -282,7 +282,7 @@ Detalhes em [docs/relatorio.md](docs/relatorio.md) e no [data card](docs/data_ca
 | `models/` | Modelos treinados |
 | `reports/` | Métricas, figuras e o resumo dos experimentos |
 | `src/ordem_tpk/api/` | API (FastAPI) que serve o modelo, o simulador e a interface |
-| `web/` | Interface React (calculadora) |
+| `web/` | Interface React (previsão e estatísticas do modelo) |
 | `docs/` | Relatório, data card, requisitos, figuras e ADRs (`docs/adr/`) |
 
 Arquivos de `data/` e `models/` não são versionados: são reproduzíveis pelos scripts com
