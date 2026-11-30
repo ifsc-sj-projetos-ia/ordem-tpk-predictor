@@ -447,7 +447,16 @@ describe("O Anfitrião", () => {
 
   it("puts the starting encounter back after a draw", async () => {
     const user = userEvent.setup();
-    renderCalculator();
+    const api = new MockTpkApi(undefined, async () => undefined);
+    // a fixed draw: a random one can repeat the starting names (Agente 1, 2…)
+    api.randomEncounter = async () => ({
+      party: [suggestedSheet("occultist", 20, "Sorteado")],
+      threats: [],
+      surprise: "none",
+      party_tactics: 5,
+      gm_tactics: 5,
+    });
+    renderScreen(<Calculator api={api} catalog={MOCK_CATALOG} />);
     await waitFor(() => expect(agentNames().length).toBeGreaterThan(0));
     const start = agentNames();
     await user.click(screen.getByRole("button", { name: "Sortear encontro" }));
