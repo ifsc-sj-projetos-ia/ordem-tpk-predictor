@@ -5,18 +5,23 @@
     "reason": "app screen, not a marketing page: the select screen is the tool itself with no scroll sections, so a dealt scroll moment has no section to live in"
   },
   {
-    "check": "hero-fold",
-    "target": "section.hero.calc",
-    "reason": "app screen, not a marketing hero: at 390 the select screen stacks into one column (party, threat roster, picks) under the fixed result bar, so it is taller than one phone screen by design"
-  },
-  {
     "check": "row-lines",
-    "target": "ul.grid.grid-",
-    "reason": "the threat roster sits inside the ornate select frame on purpose (the character-select look the brief asks for); the frame, not the tiles, is on the column lines"
+    "target": "div#calc > div.grid.content-start > section.grid.gap-3:nth-of-type(2) > ul.grid.",
+    "reason": "the picked-threat tiles fill the party column's four tracks; the column, not a page container, sets their lines in the three-column app shell"
   },
   {
-    "check": "copy-actions",
-    "target": "button.rela",
-    "reason": "app screen: every threat portrait in the roster is a pick control by design (click adds one); the one main action is the confirm button in the result bar"
+    "check": "one-section",
+    "target": "main#top > div.calc.stage",
+    "reason": "app shell, not a page of sections: one full-viewport screen with three columns that scroll inside, by the brief's request that the page itself never scrolls"
+  },
+  {
+    "check": "container",
+    "target": "page",
+    "reason": "app shell: the three columns span the viewport with a 24px gutter, so there is no centred reading container (.wrap) to put them in"
+  },
+  {
+    "check": "hero-screen",
+    "target": "li.group.relative:nth-of-type(26) > button.relative.block > span.relative.aspect-square >",
+    "reason": "the threat catalog scrolls inside its own frame by design; tiles past the frame's bottom are the scroll content, not a hero running past the fold"
   }
 ]

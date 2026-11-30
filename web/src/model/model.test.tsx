@@ -13,8 +13,9 @@ import {
   percentTicks,
   sweptThreat,
 } from "./chartData";
+import { Calculator } from "../calculator/Calculator";
 import { EncounterStats } from "./EncounterStats";
-import { ModelReportView } from "./ModelPage";
+import { ModelReportView } from "./ModelReport";
 
 const contribution = (label: string, shap: number) => ({ feature: label, label, shap });
 
@@ -92,8 +93,10 @@ describe("chart data", () => {
 const api = () => new MockTpkApi(undefined, async () => undefined);
 
 describe("EncounterStats", () => {
-  it("explains the remembered encounter with contributions and both what-if curves", async () => {
-    renderScreen(<EncounterStats api={api()} catalog={MOCK_CATALOG} />);
+  const renderCalculator = () => renderScreen(<Calculator api={api()} catalog={MOCK_CATALOG} />);
+
+  it("explains the encounter with contributions and both what-if curves", async () => {
+    renderCalculator();
     const contributions = await screen.findByRole("table", { name: /Contribuição de cada fator/ });
     expect(within(contributions).getAllByRole("row").length).toBeGreaterThan(2);
     const byCount = await screen.findByRole("table", { name: /^Risco com mais .*chance de TPK/ });
@@ -104,13 +107,27 @@ describe("EncounterStats", () => {
   });
 
   it("adds the simulation's charts once it runs", async () => {
-    renderScreen(<EncounterStats api={api()} catalog={MOCK_CATALOG} />);
+    renderCalculator();
     await screen.findByText(/^alguma morte/);
+    expect(screen.getByText(/^Simule para ver/)).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Simular 1.000 combates" }));
     expect(await screen.findByRole("table", { name: "Rodadas por combate" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Agentes caídos por combate" })).toBeInTheDocument();
     const comparison = screen.getByRole("table", { name: "Modelo contra simulação" });
     expect(within(comparison).getByText("Alguma morte")).toBeInTheDocument();
+  });
+
+  it("asks for a threat before it explains anything", () => {
+    const party = [suggestedSheet("combatant", 10)];
+    renderScreen(
+      <EncounterStats
+        api={api()}
+        catalog={MOCK_CATALOG}
+        encounter={{ party, threats: [] }}
+        simulation={{ status: "idle" }}
+      />,
+    );
+    expect(screen.getByText(/^Escolha uma ameaça no catálogo/)).toBeInTheDocument();
   });
 });
 

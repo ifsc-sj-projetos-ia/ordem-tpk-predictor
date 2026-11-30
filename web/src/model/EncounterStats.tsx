@@ -1,13 +1,10 @@
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link } from "react-router";
-import type { Catalog, Encounter, SweepVary, TpkApi } from "../api/types";
-import { useRememberedEncounter } from "../calculator/currentEncounter";
-import { Figure, SimulationFigure } from "../calculator/ResultBar";
-import { usePrediction, useSimulation, type SimulationState } from "../calculator/usePrediction";
-import { formatPercent } from "../shared/format";
-import { micro } from "../shared/ui";
+import type { Catalog, Encounter, Prediction, SweepVary, TpkApi } from "../api/types";
+import type { SimulationState } from "../calculator/usePrediction";
+import { cn } from "../shared/cn";
+import { micro, PanelBlock } from "../shared/ui";
 import { contributionRows, currentPoint, partyNex, sweptThreat } from "./chartData";
 import {
   ComparisonChart,
@@ -19,109 +16,105 @@ import {
 } from "./charts";
 
 const SWEEP_MAX = 8;
-// Below the page's h1: here the two numbers are data under the title, not the headline.
-const FIGURE_SIZE = "text-[40px] lg:text-[56px]";
+// The sweep chart's plot plus its title and legend rows, so the placeholder holds its place.
+const SWEEP_HEIGHT = 276;
 
-/** The calculator's encounter, explained: what weighed, what-if curves and the simulation's spread. */
-export function EncounterStats({ api, catalog }: { api: TpkApi; catalog: Catalog }) {
-  const { encounter } = useRememberedEncounter(api, catalog);
-  if (!encounter)
-    return (
-      <p className="text-muted" role="status">
-        Carregando o combate…
-      </p>
-    );
-  return <EncounterCharts api={api} catalog={catalog} encounter={encounter} />;
-}
+const NOT_SIMULATED = [
+  "Rituais e Sanidade",
+  "Poderes de classe e trilhas",
+  "Posicionamento, cobertura e flanco",
+  "Reações: bloqueio, contra-ataque e esquiva",
+  "Surpresa",
+];
 
-function EncounterCharts({
-  api,
-  catalog,
-  encounter,
-}: {
+interface EncounterStatsProps {
   api: TpkApi;
   catalog: Catalog;
   encounter: Encounter;
-}) {
-  const prediction = usePrediction(api, encounter);
-  const simulation = useSimulation(api, encounter);
-  const answer = prediction.prediction?.valid ? prediction.prediction : undefined;
-  const tpk = answer?.model?.p_tpk?.value;
-  const death = answer?.model?.p_any_death?.value;
-  const contributions = answer?.model?.contributions;
-  const [picked, setPicked] = useState<string>();
-  const threatId = encounter.threats.some((t) => t.id === picked) ? picked : sweptThreat(encounter);
-  const label = (id?: string) => catalog.threats.find((t) => t.id === id)?.label ?? id ?? "";
+  prediction?: Prediction;
+  simulation: SimulationState;
+}
 
+/** The "Por quê" tab: what weighed in this fight, what-if curves and the simulation's spread. */
+export function EncounterStats({
+  api,
+  catalog,
+  encounter,
+  prediction,
+  simulation,
+}: EncounterStatsProps) {
+  const answer = prediction?.valid ? prediction : undefined;
+  const label = (id?: string) => catalog.threats.find((t) => t.id === id)?.label ?? id ?? "";
+  if (!encounter.threats.length)
+    return <Empty text="Escolha uma ameaça no catálogo para ver o que pesa no risco." />;
+  const contributions = answer?.model?.contributions;
   return (
-    <div className="grid gap-8">
-      <div className="grid items-end gap-x-[var(--gutter)] gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-        <Figure
-          label="Modelo"
-          value={tpk}
-          busy={prediction.busy}
-          note={death === undefined ? "calculando…" : `alguma morte ${formatPercent(death)}`}
-          numberClass={FIGURE_SIZE}
-        />
-        <SimulationFigure
-          state={simulation.state}
-          enabled={answer !== undefined}
-          onSimulate={simulation.run}
-          numberClass={FIGURE_SIZE}
-        />
-        <p className="text-small sm:col-span-2 lg:col-span-1">
-          {summary(encounter, label)} ·{" "}
-          <Link to="/" className="underline underline-offset-4">
-            mudar o combate
-          </Link>
-        </p>
-      </div>
-      <div className="grid gap-x-[var(--gutter)] gap-y-8 lg:grid-cols-3">
+    <div className="@container grid gap-8">
+      <PanelBlock title="Neste combate">
         {contributions?.length ? (
           <ContributionChart rows={contributionRows(contributions)} />
         ) : (
           <Empty
-            title="Peso de cada fator neste combate"
-            text="O servidor ainda não explica o modelo."
+            text={
+              answer?.model?.available === false
+                ? "Sem modelo, sem explicação: use a simulação."
+                : "Calculando o peso de cada fator…"
+            }
           />
         )}
-        {threatId && (
-          <div className="grid content-start gap-3">
-            <ThreatChoice
-              threats={encounter.threats.map((t) => t.id)}
-              value={threatId}
-              label={label}
-              onPick={setPicked}
-            />
-            <Sweep
-              api={api}
-              encounter={encounter}
-              vary={{ kind: "threat_count", id: threatId, max: SWEEP_MAX }}
-              current={encounter.threats.find((t) => t.id === threatId)?.count}
-              title={`Risco com mais ${label(threatId)}`}
-              xName={(x) => `${x}× ${label(threatId)}`}
-            />
-          </div>
-        )}
-        <Sweep
-          api={api}
-          encounter={encounter}
-          vary={{ kind: "nex" }}
-          current={partyNex(encounter)}
-          title="Risco por NEX do grupo"
-          xName={(x) => `NEX ${x}`}
-        />
-      </div>
-      <SimulationCharts state={simulation.state} model={{ tpk, death }} />
+      </PanelBlock>
+      <PanelBlock title="E se">
+        <div className="grid gap-x-6 gap-y-8 @min-[34rem]:grid-cols-2">
+          <ThreatSweep api={api} encounter={encounter} label={label} />
+          <Sweep
+            api={api}
+            encounter={encounter}
+            vary={{ kind: "nex" }}
+            current={partyNex(encounter)}
+            title="Risco por NEX do grupo"
+            xName={(x) => `NEX ${x}`}
+          />
+        </div>
+      </PanelBlock>
+      <PanelBlock title="Na simulação">
+        <SimulationCharts state={simulation} prediction={answer} />
+        <NotSimulated />
+      </PanelBlock>
     </div>
   );
 }
 
-function summary(encounter: Encounter, label: (id: string) => string): string {
-  const agents = encounter.party.length === 1 ? "1 agente" : `${encounter.party.length} agentes`;
-  const nex = partyNex(encounter);
-  const threats = encounter.threats.map((t) => `${t.count}× ${label(t.id)}`).join(", ");
-  return `${agents}${nex === undefined ? "" : ` · NEX ${nex}`} contra ${threats || "nenhuma ameaça"}`;
+function ThreatSweep({
+  api,
+  encounter,
+  label,
+}: {
+  api: TpkApi;
+  encounter: Encounter;
+  label: (id?: string) => string;
+}) {
+  const [picked, setPicked] = useState<string>();
+  const threatId = encounter.threats.some((t) => t.id === picked) ? picked : sweptThreat(encounter);
+  if (!threatId) return null;
+  return (
+    // The chips go under the chart, so both what-if charts start on the same line.
+    <div className="grid min-w-0 content-start gap-3">
+      <Sweep
+        api={api}
+        encounter={encounter}
+        vary={{ kind: "threat_count", id: threatId, max: SWEEP_MAX }}
+        current={encounter.threats.find((t) => t.id === threatId)?.count}
+        title={`Risco com mais ${label(threatId)}`}
+        xName={(x) => `${x}× ${label(threatId)}`}
+      />
+      <ThreatChoice
+        threats={encounter.threats.map((t) => t.id)}
+        value={threatId}
+        label={label}
+        onPick={setPicked}
+      />
+    </div>
+  );
 }
 
 function ThreatChoice({
@@ -148,7 +141,7 @@ function ThreatChoice({
         <ToggleGroup.Item
           key={id}
           value={id}
-          className="min-h-8 cursor-pointer rounded-sm border border-line-strong px-2 text-label text-ink transition-colors hover:border-ink data-[state=on]:border-ink data-[state=on]:bg-ink data-[state=on]:text-bg max-sm:min-h-11"
+          className="min-h-8 max-w-full cursor-pointer truncate rounded-sm border border-line-strong px-2 text-label text-ink transition-colors hover:border-ink data-[state=on]:border-ink data-[state=on]:bg-ink data-[state=on]:text-bg max-sm:min-h-11"
         >
           {label(id)}
         </ToggleGroup.Item>
@@ -180,8 +173,8 @@ function Sweep({
     retry: false,
   });
   if (sweep.isError)
-    return <Empty title={title} text="O servidor ainda não responde a variações." />;
-  if (!sweep.data) return <Empty title={title} text="Calculando…" />;
+    return <Placeholder title={title} text="O servidor não respondeu a esta variação." />;
+  if (!sweep.data) return <Placeholder title={title} text="Calculando…" busy />;
   const points = sweep.data.points;
   return (
     <SweepChart
@@ -195,20 +188,28 @@ function Sweep({
 
 function SimulationCharts({
   state,
-  model,
+  prediction,
 }: {
   state: SimulationState;
-  model: { tpk?: number; death?: number };
+  prediction?: Prediction;
 }) {
   if (state.status !== "done")
     return (
-      <p>Depois de simular aparecem aqui as rodadas, quem cai e o modelo contra a simulação.</p>
+      <Empty
+        text={
+          state.status === "running"
+            ? "Simulando…"
+            : "Simule para ver quantas rodadas dura, quantos caem e o modelo contra a simulação."
+        }
+      />
     );
   const { simulation } = state;
+  const tpk = prediction?.model?.p_tpk?.value;
+  const death = prediction?.model?.p_any_death?.value;
   return (
-    <div className="grid gap-x-[var(--gutter)] gap-y-8 lg:grid-cols-3">
-      {model.tpk !== undefined && model.death !== undefined && (
-        <ComparisonChart model={{ tpk: model.tpk, death: model.death }} simulation={simulation} />
+    <div className="grid gap-x-6 gap-y-8 @min-[34rem]:grid-cols-2">
+      {tpk !== undefined && death !== undefined && (
+        <ComparisonChart model={{ tpk, death }} simulation={simulation} />
       )}
       {simulation.rounds_histogram && (
         <HistogramChart
@@ -228,11 +229,31 @@ function SimulationCharts({
   );
 }
 
-export function Empty({ title, text }: { title: string; text: string }) {
+function NotSimulated() {
   return (
-    <div className="grid content-start gap-3">
+    <details className="text-small text-muted">
+      <summary className="inline-flex min-h-9 cursor-pointer items-center hover:text-ink">
+        O que a simulação deixa de fora
+      </summary>
+      <ul className="grid list-disc gap-1 pt-1 pl-5 text-ink">
+        {NOT_SIMULATED.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** A chart's place while it loads or when it cannot draw: its title and one short line. */
+function Placeholder({ title, text, busy }: { title: string; text: string; busy?: boolean }) {
+  return (
+    <div className="grid min-w-0 content-start gap-3" style={{ minHeight: SWEEP_HEIGHT }}>
       <p className={micro}>{title}</p>
-      <p className="text-small text-muted">{text}</p>
+      <p className={cn("text-small text-muted", busy && "animate-pulse")}>{text}</p>
     </div>
   );
+}
+
+export function Empty({ text }: { text: string }) {
+  return <p className="text-small text-muted">{text}</p>;
 }

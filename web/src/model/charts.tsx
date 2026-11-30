@@ -134,15 +134,15 @@ const box = (height: number) => ({
 
 /** What pushed this encounter's risk up (red) or down (blue), in log-odds, largest first. */
 export function ContributionChart({ rows }: { rows: ContributionRow[] }) {
-  const height = rows.length * 32 + 8;
-  const labelWidth = 180;
+  const height = rows.length * 40 + 8;
+  const labelWidth = 184;
   // Room past the longest bar on each side for its value label.
   const low = Math.min(0, ...rows.map((row) => row.shap));
   const high = Math.max(0, ...rows.map((row) => row.shap));
-  const room = Math.max(0.1, high - low) * 0.4;
+  const room = Math.max(0.1, high - low) * 0.55;
   return (
     <ChartCard
-      title="Peso de cada fator neste combate"
+      title="Peso de cada fator"
       legend={
         <>
           <Key color="var(--chart-model)" label="aumenta o risco" />
@@ -613,7 +613,6 @@ export function LearningCurveChart({
 }: {
   curve: NonNullable<ModelReport["learning_curve"]>;
 }) {
-  const last = curve.at(-1);
   const rowsLabel = (rows: number) =>
     rows >= 1000 ? `${formatCount(Math.round(rows / 1000))} mil` : formatCount(rows);
   const auc = (value: number) => value.toFixed(2).replace(".", ",");
@@ -635,7 +634,7 @@ export function LearningCurveChart({
       }
     >
       <ResponsiveContainer {...box(320)}>
-        <LineChart data={curve} margin={{ left: 0, right: 64, top: 8, bottom: 16 }}>
+        <LineChart data={curve} margin={{ left: 0, right: 16, top: 8, bottom: 16 }}>
           {grid}
           <XAxis
             dataKey="rows"
@@ -684,22 +683,6 @@ export function LearningCurveChart({
             dot={{ r: 3 }}
             isAnimationActive={false}
           />
-          {last && (
-            <>
-              <ReferenceDot
-                x={last.rows}
-                y={last.model}
-                r={0}
-                label={{ value: "modelo", position: "right", fill: "var(--ink)", fontSize: 13 }}
-              />
-              <ReferenceDot
-                x={last.rows}
-                y={last.logistic}
-                r={0}
-                label={{ value: "logística", position: "right", fill: "var(--ink)", fontSize: 13 }}
-              />
-            </>
-          )}
         </LineChart>
       </ResponsiveContainer>
     </ChartCard>

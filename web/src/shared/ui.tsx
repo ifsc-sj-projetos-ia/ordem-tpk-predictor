@@ -1,5 +1,6 @@
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { Minus, Plus } from "lucide-react";
+import type { ReactNode } from "react";
 import type { VerdictId } from "../api/types";
 import { cn } from "./cn";
 
@@ -131,5 +132,27 @@ export function FieldErrors({ messages, className }: { messages: string[]; class
         </p>
       ))}
     </>
+  );
+}
+
+/** A titled block inside a results tab: a small bold heading over a hairline, then the content. */
+export function PanelBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-4">
+      <h3 className="border-b border-line pb-2 text-small font-bold">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** A column's head: a tracked micro title and, on the right, a count in mono. */
+export function ColumnHead({ id, title, aside }: { id?: string; title: string; aside?: string }) {
+  return (
+    <div className="flex h-6 items-center justify-between gap-3">
+      <h2 id={id} className="text-label font-black tracking-[0.24em] uppercase">
+        {title}
+      </h2>
+      {aside && <span className="font-mono text-label text-muted tabular-nums">{aside}</span>}
+    </div>
   );
 }

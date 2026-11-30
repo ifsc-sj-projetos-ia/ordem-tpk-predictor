@@ -8,10 +8,10 @@ import { AgentRoster } from "./AgentRoster";
 import { DEFAULT_NEX, useRememberedEncounter } from "./currentEncounter";
 import { EMPTY_ENCOUNTER, encounterReducer, nextAgentName, sharedNex } from "./encounterState";
 import { PartySide } from "./PartySide";
-import { ResultBar } from "./ResultBar";
+import { PickedThreats } from "./PickedThreats";
+import { ResultsPanel } from "./ResultsPanel";
 import { sheetNearNex, type ReadyAgent } from "./roster";
 import { ThreatRoster } from "./ThreatRoster";
-import { ThreatSide } from "./ThreatSide";
 import { usePrediction, useSimulation } from "./usePrediction";
 
 export function CalculatorPage() {
@@ -20,33 +20,16 @@ export function CalculatorPage() {
     document.title = "Ordem · TPK: calculadora de risco para mestres de Ordem Paranormal";
   }, []);
   return (
-    <>
+    // The app fills the viewport on a desktop and never scrolls as a page: only the threat
+    // catalog and the results tabs scroll inside their columns. A phone stacks and scrolls.
+    <div className="calc stage flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <TopBar mocked={backend.status === "ready" && backend.api.mocked} />
-      {/* The select screen: one screen tall on a desktop, the result bar fixed under it. --bar is
-          the kit's room for a bottom bar; --tile and --hero-portrait size the grid and the two
-          big portraits from the screen height, so the whole screen fits without scrolling. */}
-      <section
-        className="hero calc stage h-auto min-h-svh [--bar:200px] [--hgap:20px] [--hero-portrait:clamp(150px,calc((100svh-530px)*0.8),440px)] [--tile:clamp(64px,min((100svh-400px)/4.4,5.2vw+25px),150px)] lg:h-svh lg:[--bar:124px]"
-        data-enter
-        aria-labelledby="calc-title"
-      >
-        <div className="wrap max-lg:h-auto">
-          <div className="hero-text flex flex-col gap-4 lg:h-full">
-            <h1
-              id="calc-title"
-              className="text-center text-label font-black tracking-[0.3em] text-ink/80 uppercase"
-            >
-              Risco de TPK para mestres de Ordem Paranormal
-            </h1>
-            {backend.status === "ready" ? (
-              <Calculator api={backend.api} catalog={backend.catalog} />
-            ) : (
-              <BackendStatus backend={backend} />
-            )}
-          </div>
-        </div>
-      </section>
-    </>
+      {backend.status === "ready" ? (
+        <Calculator api={backend.api} catalog={backend.catalog} />
+      ) : (
+        <BackendStatus backend={backend} />
+      )}
+    </div>
   );
 }
 
@@ -57,12 +40,12 @@ function BackendStatus({
 }) {
   if (backend.status === "loading")
     return (
-      <p className="text-muted" role="status">
+      <p className="p-6 text-muted" role="status">
         Carregando o catálogo…
       </p>
     );
   return (
-    <div className="grid justify-items-start gap-4 text-muted" role="alert">
+    <div className="grid justify-items-start gap-4 p-6 text-muted" role="alert">
       <p>O servidor não respondeu. Rode o backend e tente de novo.</p>
       <button type="button" className="btn btn--secondary" onClick={backend.retry}>
         Tentar de novo
@@ -77,7 +60,6 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
   const [current, setCurrent] = useState(0);
   const [editing, setEditing] = useState<number | null>(null);
   const [choosing, setChoosing] = useState(false);
-  const [spot, setSpot] = useState<string | null>(null);
   const prediction = usePrediction(api, encounter);
   const simulation = useSimulation(api, encounter);
 
@@ -131,37 +113,39 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
 
   return (
     <>
-      <div className="grid gap-6 lg:min-h-0 lg:flex-1 lg:content-center lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-[clamp(16px,2vw,40px)]">
-        <PartySide
+      <div
+        id="calc"
+        className="grid flex-1 gap-8 p-4 lg:min-h-0 lg:grid-cols-[clamp(216px,16vw,320px)_minmax(0,1fr)_clamp(400px,34vw,620px)] lg:gap-6 lg:px-6 lg:py-5"
+      >
+        <div className="grid content-start gap-6 lg:min-h-0 lg:overflow-y-auto">
+          <PartySide
+            catalog={catalog}
+            party={encounter.party}
+            current={shownAgent}
+            problems={problems}
+            onPick={setCurrent}
+            onAdd={() => setChoosing(true)}
+            onEdit={setEditing}
+            onRemove={(index) => dispatch({ type: "remove_agent", index })}
+            onPartyNex={setPartyNex}
+          />
+          <PickedThreats
+            catalog={catalog}
+            threats={encounter.threats}
+            problems={problems}
+            onRemove={(id) => step(id, -1)}
+          />
+        </div>
+        <ThreatRoster catalog={catalog} threats={encounter.threats} onStep={step} />
+        <ResultsPanel
+          api={api}
           catalog={catalog}
-          party={encounter.party}
-          current={shownAgent}
-          problems={problems}
-          onPick={setCurrent}
-          onAdd={() => setChoosing(true)}
-          onEdit={setEditing}
-          onRemove={(index) => dispatch({ type: "remove_agent", index })}
-          onPartyNex={setPartyNex}
-        />
-        <ThreatRoster
-          catalog={catalog}
-          threats={encounter.threats}
-          problems={problems}
-          onStep={step}
-          onSpot={setSpot}
-        />
-        <ThreatSide
-          catalog={catalog}
-          threats={encounter.threats}
-          spot={spot}
-          onRemove={(id) => step(id, -1)}
+          encounter={encounter}
+          prediction={prediction}
+          simulation={simulation.state}
+          onSimulate={simulation.run}
         />
       </div>
-      <ResultBar
-        prediction={prediction}
-        simulation={simulation.state}
-        onSimulate={simulation.run}
-      />
       {choosing && (
         <AgentRoster
           api={api}

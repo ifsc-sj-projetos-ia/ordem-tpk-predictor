@@ -3,8 +3,8 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
 /**
- * Renders synchronously, so the hero is in the DOM before DOMContentLoaded: the kit's motion.js
- * (loaded after this bundle) looks for `.hero[data-enter]` once, at that moment.
+ * Renders synchronously, so the screen is in the DOM before DOMContentLoaded: the kit's motion.js
+ * (loaded after this bundle) scans the page once, at that moment.
  */
 export function mount(app: ReactNode): void {
   const container = document.getElementById("top");

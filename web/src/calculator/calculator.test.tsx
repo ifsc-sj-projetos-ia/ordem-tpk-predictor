@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { MockTpkApi } from "../api/mock";
 import { renderScreen } from "../test-render";
@@ -9,7 +10,7 @@ import { withClass } from "../sheet/sheetEdits";
 import { Calculator } from "./Calculator";
 import { nextAgentName, sharedNex, stepThreat, withThreatCount } from "./encounterState";
 import { messagesAt, messagesUnder } from "./problems";
-import { noticeFor, ResultBar } from "./ResultBar";
+import { ModelFigure, noticeFor, ResultsPanel, SimulationFigure } from "./ResultsPanel";
 import { filterThreats, readyAgents, rosterOrder, sheetNearNex, tileMove } from "./roster";
 
 describe("encounter state", () => {
@@ -157,34 +158,47 @@ const SIMULATED = {
   model_disagrees: false,
 };
 
-describe("ResultBar", () => {
-  const prediction = {
-    busy: false,
-    failed: false,
-    prediction: {
-      valid: true,
-      problems: [],
-      book: { vd_sum: 90, nex_sum: 60, ratio: 1.5, band: "hard" as const, label: "Difícil" },
-      model: { available: true, p_tpk: { value: 0.18 }, p_any_death: { value: 0.52 } },
-      in_training_range: true,
-    },
-  };
-  const bar = (simulation: Parameters<typeof ResultBar>[0]["simulation"]) =>
-    renderScreen(
-      <ResultBar prediction={prediction} simulation={simulation} onSimulate={() => {}} />,
-    );
+const PREDICTION = {
+  busy: false,
+  failed: false,
+  prediction: {
+    valid: true,
+    problems: [],
+    book: { vd_sum: 90, nex_sum: 60, ratio: 1.5, band: "hard" as const, label: "Difícil" },
+    model: { available: true, p_tpk: { value: 0.18 }, p_any_death: { value: 0.52 } },
+    in_training_range: true,
+  },
+};
 
-  it("shows the model's number and invites a simulation before one runs", () => {
-    bar({ status: "idle" });
+describe("result figures", () => {
+  const simulationFigure = (state: Parameters<typeof SimulationFigure>[0]["state"]) =>
+    renderScreen(<SimulationFigure state={state} enabled onSimulate={() => {}} />);
+
+  it("shows the model's number with its one line", () => {
+    renderScreen(<ModelFigure prediction={PREDICTION} />);
     expect(screen.getByText("18%")).toBeInTheDocument();
     expect(screen.getByText("alguma morte 52%")).toBeInTheDocument();
-    expect(screen.getByText("Livro: Difícil")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Simular 1.000 combates" })).toBeEnabled();
-    expect(screen.queryByText(/Tenso|Perigoso|em 100 combates/)).not.toBeInTheDocument();
   });
 
-  it("puts the simulation's number beside the model's once it is done", () => {
-    bar({ status: "done", simulation: SIMULATED });
+  it("says what is missing instead of a number", () => {
+    const none = (prediction: object, failed = false) =>
+      renderScreen(<ModelFigure prediction={{ busy: false, failed, prediction } as never} />);
+    none({ valid: false, problems: [{ field: "threats", message: "Escolha" }] });
+    expect(screen.getByText("escolha uma ameaça")).toBeInTheDocument();
+    none({ valid: true, problems: [], model: { available: false } });
+    expect(screen.getByText("modelo indisponível")).toBeInTheDocument();
+    none(undefined as never, true);
+    expect(screen.getByText("sem resposta do servidor")).toBeInTheDocument();
+    expect(screen.getAllByText("—")).toHaveLength(3);
+  });
+
+  it("invites a simulation before one runs", () => {
+    simulationFigure({ status: "idle" });
+    expect(screen.getByRole("button", { name: "Simular 1.000 combates" })).toBeEnabled();
+  });
+
+  it("puts the simulation's number and interval in place of the button once done", () => {
+    simulationFigure({ status: "done", simulation: SIMULATED });
     expect(screen.getByText("17%")).toBeInTheDocument();
     expect(screen.getByText("15–19%")).toBeInTheDocument();
     expect(screen.getByText("1.000 combates")).toBeInTheDocument();
@@ -193,21 +207,56 @@ describe("ResultBar", () => {
 
   it("drops an interval that rounds to the number itself", () => {
     const none = { ...SIMULATED, p_tpk: { value: 0, low: 0, high: 0.004 } };
-    bar({ status: "done", simulation: none });
+    simulationFigure({ status: "done", simulation: none });
     expect(screen.getAllByText("0%")).toHaveLength(1);
   });
 
   it("says it is running while the simulation runs", () => {
-    bar({ status: "running" });
+    simulationFigure({ status: "running" });
     expect(screen.getByText("simulando 1.000…")).toBeInTheDocument();
   });
+});
 
-  it("links to the model screen", () => {
-    bar({ status: "idle" });
-    expect(screen.getByRole("link", { name: "Por que esse número?" })).toHaveAttribute(
-      "href",
-      "/modelo",
+describe("ResultsPanel", () => {
+  const panel = (prediction = PREDICTION) =>
+    renderScreen(
+      <ResultsPanel
+        api={new MockTpkApi(undefined, async () => undefined)}
+        catalog={MOCK_CATALOG}
+        encounter={{
+          party: [suggestedSheet("combatant", 10)],
+          threats: [{ id: "generic_vd_20", count: 1 }],
+        }}
+        prediction={prediction}
+        simulation={{ status: "idle" }}
+        onSimulate={() => {}}
+      />,
     );
+
+  it("shows the rulebook's verdict beside the numbers", () => {
+    panel();
+    expect(screen.getByText("Livro: Difícil")).toBeInTheDocument();
+    expect(screen.queryByText(/fora do treino/)).not.toBeInTheDocument();
+  });
+
+  it("says in one line when the fight is outside the training", () => {
+    panel({ ...PREDICTION, prediction: { ...PREDICTION.prediction, in_training_range: false } });
+    expect(screen.getByText("fora do treino: confie na simulação")).toBeInTheDocument();
+  });
+
+  it("switches between this fight's reasons and the model's statistics", async () => {
+    const user = userEvent.setup();
+    panel();
+    const why = screen.getByRole("tab", { name: "Por quê" });
+    const model = screen.getByRole("tab", { name: "Modelo" });
+    expect(why).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Neste combate");
+    await user.click(model);
+    expect(model).toHaveAttribute("aria-selected", "true");
+    expect(
+      await screen.findByRole("table", { name: "Modelo contra a regra do livro" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Neste combate")).not.toBeInTheDocument();
   });
 });
 
@@ -252,9 +301,9 @@ describe("Calculator", () => {
   it("switches the big agent from the party row and adds a custom agent", async () => {
     renderCalculator();
     await screen.findByText(/^alguma morte/);
-    expect(screen.getByText("Agente 1", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Editar ficha de Agente 1:/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Escolher Agente 3" }));
-    expect(screen.getByText("Agente 3", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Editar ficha de Agente 3:/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Escolher Agente 3" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -264,7 +313,9 @@ describe("Calculator", () => {
     expect(await within(roster).findByRole("button", { name: "Agente 2" })).toBeDisabled();
     fireEvent.click(within(roster).getByRole("button", { name: "Agente personalizado" }));
     expect(await screen.findByText("Ficha de Agente 5")).toBeInTheDocument();
-    expect(screen.getByText("Agente 5", { selector: "p" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Editar ficha de Agente 5:/, hidden: true }),
+    ).toBeInTheDocument();
   });
 
   it("confirms with a live simulation", async () => {

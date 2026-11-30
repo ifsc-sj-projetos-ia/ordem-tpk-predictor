@@ -1,76 +1,36 @@
 import { Moon, Sun } from "lucide-react";
 import { useState } from "react";
-import { createPortal } from "react-dom";
-import { NavLink } from "react-router";
 import { cn } from "./cn";
 import { applyTheme, rememberTheme, safeLocalStorage, type Theme } from "./theme";
 
-interface TopBarProps {
-  mocked: boolean;
-}
-
-const LINKS = [
-  { to: "/", label: "Calculadora", phone: true },
-  { to: "/modelo", label: "Modelo", phone: true },
-];
-
-/**
- * The bar fills the page's static `header.nav` (a portal), so the page is exactly header.nav and
- * main with no wrapper div around them; without that header it renders its own.
- */
-export function TopBar(props: TopBarProps) {
-  const header = document.querySelector("body > header.nav");
-  if (header) return createPortal(<TopBarContent {...props} />, header);
+/** The thin strip over the app: the sigil, the name and the theme switch, nothing else. */
+export function TopBar({ mocked }: { mocked: boolean }) {
   return (
-    <header className="nav">
-      <TopBarContent {...props} />
-    </header>
-  );
-}
-
-function TopBarContent({ mocked }: TopBarProps) {
-  return (
-    <div className="wrap flex h-full items-center gap-2 sm:gap-6">
-      <a className="skip-link" href="#top">
+    <header className="flex h-12 flex-none items-center gap-3 border-b border-line px-4 lg:px-6">
+      <a className="skip-link" href="#calc">
         Pular para o conteúdo
       </a>
-      <NavLink
-        className="nav__logo gap-3 text-lg tracking-normal"
-        to="/"
-        aria-label="Ordem · TPK, calculadora"
-      >
-        <img src="/apple-touch-icon.png" alt="" width={32} height={32} className="size-8" />
-        <span className="max-sm:hidden">Ordem · TPK</span>
-      </NavLink>
-      <nav className="ml-auto flex items-center sm:gap-1" aria-label="Telas">
-        {LINKS.map((link) => (
-          <NavLink
-            key={link.to}
-            to={link.to}
-            end
-            className={cn(
-              "nav__link h-11 max-sm:px-1.5 max-sm:text-label max-sm:before:inset-x-1.5 max-sm:aria-[current=page]:after:inset-x-1.5",
-              !link.phone && "max-sm:hidden",
-            )}
-          >
-            {link.label}
-          </NavLink>
-        ))}
-      </nav>
+      <img src="/apple-touch-icon.png" alt="" width={24} height={24} className="size-6" />
+      <h1 className="flex min-w-0 items-baseline gap-3 font-text text-small leading-none tracking-normal whitespace-nowrap">
+        <span className="font-black tracking-[0.16em] uppercase">Ordem · TPK</span>
+        <span className="truncate font-normal text-muted max-sm:hidden">
+          risco de TPK em Ordem Paranormal
+        </span>
+      </h1>
       {mocked && (
-        <span className="whitespace-nowrap rounded-sm border border-dashed border-line-strong px-2 py-1.5 text-label leading-none text-muted max-lg:hidden">
+        <span className="rounded-sm border border-dashed border-line-strong px-2 py-1 text-label leading-none whitespace-nowrap text-muted">
           dados de exemplo
         </span>
       )}
-      <ThemeToggle />
-    </div>
+      <ThemeToggle className="ml-auto size-9" />
+    </header>
   );
 }
 
 export const iconButton =
   "inline-grid size-11 flex-none cursor-pointer place-items-center rounded-[var(--r-btn)] border border-line-strong bg-transparent text-ink transition-colors duration-150 hover:bg-ink/8 active:translate-y-px active:scale-[.985]";
 
-function ThemeToggle() {
+function ThemeToggle({ className }: { className?: string }) {
   const [theme, setTheme] = useState<Theme>(() =>
     document.documentElement.dataset.theme === "light" ? "light" : "dark",
   );
@@ -84,7 +44,7 @@ function ThemeToggle() {
   return (
     <button
       type="button"
-      className={cn(iconButton)}
+      className={cn(iconButton, className)}
       onClick={toggle}
       aria-label={next === "light" ? "Usar tema claro" : "Usar tema escuro"}
       aria-pressed={theme === "light"}

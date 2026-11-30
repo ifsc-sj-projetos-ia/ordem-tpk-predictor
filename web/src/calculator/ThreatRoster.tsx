@@ -1,14 +1,12 @@
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { Minus } from "lucide-react";
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
-import type { Catalog, CatalogThreat, Problem, ThreatPick } from "../api/types";
+import type { Catalog, CatalogThreat, ThreatPick } from "../api/types";
 import { cn } from "../shared/cn";
 import { ELEMENT_LABELS } from "../shared/labels";
 import { elementColor, ThreatPortrait } from "../shared/Portrait";
-import { FieldErrors } from "../shared/ui";
 import { Frame } from "../shared/Frame";
 import { threatTotal } from "./encounterState";
-import { messagesUnder } from "./problems";
 import {
   filterThreats,
   NO_ELEMENT,
@@ -21,9 +19,7 @@ import {
 interface ThreatRosterProps {
   catalog: Catalog;
   threats: ThreatPick[];
-  problems: Problem[];
   onStep: (id: string, delta: 1 | -1) => void;
-  onSpot: (id: string) => void;
 }
 
 const DEFAULT_COLUMNS = 7;
@@ -37,8 +33,11 @@ function columnsOf(grid: HTMLElement | null): number {
 
 export const elementLabel = (element?: string | null) => ELEMENT_LABELS[element ?? ""] ?? "Mundano";
 
-/** The center of the select screen: every catalog threat as a portrait tile in an ornate frame. */
-export function ThreatRoster({ catalog, threats, problems, onStep, onSpot }: ThreatRosterProps) {
+/**
+ * The center column: every catalog threat as a portrait tile in an ornate frame. The filters stay
+ * pinned on top and only the grid scrolls, so the page itself never does.
+ */
+export function ThreatRoster({ catalog, threats, onStep }: ThreatRosterProps) {
   const [filter, setFilter] = useState({ band: "", element: "" });
   const [focus, setFocus] = useState(0);
   const grid = useRef<HTMLUListElement>(null);
@@ -62,43 +61,41 @@ export function ThreatRoster({ catalog, threats, problems, onStep, onSpot }: Thr
   };
 
   return (
-    <section
-      aria-labelledby="roster-h"
-      className="flex min-h-0 flex-col items-center gap-3 max-lg:items-stretch"
-    >
+    <section aria-labelledby="roster-h" className="flex min-h-0 min-w-0 flex-col gap-4">
       <Filters catalog={catalog} filter={filter} onFilter={setFilter} />
       <Frame
         id="roster-h"
-        title="Ameaças"
-        aside={`${threatTotal(threats)}/${catalog.limits.max_threats}`}
+        title="Catálogo"
+        aside={`${visible.length}`}
+        className="flex min-h-0 flex-1 flex-col p-0 sm:p-0"
       >
-        <ul
-          ref={grid}
-          className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-[repeat(7,var(--tile))]"
-          aria-label="Catálogo de ameaças"
-        >
-          {visible.map((threat, index) => (
-            <Tile
-              key={threat.id}
-              threat={threat}
-              count={counts.get(threat.id) ?? 0}
-              full={full}
-              focusable={index === current}
-              onAdd={() => onStep(threat.id, 1)}
-              onRemove={() => onStep(threat.id, -1)}
-              onSpot={() => {
-                setFocus(index);
-                onSpot(threat.id);
-              }}
-              onKey={(event) => onKey(event, index, threat)}
-            />
-          ))}
-          {visible.length === 0 && (
-            <li className="col-span-full py-8 text-center text-muted">Nada neste filtro.</li>
-          )}
-        </ul>
+        {/* The scroller is a plain block around the grid: a grid that is itself the flex item
+            squeezes its rows to fit, and the square tiles go flat. */}
+        <div className="overflow-y-auto p-4 pt-6 [scrollbar-color:var(--line-strong)_transparent] [scrollbar-width:thin] max-lg:max-h-[70svh] lg:min-h-0 lg:flex-1">
+          <ul
+            ref={grid}
+            className="grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-1.5 sm:grid-cols-[repeat(auto-fill,minmax(clamp(88px,6.5vw,128px),1fr))]"
+            aria-label="Catálogo de ameaças"
+          >
+            {visible.map((threat, index) => (
+              <Tile
+                key={threat.id}
+                threat={threat}
+                count={counts.get(threat.id) ?? 0}
+                full={full}
+                focusable={index === current}
+                onAdd={() => onStep(threat.id, 1)}
+                onRemove={() => onStep(threat.id, -1)}
+                onFocus={() => setFocus(index)}
+                onKey={(event) => onKey(event, index, threat)}
+              />
+            ))}
+            {visible.length === 0 && (
+              <li className="col-span-full py-8 text-center text-muted">Nada neste filtro.</li>
+            )}
+          </ul>
+        </div>
       </Frame>
-      <FieldErrors messages={messagesUnder(problems, "threats")} className="text-center" />
     </section>
   );
 }
@@ -110,11 +107,11 @@ interface TileProps {
   focusable: boolean;
   onAdd: () => void;
   onRemove: () => void;
-  onSpot: () => void;
+  onFocus: () => void;
   onKey: (event: KeyboardEvent) => void;
 }
 
-function Tile({ threat, count, full, focusable, onAdd, onRemove, onSpot, onKey }: TileProps) {
+function Tile({ threat, count, full, focusable, onAdd, onRemove, onFocus, onKey }: TileProps) {
   const picked = count > 0;
   const label = `Adicionar ${threat.label}, VD ${threat.challenge_value}${picked ? `, ${count} no combate` : ""}`;
   return (
@@ -136,8 +133,7 @@ function Tile({ threat, count, full, focusable, onAdd, onRemove, onSpot, onKey }
           event.preventDefault();
           onRemove();
         }}
-        onMouseEnter={onSpot}
-        onFocus={onSpot}
+        onFocus={onFocus}
         onKeyDown={onKey}
       >
         <ThreatPortrait
@@ -160,7 +156,7 @@ function Tile({ threat, count, full, focusable, onAdd, onRemove, onSpot, onKey }
           aria-hidden="true"
         />
         <span
-          className="absolute bottom-1 left-1 bg-black/70 px-1 font-mono text-[11px] leading-4 text-[#e9e2d2]"
+          className="absolute bottom-1 left-1 bg-black px-1 font-mono text-[11px] leading-4 text-[#e9e2d2] tabular-nums"
           aria-hidden="true"
         >
           {threat.challenge_value}
@@ -211,7 +207,7 @@ function Filters({
   onFilter: (filter: { band: string; element: string }) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+    <div className="flex min-h-8 flex-wrap items-center gap-x-6 gap-y-1">
       <ToggleGroup.Root
         type="single"
         value={filter.band}
@@ -225,7 +221,6 @@ function Filters({
           </ToggleGroup.Item>
         ))}
       </ToggleGroup.Root>
-      <span className="h-4 w-px bg-line-strong max-sm:hidden" aria-hidden="true" />
       <ToggleGroup.Root
         type="single"
         value={filter.element}
