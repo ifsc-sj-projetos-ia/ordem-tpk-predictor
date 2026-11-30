@@ -35,6 +35,7 @@
 #   halve_damage        {}                               halves one instance of damage taken
 #   no_damage_on_save   {}                               a passed "half" save takes no damage instead
 #   hit_points_bonus    {per_nex: 5, value: 1}           +value max HP per `per_nex` NEX (NEX 10 = +2)
+#   sanity_bonus        {value}                          max SAN +value (negative: Transcender's lost SAN)
 #   initiative_bonus    {value}
 #   extra_attack        {}                               one more attack (same weapon unless noted)
 #   extra_action        {grant: standard | move, to: self | each_ally}   to each_ally = on their next turn

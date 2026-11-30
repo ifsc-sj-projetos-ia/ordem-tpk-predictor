@@ -33,6 +33,7 @@ from ordem_tpk.rules.agents import (
     ProtectionSpec,
     WeaponModification,
     WeaponSpec,
+    build_agent,
 )
 from ordem_tpk.rules.curses import AccessoryCurse, CurseRules
 from tests.project_trails import CATALOG, TRAILS
@@ -481,15 +482,33 @@ def test_class_powers_follow_the_priority_and_the_gear() -> None:
     assert power_ids(project_build("combatant", 15, "katana")) == ["heavy_blow"]
     heavy = CATALOG.protections["heavy"]
     worn = project_build("combatant", 99, "katana", protection=heavy)
-    assert power_ids(worn) == ["heavy_blow", "heavy_protection", "defensive_reflexes", "war_tank"]
+    assert power_ids(worn) == [
+        "heavy_blow",
+        "heavy_protection",
+        "defensive_reflexes",
+        "war_tank",
+        "iron_blood",
+    ]
     # A gunner skips Golpe Pesado and Tiro Certeiro (bows only) and never takes heavy weapons.
     gunner = project_build("combatant", 60, "pistol", grades={"ranged": 10})
-    assert power_ids(gunner) == ["hold_the_trigger", "defensive_reflexes"]
-    assert power_ids(project_build("specialist", 99, "pistol")) == ["advanced_ballistics"]
+    # Transcender (Sangue de Ferro) comes last: a pick no class power fills.
+    assert power_ids(gunner) == ["hold_the_trigger", "defensive_reflexes", "iron_blood"]
+    specialist = project_build("specialist", 99, "pistol")
+    assert power_ids(specialist) == ["advanced_ballistics", "iron_blood"]
     assert power_ids(project_build("occultist", 30, "dagger")) == [
         "potent_ritual",
         "element_specialist",
     ]
+
+
+def test_iron_blood_trades_a_level_of_san_for_hit_points() -> None:
+    # Transcender (p. 26) for Sangue de Ferro (p. 116): +2 HP per NEX, no SAN that NEX (3).
+    build = project_build("combatant", 50, "katana")
+    iron = next(p for p in CATALOG.class_powers["combatant"] if p.power_id == "iron_blood")
+    plain = build_agent(build, CATALOG.nex_levels)
+    transcended = build_agent(replace(build, class_powers=(iron,)), CATALOG.nex_levels)
+    assert transcended.max_hit_points - plain.max_hit_points == 20
+    assert plain.max_sanity - transcended.max_sanity == 3
 
 
 def test_sampled_agents_carry_class_powers() -> None:

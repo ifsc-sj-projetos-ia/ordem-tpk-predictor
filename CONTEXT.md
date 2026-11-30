@@ -48,6 +48,7 @@ commit em que é usado pela primeira vez.
 | Patente | `rank` | Posição na Ordem; limita itens por categoria (`item_limits_by_nex`, ADR 0005) |
 | Ataque especial | `special_attack` | Poder do combatente: PE por +5 em ataque ou dano |
 | Limite de PE | `effort_limit` | Máximo de PE gasto por turno, fixado pelo NEX (`effort_limit_per_turn`) |
+| Transcender, Sangue de Ferro | `iron_blood` (`sanity_bonus`) | Poder de classe que dá um poder paranormal sem ganhar SAN naquele NEX; o único modelado é Sangue de Ferro, +2 PV por NEX (ADR 0017) |
 | Perito | `expert` | Poder do especialista: PE por um dado extra num teste de perícia escolhida, nunca Luta ou Pontaria |
 | Ritual | `ritual` | Efeito paranormal conjurado com PE; acerta sem teste de ataque, o alvo faz teste de resistência |
 | Círculo | `circle` | Nível de um ritual (1º a 4º); o NEX do ocultista libera cada círculo e fixa o custo em PE |

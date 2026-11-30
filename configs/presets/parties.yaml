@@ -34,7 +34,7 @@ parties:
       initiative: veteran
     weapon: hunting_rifle
     protection: light
-    powers: [advanced_ballistics]  # estimado
+    powers: [advanced_ballistics, iron_blood]  # estimado
     modifications: [energetic, vibrant, explosive, hollow_point, defense]  # estimado
     portrait: /art/agents/arthur_cervero.webp
   - name: Dante
@@ -51,7 +51,7 @@ parties:
     grades:
       ranged: trained
     weapon: pistol
-    powers: [potent_ritual, element_specialist]  # estimado
+    powers: [potent_ritual, element_specialist, iron_blood]  # estimado
     modifications: [energetic, vibrant, explosive, hollow_point, defense]  # estimado
     portrait: /art/agents/dante.webp
   - name: Joui Jouki
@@ -70,7 +70,7 @@ parties:
       fortitude: veteran
     weapon: katana
     protection: heavy
-    powers: [heavy_blow, heavy_protection, defensive_reflexes, war_tank]  # estimado
+    powers: [heavy_blow, heavy_protection, defensive_reflexes, war_tank, iron_blood]  # estimado
     modifications: [energetic, vibrant, predatory, lancinating, accurate, defense, vitality]  # estimado
     portrait: /art/agents/joui_jouki.webp
   - name: Cesar "Kaiser" Cohen
@@ -89,7 +89,7 @@ parties:
       initiative: trained
     weapon: submachine_gun
     protection: light
-    powers: [defensive_reflexes]  # estimado
+    powers: [defensive_reflexes, iron_blood]  # estimado
     modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/cesar_cohen.webp
 - id: iconic_forca_d
@@ -112,7 +112,7 @@ parties:
       fortitude: trained
     weapon: katana
     protection: light
-    powers: [heavy_blow, defensive_reflexes]  # estimado
+    powers: [heavy_blow, defensive_reflexes, iron_blood]  # estimado
     modifications: [energetic, vibrant, predatory]  # estimado
     portrait: /art/agents/joui_jouki.webp
   - name: Arthur Cervero
@@ -130,7 +130,7 @@ parties:
       initiative: veteran
     weapon: hunting_rifle
     protection: light
-    powers: [advanced_ballistics]  # estimado
+    powers: [advanced_ballistics, iron_blood]  # estimado
     modifications: [energetic, explosive]  # estimado
     portrait: /art/agents/arthur_cervero.webp
   - name: Dante
@@ -147,7 +147,7 @@ parties:
     grades:
       ranged: trained
     weapon: pistol
-    powers: [potent_ritual, element_specialist]  # estimado
+    powers: [potent_ritual, element_specialist, iron_blood]  # estimado
     modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/dante.webp
   - name: Cesar "Kaiser" Cohen
@@ -166,7 +166,7 @@ parties:
       initiative: trained
     weapon: submachine_gun
     protection: light
-    powers: [defensive_reflexes]  # estimado
+    powers: [defensive_reflexes, iron_blood]  # estimado
     modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/cesar_cohen.webp
 # NEX 50 estimado: the team is past 50% in Calamidade (Arthur 55%, wiki).
@@ -190,7 +190,7 @@ parties:
       fortitude: veteran
     weapon: battleaxe
     protection: light
-    powers: [heavy_blow, defensive_reflexes]  # estimado
+    powers: [heavy_blow, defensive_reflexes, iron_blood]  # estimado
     modifications: [energetic]  # estimado
     portrait: /art/agents/antonio_pontevedra.webp
   - name: Rubens Naluti
@@ -209,7 +209,7 @@ parties:
       initiative: trained
     weapon: pistol
     protection: light
-    powers: [advanced_ballistics]  # estimado
+    powers: [advanced_ballistics, iron_blood]  # estimado
     modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/rubens_naluti.webp
   - name: Carina Leone
@@ -229,7 +229,7 @@ parties:
       initiative: trained
     weapon: machete
     protection: light
-    powers: [urban_ninja]  # estimado
+    powers: [urban_ninja, iron_blood]  # estimado
     modifications: [energetic, vibrant]  # estimado
     portrait: /art/agents/carina_leone.webp
   - name: Dante
@@ -246,7 +246,7 @@ parties:
     grades:
       ranged: trained
     weapon: pistol
-    powers: [potent_ritual, element_specialist]  # estimado
+    powers: [potent_ritual, element_specialist, iron_blood]  # estimado
     modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/dante.webp
 # NEX 50 estimado, the same as the Abutres: the other team of Calamidade, the players' Kian
@@ -271,7 +271,7 @@ parties:
       initiative: trained
     weapon: sniper_rifle
     protection: light
-    powers: [advanced_ballistics]  # estimado
+    powers: [advanced_ballistics, iron_blood]  # estimado
     modifications: [explosive]  # estimado
     portrait: /art/agents/artemis_rodrigues.webp
   - name: Theodore "T-Bag" Bagwell
@@ -290,7 +290,7 @@ parties:
       reflexes: trained
     weapon: machete
     protection: light
-    powers: [urban_ninja]  # estimado
+    powers: [urban_ninja, iron_blood]  # estimado
     modifications: [energetic, vibrant]  # estimado
     portrait: /art/agents/theodore_bagwell.webp
   - name: Boris Lukic
@@ -309,7 +309,7 @@ parties:
       fortitude: veteran
     weapon: scythe
     protection: light
-    powers: [heavy_blow, defensive_reflexes]  # estimado
+    powers: [heavy_blow, defensive_reflexes, iron_blood]  # estimado
     modifications: [energetic, vibrant, predatory]  # estimado
     portrait: /art/agents/boris_lukic.webp
   - name: Damir Lukic
@@ -326,7 +326,7 @@ parties:
     grades:
       melee: trained
     weapon: baton
-    powers: [potent_ritual, element_specialist]  # estimado
+    powers: [potent_ritual, element_specialist, iron_blood]  # estimado
     modifications: [energetic, vibrant]  # estimado
     portrait: /art/agents/damir_lukic.webp
 # NEX 45 estimado, the same as the Força D: the other agents of Desconjuração.
@@ -351,7 +351,7 @@ parties:
       initiative: trained
     weapon: pistol
     protection: light
-    powers: [advanced_ballistics]  # estimado
+    powers: [advanced_ballistics, iron_blood]  # estimado
     modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/elizabeth_webber.webp
   - name: Erin Parker
@@ -370,7 +370,7 @@ parties:
       ranged: veteran
     weapon: pistol
     protection: light
-    powers: [advanced_ballistics]  # estimado
+    powers: [advanced_ballistics, iron_blood]  # estimado
     modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/erin_parker.webp
   - name: Luciano Carvalho
@@ -388,7 +388,7 @@ parties:
     grades:
       ranged: veteran
     weapon: pistol
-    powers: [potent_ritual, element_specialist]  # estimado
+    powers: [potent_ritual, element_specialist, iron_blood]  # estimado
     modifications: [energetic, explosive, hollow_point]  # estimado
     portrait: /art/agents/luciano_carvalho.webp
 # NEX 25 estimado: the wiki gives no NEX for Sinais do Outro Lado. Class and track of each
@@ -584,7 +584,7 @@ parties:
       fortitude: trained
     weapon: shotgun
     protection: light
-    powers: [defensive_reflexes]  # estimado
+    powers: [defensive_reflexes, iron_blood]  # estimado
     modifications: [energetic]  # estimado
     portrait: /art/agents/cristopher_cohen.webp
 # NEX 10 estimado: A Ordem Paranormal ran on an earlier system with no classes, so every class

@@ -71,6 +71,7 @@ KIND_FIELDS: Mapping[str, Mapping[str, Check]] = {
     "halve_damage": {},
     "no_damage_on_save": {"save": TEXT},
     "hit_points_bonus": {"per_nex": INT, "value": INT},
+    "sanity_bonus": {"value": INT},
     "initiative_bonus": {"value": INT},
     "extra_attack": {"same_attack_roll": _flag, "by": TEXT, "target": TEXT, "attack_kind": TEXT},
     "extra_action": {"grant": TEXT},
