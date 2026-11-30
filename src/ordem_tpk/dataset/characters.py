@@ -25,6 +25,7 @@ from ordem_tpk.rules.agents import (
     modified_item_categories,
     weapon_modification_fits,
 )
+from ordem_tpk.rules.curses import AccessoryCurse, curses_clash, item_category
 from ordem_tpk.rules.trails import Trail, category_reduction
 
 STRENGTH, AGILITY = "strength", "agility"
@@ -66,6 +67,9 @@ def sample_agent_build(
     # Drawn last, so every earlier draw stays what it was before trails existed.
     trail = sample_trail(rng, catalog, class_rules.name, nex)
     reduction = category_reduction(trail, nex)
+    cursed = catalog.curse_rules.allowed_at(nex)
+    mods = best_weapon_modifications(catalog, weapon, limits, worn, reduction, cursed=cursed)
+    carried = (*worn, *modified_item_categories(weapon, mods, reduction))
     return AgentBuild(
         name,
         class_rules,
@@ -74,8 +78,9 @@ def sample_agent_build(
         weapon,
         protection,
         {skill: grade} | saves,
-        weapon_modifications=best_weapon_modifications(catalog, weapon, limits, worn, reduction),
+        weapon_modifications=mods,
         trail=trail,
+        accessory_curses=best_accessory_curses(catalog, limits, carried) if cursed else (),
     )
 
 
@@ -96,12 +101,14 @@ def sample_trail(rng: Random, catalog: Catalog, class_name: str, nex: int) -> Tr
     return catalog.trails[class_name][rng.choice(playable)] if playable else None
 
 
-def best_weapon_modifications(
+def best_weapon_modifications(  # noqa: PLR0913 - the cursed flag is its own rank rule
     catalog: Catalog,
     weapon: WeaponSpec,
     limits: CategoryLimits,
     worn_categories: Sequence[int],
     reduction: int = 0,
+    *,
+    cursed: bool = False,
 ) -> tuple[WeaponModification, ...]:
     """The modifications a sensible player puts on ``weapon`` within the rank's item limits.
 
@@ -109,22 +116,43 @@ def best_weapon_modifications(
         bonus, then weapon dice, flat damage, extra dice, threat range, multiplier. Each one that
         still fits with the worn items is kept (rulebook p. 53, 60); ``reduction`` is the
     favorite weapon's lower category (Aniquilador, p. 26), which leaves room for more.
+    With ``cursed`` (the rank allows cursed items, p. 144) the weapon curses come first, in
+    the config's order, never two whose elements oppress each other.
         ``best_weapon_modifications(catalog, katana, {1: 3, 2: 2, 3: 1}, (2,))`` -> accurate, cruel
     """
-    candidates = sorted(
-        (
-            mod
-            for mod in catalog.weapon_modifications.values()
-            if weapon_modification_fits(mod, weapon)
-        ),
-        key=_modification_priority,
-        reverse=True,
+    fitting = [
+        m for m in catalog.weapon_modifications.values() if weapon_modification_fits(m, weapon)
+    ]
+    plain = sorted(
+        (m for m in fitting if m.element is None), key=_modification_priority, reverse=True
     )
+    curses = [mod for mod in fitting if mod.element is not None] if cursed else []
+    oppresses = catalog.curse_rules.oppresses
     chosen: list[WeaponModification] = []
-    for mod in candidates:
+    for mod in (*curses, *plain):
         categories = modified_item_categories(weapon, [*chosen, mod], reduction)
-        if loadout_fits(limits, (*categories, *worn_categories)):
+        clash = curses_clash([m.element for m in (*chosen, mod)], oppresses)
+        if not clash and loadout_fits(limits, (*categories, *worn_categories)):
             chosen.append(mod)
+    return tuple(chosen)
+
+
+def best_accessory_curses(
+    catalog: Catalog, limits: CategoryLimits, carried_categories: Sequence[int]
+) -> tuple[AccessoryCurse, ...]:
+    """The curses a sensible player puts on one accessory with what the rank's item limits
+    leave beside ``carried_categories`` (rulebook p. 144, 147): the config's order, each
+    that still fits and does not clash, so an empty tuple when not even one fits.
+
+    ``best_accessory_curses(catalog, {1: 3, 2: 3, 3: 2, 4: 1}, (2, 4))`` -> defense, vitality
+    """
+    rules = catalog.curse_rules
+    chosen: list[AccessoryCurse] = []
+    for curse in catalog.accessory_curses.values():
+        category = item_category(rules.accessory_category, [*chosen, curse])
+        clash = curses_clash([c.element for c in (*chosen, curse)], rules.oppresses)
+        if not clash and loadout_fits(limits, (*carried_categories, category)):
+            chosen.append(curse)
     return tuple(chosen)
 
 

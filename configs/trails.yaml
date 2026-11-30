@@ -24,6 +24,8 @@
 #   threat_range_bonus  {value}                          widens the threat range by value
 #   multiplier_bonus    {value}                          critical multiplier +value
 #   ignore_resistance   {value}                          ignores up to value points of the target's RD
+#   energize            {attack_bonus, damage_type}      paid per attack: + attack_bonus on the test,
+#                                                        ignores all RD, all damage becomes that type
 #   max_damage_on_critical {}                            critical deals maximum damage, no roll
 #   defense_bonus       {value}                          flat Defense bonus
 #   save_bonus          {value}                          bonus on Fortitude/Reflexes/Will tests

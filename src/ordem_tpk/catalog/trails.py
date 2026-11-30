@@ -61,6 +61,7 @@ KIND_FIELDS: Mapping[str, Mapping[str, Check]] = {
     "threat_range_bonus": {"value": INT},
     "multiplier_bonus": {"value": INT},
     "ignore_resistance": {"value": INT},
+    "energize": {"attack_bonus": INT, "damage_type": TEXT},
     "max_damage_on_critical": {},
     "defense_bonus": {"value": INT},
     "save_bonus": {"value": INT},

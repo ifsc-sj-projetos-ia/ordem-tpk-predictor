@@ -119,7 +119,7 @@ def parse_weapon_modification(fields: Mapping[str, Any], where: str) -> WeaponMo
         extra = (_int(extra_fields, "dice", where), _int(extra_fields, "sides", where))
     return WeaponModification(
         mod_id=require_str(fields["id"], f"{where}.id"),
-        applies_to=_targets(fields, where, MODIFICATION_TARGETS),
+        applies_to=modification_targets(fields, where, MODIFICATION_TARGETS),
         category_increase=_int(fields, "category_increase", where),
         attack_bonus=_int(fields, "attack_bonus", where),
         damage_bonus=_int(fields, "damage_bonus", where),
@@ -138,7 +138,7 @@ def parse_protection_modification(fields: Mapping[str, Any], where: str) -> Prot
     """
     return ProtectionModification(
         mod_id=require_str(fields["id"], f"{where}.id"),
-        applies_to=_targets(fields, where, PROTECTION_NAMES),
+        applies_to=modification_targets(fields, where, PROTECTION_NAMES),
         category_increase=_int(fields, "category_increase", where),
         defense_bonus=_int(fields, "defense_bonus", where),
         resistance_bonus=_int(fields, "resistance_bonus", where),
@@ -149,7 +149,13 @@ def _int(fields: Mapping[str, Any], key: str, where: str) -> int:
     return require_int(require_key(fields, key, where), f"{where}.{key}")
 
 
-def _targets(fields: Mapping[str, Any], where: str, known: Collection[str]) -> frozenset[str]:
+def modification_targets(
+    fields: Mapping[str, Any], where: str, known: Collection[str]
+) -> frozenset[str]:
+    """The non-empty ``applies_to`` of a modification or curse row, each name in ``known``.
+
+    ``modification_targets({"applies_to": ["melee"]}, "cruel", {"melee"}) == {"melee"}``
+    """
     targets = require_list(require_key(fields, "applies_to", where), f"{where}.applies_to")
     names = frozenset(require_str(target, f"{where}.applies_to[]") for target in targets)
     unknown = sorted(names - set(known))

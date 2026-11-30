@@ -10,6 +10,7 @@ from ordem_tpk.rules.agents import (
     WeaponModification,
     WeaponSpec,
 )
+from ordem_tpk.rules.curses import AccessoryCurse, CurseRules
 from ordem_tpk.rules.reactions import ReactionRules
 from ordem_tpk.rules.threats import ThreatSpec
 from ordem_tpk.rules.trails import Trail
@@ -42,6 +43,10 @@ class Catalog:
     reaction_rules: ReactionRules | None = None
     # From configs/trails.yaml (docs/adr/0009): class -> trail id -> trail; empty without it.
     trails: Mapping[str, Mapping[str, Trail]] = field(default_factory=dict)
+    # Cursed items of configs/powers.yaml (rulebook p. 144-147): weapon and protection curses
+    # sit in the two modification maps above (element set); accessory curses by id here.
+    accessory_curses: Mapping[str, AccessoryCurse] = field(default_factory=dict)
+    curse_rules: CurseRules = field(default_factory=CurseRules)
 
     @property
     def sampleable_threats(self) -> dict[str, ThreatSpec]:

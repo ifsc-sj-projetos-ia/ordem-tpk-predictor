@@ -4,6 +4,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from ordem_tpk.catalog.curses import CursesSection, parse_curses
 from ordem_tpk.catalog.fields import (
     require_int,
     require_int_pair,
@@ -409,6 +410,7 @@ def build_catalog(
     """
     rules = parse_rules(rules_doc)
     powers = PowersSection() if powers_doc is None else parse_powers(powers_doc)
+    curses = _curses(powers_doc)
     threats = parse_threats(threats_doc)
     excluded = parse_excluded_threats(encounters_doc)
     _require_known_ids(threats, "excluded_threats", excluded)
@@ -431,8 +433,17 @@ def build_catalog(
         encounter_balance=rules.encounter_balance,
         defense_base=rules.defense_base,
         approximated_threats=approximated,
-        weapon_modifications=powers.weapon_modifications,
-        protection_modifications=powers.protection_modifications,
+        weapon_modifications={**powers.weapon_modifications, **curses.weapon},
+        protection_modifications={**powers.protection_modifications, **curses.protection},
         reaction_rules=parse_reaction_rules(require_mapping(rules_doc, "rules")),
         trails={} if trails_doc is None else parse_trails(trails_doc),
+        accessory_curses=curses.accessory,
+        curse_rules=curses.rules,
     )
+
+
+def _curses(powers_doc: object) -> CursesSection:
+    # The curses block is optional, like the powers file itself (rulebook p. 144-147).
+    if powers_doc is None or "curses" not in require_mapping(powers_doc, "powers"):
+        return CursesSection()
+    return parse_curses(require_mapping(powers_doc, "powers")["curses"])

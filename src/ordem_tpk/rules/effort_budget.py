@@ -13,8 +13,8 @@ listed). The candidates follow what a sensible player of each trail does, in thi
   party member's numbers for the scene, for this agent's action, ``rules.ritual_buffs``),
   Amaldiçoar Arma (scene, as a move action). A scene buff counts ``SCENE_ROUNDS`` rounds of
   gain;
-- on each weapon attack: the Aniquilador's techniques (Letal, Destruidor, Perfurante) and
-  the Atirador de Elite's aimed shot, at most one of each kind;
+- on each weapon attack: the Aniquilador's techniques (Letal, Destruidor, Perfurante), the
+  Atirador de Elite's aimed shot and the Energética curse, at most one of each kind;
 - after the action: Ataque Extra, Amplo (the attack also hits a second enemy), Brecha na
   Guarda, Conjuração Marcial (a melee attack after a ritual) and Acelerar Ritual (a second
   ritual as a free action).
@@ -47,7 +47,9 @@ from ordem_tpk.rules.trails import TrailEffect
 SCENE_ROUNDS = 3
 # Elements Amaldiçoar Arma may take (rulebook p. 124): the one the target suffers most from.
 CURSE_ELEMENTS = ("blood", "death", "knowledge", "energy")
-BOOST_KINDS = frozenset({"threat_range_bonus", "multiplier_bonus", "ignore_resistance"})
+BOOST_KINDS = frozenset({"threat_range_bonus", "multiplier_bonus", "ignore_resistance", "energize"})
+# "Ignores damage resistance" with no number (Energética, rulebook p. 146): more than any RD.
+IGNORE_ALL_RESISTANCE = 10**6
 FREE_RITUAL = "ritual_as_free_action"
 
 
@@ -322,22 +324,24 @@ def play_plan(context: TurnContext, plan: TurnPlan, target: Being) -> None:
         _follow_ups(context, used, target, after_ritual=plan.ritual is not None)
 
 
-def boost_attack(being: Being, attack: Attack, target: Being) -> Attack:
-    """``attack`` with the paid technique options worth their PE, already paid.
+def boost_attack(being: Being, attack: Attack, target: Being, *, pay: bool = True) -> Attack:
+    """``attack`` with the paid technique options worth their PE, already paid; ``pay=False``
+    only previews them, ignoring the PE, to score an attack not made yet.
 
     ``boost_attack(annihilator, katana_attack, kerberos).multiplier`` -> 3 after Destruidor.
     """
     boosts = [e for e in being.powers.trail_effects if e.kind in BOOST_KINDS and e.cost > 0]
     while boosts:
         base = attack_value(attack, target)
-        boosted = [(e, _boosted(attack, e)) for e in boosts if can_spend(being, e.cost)]
+        boosted = [(e, _boosted(attack, e)) for e in boosts if not pay or can_spend(being, e.cost)]
         option = best_option(
             Option(e.kind, e.cost, attack_value(better, target) - base, better)
             for e, better in boosted
         )
         if option is None:
             return attack
-        pay_effort(being, option.cost)
+        if pay:
+            pay_effort(being, option.cost)
         attack = option.payload
         boosts = [e for e in boosts if e.kind != option.name]
     return attack
@@ -349,7 +353,20 @@ def _boosted(attack: Attack, effect: TrailEffect) -> Attack:
         return replace(attack, threat_range=attack.threat_range - value)
     if effect.kind == "multiplier_bonus":
         return replace(attack, multiplier=attack.multiplier + value)
+    if effect.kind == "energize":
+        return _energized(attack, effect)
     return replace(attack, ignore_resistance=attack.ignore_resistance + value)
+
+
+def _energized(attack: Attack, effect: TrailEffect) -> Attack:
+    # Energética: +5 on the test, no RD, every damage part becomes Energy (rulebook p. 146).
+    element = str(effect.params["damage_type"])
+    return replace(
+        attack,
+        check=replace(attack.check, bonus=attack.check.bonus + effect.number("attack_bonus")),
+        damage=tuple(replace(part, damage_type=element) for part in attack.damage),
+        ignore_resistance=IGNORE_ALL_RESISTANCE,
+    )
 
 
 def _strike(context: TurnContext, attack: Attack, target: Being) -> Attack:
@@ -417,7 +434,9 @@ def _extra_attack_option(
     if not _extra_attack_allowed(context, effect, used, after_ritual):
         return []
     victim = min(context.enemies(), key=lambda enemy: enemy.hit_points)
-    score = attack_value(best_attack(context.being, victim), victim)
+    # Scored with the boosts it would buy, so an attack only Energética lands still counts.
+    preview = boost_attack(context.being, best_attack(context.being, victim), victim, pay=False)
+    score = attack_value(preview, victim)
     return [Option(name, effect.cost, score, lambda: _weapon_attack(context, victim))]
 
 

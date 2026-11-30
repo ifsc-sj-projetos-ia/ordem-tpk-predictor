@@ -87,6 +87,10 @@ commit em que é usado pela primeira vez.
 | Proteção pesada | `heavy` | Proteção de +10 Defesa e RD 2 física; o combatente ganha a proficiência (`heavy_protection`) no NEX do poder Proteção Pesada |
 | Modificação de arma | `weapon_modification` | Melhoria que sobe a categoria da arma em I (certeira, cruel, mira laser…) |
 | Modificação de proteção | `protection_modification` | Melhoria que sobe a categoria da proteção em I (reforçada, blindada) |
+| Maldição | `curse` | Modificação paranormal de arma, proteção ou acessório com elemento (`element`); a 1ª sobe a categoria em II, as seguintes em I (livro p. 144) |
+| Acessório amaldiçoado | `accessory_curses` | Utensílio ou vestimenta (categoria I) com maldições: Defesa, PV, PE, DT ou +1 em atributo |
+| Elemento opressor | `oppresses` | Sangue > Conhecimento > Energia > Morte > Sangue; um item não junta maldições de elementos assim |
+| Armas pesadas | `heavy_weapons` | Bazuca, lança-chamas e metralhadora; só com o poder Armamento Pesado |
 | Proficiência | `proficiency` | Categoria de arma ou proteção que a classe usa sem penalidade |
 | Categoria (de item) | `category` | 0 a IV: quão raro e poderoso é um item; a patente limita quantos de cada |
 | Munição | `ammo` | Item à parte que a arma de disparo ou de fogo precisa (`ammo_category`); ocupa vaga no limite da patente |

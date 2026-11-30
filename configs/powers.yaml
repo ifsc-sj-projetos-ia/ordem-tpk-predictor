@@ -66,6 +66,55 @@ protection_modifications:
   # Sets resistance to 5; heavy protection has 2, so +3 on each of its types.
   - {id: armored, defense_bonus: 0, resistance_bonus: 3, applies_to: [heavy], category_increase: 1}  # blindada, p. 62
 
+# Cursed items (itens amaldicoados): the weapon, protection and accessory curses that change
+# combat numbers.  # p. 144-147
+# A curse works like a modification: the first curse on an item raises its category by II,
+# each further one by I; modifications and curses stack on one item. A curse does not stack
+# with itself, and one item never mixes elements where one oppresses the other.  # p. 144
+# Only special agents and up take them: from NEX 30 under the rank of docs/adr/0005.  # p. 144
+# The SAN price of each element (p. 145) is not modeled.
+# Left out: curses with no combat number in a mapless simulator (Empuxo, Senciente, Lepida,
+# Sombria...), Antielemento (+4d8 vs one element: threats carry no element in the simulator),
+# Erosiva/Consumidora/Sanguinaria (lingering conditions), and every curse that resists one
+# element or reacts to rituals (threats cast none here).
+curses:
+  from_nex: 30  # p. 144
+  first_category_increase: 2  # p. 144
+  category_increase: 1  # p. 144
+  # Each element oppresses one other: Sangue > Conhecimento > Energia > Morte > Sangue.  # p. 101, 103, 105, 107
+  oppresses: {blood: knowledge, knowledge: energy, energy: death, death: blood}
+  # Weapon curses go on any weapon (applies_to as weapon_modifications above).  # p. 145
+  # List order is the sampler's priority, before any modification.
+  weapon:
+    # 2 PE per attack: +5 on the attack test, ignores damage resistance, all damage Energy.
+    - {id: energetic, element: energy, applies_to: [melee, firing], effects: [{kind: energize, cost: 2, attack_bonus: 5, damage_type: energy}]}  # energetica, p. 146
+    # Grants Ataque Extra (operacoes especiais, p. 27); with it already, it costs 1 PE less.
+    - {id: vibrant, element: energy, applies_to: [melee, firing], effects: [{kind: extra_attack, cost: 2, frequency: once_per_round}]}  # vibrante, p. 146
+    # Doubles the threat range before anything widens it (hunting rifle 19 -> 17).
+    - {id: predatory, element: blood, applies_to: [melee, firing], threat_range_multiplier: 2}  # predadora, p. 146
+    # +1d8 Blood damage that multiplies on a critical.
+    - {id: lancinating, element: blood, applies_to: [melee, firing], extra_damage: {dice: 1, sides: 8, type: blood, multiplies: true}}  # lancinante, p. 146
+  # general_resistance: RD on every damage type, by the protection it is on.
+  protection:
+    # +2 Defense and RD 2 (light protection or shield) or 5 (heavy).
+    - {id: kinetic, element: energy, applies_to: [light, heavy, shield], defense_bonus: 2, general_resistance: {light: 2, shield: 2, heavy: 5}}  # cinetica, p. 147
+    # +2 Defense; the 25%/50% chance to ignore critical extra damage is not modeled.
+    - {id: lethargic, element: death, applies_to: [light, heavy, shield], defense_bonus: 2}  # letargica, p. 147
+  # Accessories (utensil or garment) are category I items.  # p. 63
+  # The simulator gives an agent at most one cursed accessory, with all its curses.
+  # Carisma and Sagacidade (+1 Presence / Intellect, no PE or skills) are left out; Potencia
+  # already covers the DC. List order is the sampler's priority.
+  accessory_category: 1  # p. 63
+  accessory:
+    - {id: defense, element: energy, defense_bonus: 5}  # defesa, p. 147
+    # Active after a day of use; missions start with it on.
+    - {id: vitality, element: blood, hit_points_bonus: 15}  # vitalidade, p. 147
+    - {id: dexterity, element: energy, attributes: {agility: 1}}  # destreza, p. 147
+    - {id: might, element: blood, attributes: {strength: 1}}  # pujanca, p. 147
+    - {id: disposition, element: blood, attributes: {vigor: 1}}  # disposicao, p. 147
+    - {id: additional_effort, element: death, effort_bonus: 5}  # esforco adicional, p. 147
+    - {id: potency, element: energy, dc_bonus: 1}  # potencia, p. 147
+
 # Occultist rituals: circle unlocked by NEX (Tabela 1.5).  # p. 32-33
 ritual_circle_by_nex:
   - {from_nex: 5, circle: 1}

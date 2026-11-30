@@ -2,13 +2,20 @@
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from math import prod
 from typing import Any
 
 from ordem_tpk.rules.being import Attack, Being, CheckBonus, Side
+from ordem_tpk.rules.curses import AccessoryCurse, cursed_attributes, item_category, with_accessory
 from ordem_tpk.rules.damage import DamageComponent, DamageDefenses
 from ordem_tpk.rules.powers import ClassPowers, agent_powers
-from ordem_tpk.rules.trail_build import agent_conditions, apply_trail, trail_grants_proficiency
-from ordem_tpk.rules.trails import Trail
+from ordem_tpk.rules.trail_build import (
+    ALL_DAMAGE_TYPES,
+    agent_conditions,
+    apply_trail,
+    trail_grants_proficiency,
+)
+from ordem_tpk.rules.trails import Trail, TrailEffect, TrailPower
 
 STRENGTH_DAMAGE_KINDS = frozenset({"melee", "thrown"})
 # Ammunition the "bullets" modifications fit: not arrows, not shotgun shells (rulebook p. 60).
@@ -66,6 +73,17 @@ class WeaponModification:
     multiplier_bonus: int = 0
     extra_weapon_dice: int = 0
     extra_damage: tuple[int, int] | None = None
+    # A curse (rulebook p. 144-146) has its element (None = a plain modification) and the
+    # extra category the first curse on an item adds (II instead of I, p. 144).
+    element: str | None = None
+    curse_surcharge: int = 0
+    # Predadora doubles the threat range before anything widens it (p. 146).
+    threat_range_multiplier: int = 1
+    # extra_damage's own type (None = the weapon's) and whether it multiplies (Lancinante).
+    extra_damage_type: str | None = None
+    extra_damage_multiplies: bool = False
+    # Turn-time effects in the trails vocabulary (Energética, Vibrante), played like a trail's.
+    effects: tuple[TrailEffect, ...] = ()
 
     @property
     def on_ammo(self) -> bool:
@@ -82,6 +100,11 @@ class ProtectionModification:
     category_increase: int = 1
     defense_bonus: int = 0
     resistance_bonus: int = 0
+    # Curses (rulebook p. 146-147): element, first-curse surcharge, and RD on every damage
+    # type by protection name (Cinética: 2 light or shield, 5 heavy).
+    element: str | None = None
+    curse_surcharge: int = 0
+    general_resistance: Mapping[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -129,6 +152,8 @@ class AgentBuild:
     protection_modifications: tuple[ProtectionModification, ...] = ()
     # The class trail, from NEX 10 (configs/trails.yaml, docs/adr/0009); None = no trail.
     trail: Trail | None = None
+    # Curses on the agent's one cursed accessory (rulebook p. 147); () = no accessory.
+    accessory_curses: tuple[AccessoryCurse, ...] = ()
 
 
 def has_proficiency(class_rules: ClassRules, proficiency: str, nex: int) -> bool:
@@ -191,7 +216,12 @@ def weapon_attack(build: AgentBuild) -> Attack:
         weapon.damage_type,
     )
     extra = tuple(
-        DamageComponent(*mod.extra_damage, 0, weapon.damage_type, multiplies=False)
+        DamageComponent(
+            *mod.extra_damage,
+            0,
+            mod.extra_damage_type or weapon.damage_type,
+            multiplies=mod.extra_damage_multiplies,
+        )
         for mod in mods
         if mod.extra_damage
     )
@@ -201,10 +231,16 @@ def weapon_attack(build: AgentBuild) -> Attack:
         1,
         CheckBonus(build.attributes[attribute], attack_bonus),
         (damage, *extra),
-        weapon.threat_range - sum(mod.threat_range_bonus for mod in mods),
+        _threat_range(weapon, mods),
         weapon.multiplier + sum(mod.multiplier_bonus for mod in mods),
         melee=weapon.kind == "melee",
     )
+
+
+def _threat_range(weapon: WeaponSpec, mods: Sequence[WeaponModification]) -> int:
+    # Doubling comes before widening (Predadora, rulebook p. 146): 19 doubled is 17.
+    width = (21 - weapon.threat_range) * prod(mod.threat_range_multiplier for mod in mods)
+    return 21 - width - sum(mod.threat_range_bonus for mod in mods)
 
 
 def build_conditions(build: AgentBuild) -> frozenset[str]:
@@ -240,11 +276,11 @@ def modified_item_categories(
     A category I katana with two modifications is a category III item:
     ``modified_item_categories(katana, [accurate, cruel]) == (3,)``
     """
-    raised = weapon.category + sum(m.category_increase for m in mods if not m.on_ammo)
+    raised = item_category(weapon.category, [m for m in mods if not m.on_ammo])
     weapon_category = max(raised - reduction, 0)
     if weapon.ammo_category is None:
         return (weapon_category,)
-    ammo_category = weapon.ammo_category + sum(m.category_increase for m in mods if m.on_ammo)
+    ammo_category = item_category(weapon.ammo_category, [m for m in mods if m.on_ammo])
     return (weapon_category, ammo_category)
 
 
@@ -275,6 +311,8 @@ def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: i
     What a sheet would show before any manual adjustment:
     ``rulebook_agent(build, nex_levels=[5, 10, 15]).defense``
     """
+    # The accessory's attributes feed every derived number (rulebook p. 147).
+    build = replace(build, attributes=cursed_attributes(build.attributes, build.accessory_curses))
     protection = build.protection
     if protection and not has_proficiency(build.class_rules, protection.proficiency, build.nex):
         raise ValueError(
@@ -302,7 +340,39 @@ def rulebook_agent(build: AgentBuild, nex_levels: Sequence[int], defense_base: i
             attributes,
         ),
     )
-    return apply_trail(agent, build.trail, build.nex, attributes, build_conditions(build))
+    agent = with_accessory(agent, build.accessory_curses)
+    conditions = build_conditions(build)
+    return apply_trail(agent, effective_trail(build), build.nex, attributes, conditions)
+
+
+def effective_trail(build: AgentBuild) -> Trail | None:
+    """The build's trail plus the weapon curses' turn-time effects as one more power, so the
+    trail machinery plays them; None when there is neither.
+
+    ``effective_trail(build_with_vibrant_katana).effects_at(build.nex)`` -> the extra attack.
+    """
+    owned = build.trail.effects_at(build.nex) if build.trail else ()
+    effects = tuple(
+        _cheaper_if_owned(effect, owned)
+        for mod in build.weapon_modifications
+        for effect in mod.effects
+    )
+    if not effects:
+        return build.trail
+    base = build.trail or Trail("", build.class_rules.name, ())
+    return replace(base, powers=(*base.powers, TrailPower("weapon_curses", 0, True, effects)))
+
+
+def _cheaper_if_owned(effect: TrailEffect, owned: Sequence[TrailEffect]) -> TrailEffect:
+    # Vibrante: an agent who already has Ataque Extra pays 1 PE less for it (rulebook p. 146);
+    # the cheaper copy wins the tie in the turn logic, which buys one of the two.
+    same = [
+        mine
+        for mine in owned
+        if (mine.kind, mine.condition, mine.frequency, mine.cost)
+        == (effect.kind, effect.condition, effect.frequency, effect.cost)
+    ]
+    return replace(effect, cost=effect.cost - 1) if same else effect
 
 
 def _protection_values(
@@ -315,6 +385,9 @@ def _protection_values(
     _require_modifications_fit(mods, protection.name, lambda mod: protection.name in mod.applies_to)
     extra = sum(mod.resistance_bonus for mod in mods)
     resistances = {kind: amount + extra for kind, amount in protection.resistances.items()}
+    general = sum(mod.general_resistance.get(protection.name, 0) for mod in mods)
+    if general:
+        resistances = {kind: resistances.get(kind, 0) + general for kind in ALL_DAMAGE_TYPES}
     return protection.defense + sum(mod.defense_bonus for mod in mods), resistances
 
 

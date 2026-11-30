@@ -8,6 +8,7 @@ import yaml
 from ordem_tpk.catalog.files import load_catalog
 from ordem_tpk.catalog.model import Catalog
 from ordem_tpk.dataset.characters import (
+    best_accessory_curses,
     best_weapon_modifications,
     choose_weapon,
     loadout_fits,
@@ -31,6 +32,7 @@ from ordem_tpk.rules.agents import (
     WeaponModification,
     WeaponSpec,
 )
+from ordem_tpk.rules.curses import AccessoryCurse, CurseRules
 from tests.project_trails import TRAILS
 from tests.tiny_catalog import (
     CHARACTER_RULES,
@@ -405,3 +407,50 @@ def test_project_config_recruit_loadout_fits_the_rank() -> None:
         build = sample_agent_build(Random(seed), catalog, settings, "a", nex=5)
         worn = () if build.protection is None else (build.protection.category,)
         assert loadout_fits(limits, (*weapon_item_categories(build.weapon), *worn))
+
+
+def cursed_catalog() -> Catalog:
+    curses = {
+        "energetic": WeaponModification(
+            "energetic", frozenset({"melee"}), element="energy", curse_surcharge=1
+        ),
+        "erosive": WeaponModification(
+            "erosive", frozenset({"melee"}), element="death", curse_surcharge=1
+        ),
+    }
+    accessories = (
+        AccessoryCurse("defense", "energy", curse_surcharge=1, defense_bonus=5),
+        AccessoryCurse("effort", "death", curse_surcharge=1, effort_bonus=5),
+        AccessoryCurse("vitality", "blood", curse_surcharge=1, hit_points_bonus=15),
+    )
+    catalog = heavy_catalog()
+    return replace(
+        catalog,
+        weapon_modifications={**catalog.weapon_modifications, **curses},
+        accessory_curses={curse.curse_id: curse for curse in accessories},
+        curse_rules=CurseRules(30, 1, {"energy": "death", "death": "blood"}),
+    )
+
+
+def test_curses_come_first_and_never_clash() -> None:
+    catalog, limits = cursed_catalog(), {1: 3, 2: 3, 3: 2, 4: 1}
+    # Sword I + Energetica (II) = III, + accurate = IV; Erosiva (Death) clashes with Energy.
+    chosen = best_weapon_modifications(catalog, SWORD, limits, (), cursed=True)
+    assert [mod.mod_id for mod in chosen] == ["energetic", "accurate"]
+    assert all(m.element is None for m in best_weapon_modifications(catalog, SWORD, limits, ()))
+
+
+def test_the_accessory_takes_what_the_limits_leave() -> None:
+    catalog = cursed_catalog()
+    picked = best_accessory_curses(catalog, {1: 3, 2: 3, 3: 2, 4: 1}, (4,))
+    # Defense makes a III accessory; Effort (Death) clashes; Vitality would make it IV, taken.
+    assert [curse.curse_id for curse in picked] == ["defense"]
+    assert best_accessory_curses(catalog, {1: 3, 2: 1}, ()) == ()
+
+
+def test_cursed_items_start_at_special_agent() -> None:
+    catalog, rng = cursed_catalog(), Random(3)
+    early = [sample_agent_build(rng, catalog, tiny_settings(), "a", nex=25) for _ in range(20)]
+    late = [sample_agent_build(rng, catalog, tiny_settings(), "a", nex=55) for _ in range(20)]
+    assert not any(build.accessory_curses for build in early)
+    assert all(build.accessory_curses for build in late)
