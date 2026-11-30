@@ -1,10 +1,11 @@
-import { useEffect, useReducer, useState } from "react";
-import type { AgentSheet, Catalog, Encounter, Presets, ThreatPick, TpkApi } from "../api/types";
+import { useEffect, useReducer, useRef, useState } from "react";
+import type { AgentSheet, Catalog, TpkApi } from "../api/types";
 import { CLASS_ORDER } from "../shared/labels";
 import { TopBar } from "../shared/TopBar";
 import { useBackend } from "../shared/useBackend";
 import { SheetEditor } from "../sheet/SheetEditor";
 import { AgentRoster } from "./AgentRoster";
+import { DEFAULT_NEX, useRememberedEncounter } from "./currentEncounter";
 import { EMPTY_ENCOUNTER, encounterReducer, nextAgentName, sharedNex } from "./encounterState";
 import { PartySide } from "./PartySide";
 import { ResultBar } from "./ResultBar";
@@ -70,10 +71,9 @@ function BackendStatus({
   );
 }
 
-const DEFAULT_NEX = 10;
-
 export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) {
   const [encounter, dispatch] = useReducer(encounterReducer, EMPTY_ENCOUNTER);
+  const remembered = useRememberedEncounter(api, catalog);
   const [current, setCurrent] = useState(0);
   const [editing, setEditing] = useState<number | null>(null);
   const [choosing, setChoosing] = useState(false);
@@ -81,13 +81,18 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
   const prediction = usePrediction(api, encounter);
   const simulation = useSimulation(api, encounter);
 
+  // Load the remembered encounter once, then remember every change, so leaving for the model
+  // screen and coming back keeps the fight as it was.
+  const loaded = useRef(false);
+  const { encounter: start, remember } = remembered;
   useEffect(() => {
-    let live = true;
-    startingEncounter(api, catalog).then((start) => live && dispatch({ type: "load", ...start }));
-    return () => {
-      live = false;
-    };
-  }, [api, catalog]);
+    if (loaded.current || !start) return;
+    loaded.current = true;
+    dispatch({ type: "load", ...start });
+  }, [start]);
+  useEffect(() => {
+    if (loaded.current && encounter !== EMPTY_ENCOUNTER) remember(encounter);
+  }, [encounter, remember]);
 
   const problems = prediction.prediction?.problems ?? [];
   const partyNex = sharedNex(encounter.party) ?? encounter.party[0]?.nex ?? DEFAULT_NEX;
@@ -182,40 +187,4 @@ export function Calculator({ api, catalog }: { api: TpkApi; catalog: Catalog }) 
       )}
     </>
   );
-}
-
-/** Preset party × scenario pairs, the fairest first: summed VD closest to summed NEX. */
-function fairestPairs(presets: Presets, catalog: Catalog): Encounter[] {
-  const vd = (threats: ThreatPick[]) =>
-    threats.reduce(
-      (sum, pick) =>
-        sum + (catalog.threats.find((t) => t.id === pick.id)?.challenge_value ?? 0) * pick.count,
-      0,
-    );
-  const gap = ({ party, threats }: Encounter) =>
-    Math.abs(vd(threats) - party.reduce((sum, agent) => sum + agent.nex, 0));
-  return presets.parties
-    .flatMap((p) => presets.scenarios.map((s) => ({ party: p.party, threats: s.threats })))
-    .sort((a, b) => gap(a) - gap(b));
-}
-
-/** The fairest preset pair the model can answer for, else three suggested agents and no threats. */
-export async function startingEncounter(api: TpkApi, catalog: Catalog): Promise<Encounter> {
-  try {
-    // shortcut: tries the 8 fairest pairs only; scan more if presets grow and all 8 fall outside.
-    for (const pair of fairestPairs(await api.presets(), catalog).slice(0, 8)) {
-      const answer = await api.predict(pair);
-      if (answer.valid && answer.in_training_range) return pair;
-    }
-  } catch {
-    // presets are optional (RF03); fall through to suggestions
-  }
-  const nex = catalog.nex_levels.includes(DEFAULT_NEX) ? DEFAULT_NEX : (catalog.nex_levels[0] ?? 5);
-  const party = await Promise.all(
-    CLASS_ORDER.map(async (cls, i) => ({
-      ...(await api.suggestAgent(cls, nex)),
-      name: `Agente ${i + 1}`,
-    })),
-  );
-  return { party, threats: [] };
 }

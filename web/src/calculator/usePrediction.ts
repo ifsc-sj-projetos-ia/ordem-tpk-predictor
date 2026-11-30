@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ProblemsError } from "../api/http";
 import type { Encounter, Prediction, Simulation, TpkApi } from "../api/types";
@@ -49,22 +49,34 @@ export type SimulationState =
   | { status: "done"; simulation: Simulation }
   | { status: "error"; message?: string };
 
-/** A live Monte Carlo run on demand; a result only shows for the encounter it was run on. */
+/**
+ * A live Monte Carlo run on demand, kept in the query cache by encounter: a result only shows
+ * for the encounter it was run on, and the statistics screen reads the same entry.
+ */
 export function useSimulation(api: TpkApi, encounter: Encounter) {
   const key = JSON.stringify(encounter);
-  const mutation = useMutation({
-    mutationFn: (request: { key: string; encounter: Encounter }) =>
-      api.simulate({ ...request.encounter, n: SIMULATION_COUNT, seed: SIMULATION_SEED }),
+  const query = useQuery({
+    queryKey: ["simulate", api.mocked, key, SIMULATION_COUNT, SIMULATION_SEED],
+    // No abort signal: a run keeps going when the screen changes, and the other screen shows it.
+    queryFn: () => api.simulate({ ...encounter, n: SIMULATION_COUNT, seed: SIMULATION_SEED }),
+    enabled: false,
+    staleTime: Infinity,
+    retry: false,
   });
-  const current = mutation.variables?.key === key;
-  let state: SimulationState = { status: "idle" };
-  if (current && mutation.isPending) state = { status: "running" };
-  if (current && mutation.isError)
-    state = {
+  return { state: simulationState(query), run: () => void query.refetch() };
+}
+
+function simulationState(query: {
+  data?: Simulation;
+  error: Error | null;
+  fetchStatus: string;
+}): SimulationState {
+  if (query.fetchStatus === "fetching") return { status: "running" };
+  if (query.data) return { status: "done", simulation: query.data };
+  if (query.error)
+    return {
       status: "error",
-      message:
-        mutation.error instanceof ProblemsError ? mutation.error.problems[0]?.message : undefined,
+      message: query.error instanceof ProblemsError ? query.error.problems[0]?.message : undefined,
     };
-  if (current && mutation.isSuccess) state = { status: "done", simulation: mutation.data };
-  return { state, run: () => mutation.mutate({ key, encounter }) };
+  return { status: "idle" };
 }

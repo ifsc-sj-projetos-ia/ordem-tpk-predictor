@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgentSheet, Catalog, Encounter, Prediction, TpkApi } from "../api/types";
-import { startingEncounter } from "./Calculator";
+import { startingEncounter } from "./currentEncounter";
 
 const agent = (nex: number): AgentSheet => ({
   name: "Agente 1",
