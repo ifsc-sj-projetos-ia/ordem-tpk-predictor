@@ -62,18 +62,20 @@ class PredictorStatus:
     notice: str | None
 
 
-def load_predictor(path: Path, load: Callable[[Path], RiskPredictor]) -> PredictorStatus:
+def load_predictor(
+    path: Path, load: Callable[[Path], RiskPredictor], train_command: str
+) -> PredictorStatus:
     """Load the model if its file is there; any failure leaves the demo on Monte Carlo only.
 
     A model pickled by other library versions can fail to load on a machine; the demo
     must still work, so the error becomes a notice instead of a crash.
-    ``load_predictor(Path("models/tpk_predictor.joblib"), TpkPredictor.load).predictor``
+    ``load_predictor(Path("models/tpk_predictor.joblib"), TpkPredictor.load, "make train")``
     """
     if not path.exists():
         return PredictorStatus(
             None,
             f"Modelo não encontrado em {path}. A demo segue só com a simulação Monte Carlo; "
-            "treine o modelo com scripts/train_model.py para ver a previsão instantânea.",
+            f"para ter a previsão instantânea, rode {train_command}.",
         )
     try:
         return PredictorStatus(load(path), None)
@@ -101,7 +103,7 @@ def load_catalog_predictor(
             "outro catálogo de ameaças e erraria aqui, então a demo segue só com a simulação "
             f"Monte Carlo. Para ter a previsão instantânea, rode {source.train_command}.",
         )
-    return load_predictor(source.model_path, load)
+    return load_predictor(source.model_path, load, source.train_command)
 
 
 @dataclass(frozen=True)

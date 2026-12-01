@@ -66,16 +66,17 @@ def test_every_feature_has_a_label() -> None:
 
 
 def test_missing_model_file_gives_notice(tmp_path: Path) -> None:
-    status = load_predictor(tmp_path / "absent.joblib", load_fake)
+    status = load_predictor(tmp_path / "absent.joblib", load_fake, "make demo-model")
     assert status.predictor is None
     assert status.notice is not None
     assert "Monte Carlo" in status.notice
+    assert "make demo-model" in status.notice
 
 
 def test_present_model_file_loads(tmp_path: Path) -> None:
     path = tmp_path / "model.joblib"
     path.write_bytes(b"")
-    status = load_predictor(path, load_fake)
+    status = load_predictor(path, load_fake, "make demo-model")
     assert status.notice is None
     assert status.predictor is not None
     assert status.predictor.predict({}).p_tpk == 0.25
@@ -84,7 +85,7 @@ def test_present_model_file_loads(tmp_path: Path) -> None:
 def test_load_failure_degrades_to_notice(tmp_path: Path) -> None:
     path = tmp_path / "model.joblib"
     path.write_bytes(b"")
-    status = load_predictor(path, load_broken)
+    status = load_predictor(path, load_broken, "make demo-model")
     assert status.predictor is None
     assert status.notice is not None
     assert "ModuleNotFoundError: No module named 'sklearn.old'" in status.notice
@@ -134,7 +135,7 @@ def test_other_catalog_model_is_never_used(tmp_path: Path) -> None:
     assert status.predictor is None
     assert status.notice is not None
     assert "outro catálogo" in status.notice
-    assert "make data-generic reference-generic train-generic" in status.notice
+    assert "make demo-model" in status.notice
 
 
 def test_no_model_at_all_keeps_the_missing_notice(tmp_path: Path) -> None:

@@ -50,4 +50,4 @@ def test_each_catalog_has_its_own_model_and_reports() -> None:
     assert real.reports_path == root / "reports"
     assert generic.reports_path == root / "reports/generic"
     assert real.train_command == "make data reference train"
-    assert "train-generic" in generic.train_command
+    assert generic.train_command == "make demo-model"

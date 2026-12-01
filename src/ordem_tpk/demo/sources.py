@@ -59,11 +59,11 @@ class CatalogSource:
     def train_command(self) -> str:
         """The make targets that produce this catalog's model.
 
-        ``catalog_source(Path(".")).train_command == "make data-generic reference-generic ..."``
+        ``catalog_source(Path(".")).train_command == "make demo-model"``
         """
         if self.is_real:
             return "make data reference train"
-        return "make data-generic reference-generic train-generic"
+        return "make demo-model"
 
     @property
     def description(self) -> str:
