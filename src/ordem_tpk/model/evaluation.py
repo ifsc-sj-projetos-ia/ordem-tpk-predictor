@@ -2,8 +2,10 @@
 
 Ranking (ROC-AUC, PR-AUC) says whether dangerous encounters score above safe ones;
 Brier score, log loss and the calibration bins say whether "30%" really means 30%,
-which is what a GM reads off the demo. The Monte Carlo reference adds a direct check:
-how far each predicted probability is from the one estimated by thousands of simulations.
+which is what a GM reads off the demo. Accuracy, F1 and the confusion counts read the
+probabilities as a yes/no call at 0.5, for readers used to classifier tables. The Monte
+Carlo reference adds a direct check: how far each predicted probability is from the one
+estimated by thousands of simulations.
 """
 
 from dataclasses import dataclass
@@ -11,8 +13,11 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 from sklearn.metrics import (
+    accuracy_score,
     average_precision_score,
     brier_score_loss,
+    confusion_matrix,
+    f1_score,
     log_loss,
     roc_auc_score,
 )
@@ -21,6 +26,7 @@ type Labels = npt.ArrayLike
 type Probabilities = npt.ArrayLike
 
 DEFAULT_CALIBRATION_BINS = 10
+DECISION_THRESHOLD = 0.5
 
 
 @dataclass(frozen=True)
@@ -33,6 +39,16 @@ class CalibrationBin:
 
 
 @dataclass(frozen=True)
+class ConfusionCounts:
+    """Rows per (outcome, call) pair when a probability of at least 0.5 calls the label."""
+
+    true_negative: int
+    false_positive: int
+    false_negative: int
+    true_positive: int
+
+
+@dataclass(frozen=True)
 class ClassificationMetrics:
     """Test-set quality of one model's probabilities for one label."""
 
@@ -41,6 +57,9 @@ class ClassificationMetrics:
     brier: float
     log_loss: float
     calibration: tuple[CalibrationBin, ...]
+    accuracy: float
+    f1: float
+    confusion: ConfusionCounts
 
 
 def calibration_bins(
@@ -65,6 +84,16 @@ def calibration_bins(
     )
 
 
+def confusion_counts(labels: Labels, calls: Labels) -> ConfusionCounts:
+    """Confusion counts of 0/1 ``calls`` against 0/1 ``labels``.
+
+    >>> confusion_counts([0, 0, 1, 1], [0, 1, 1, 1])
+    ConfusionCounts(true_negative=1, false_positive=1, false_negative=0, true_positive=2)
+    """
+    counts = confusion_matrix(labels, calls, labels=[0, 1]).ravel()
+    return ConfusionCounts(*(int(count) for count in counts))
+
+
 def evaluate_probabilities(labels: Labels, probabilities: Probabilities) -> ClassificationMetrics:
     """Score predicted probabilities of the positive class against 0/1 outcomes.
 
@@ -75,12 +104,16 @@ def evaluate_probabilities(labels: Labels, probabilities: Probabilities) -> Clas
     if len(np.unique(outcomes)) != 2:  # noqa: PLR2004 - binary labels
         raise ValueError(f"labels need both classes 0 and 1, got {sorted(set(outcomes.tolist()))}")
     predicted = np.asarray(probabilities, dtype=float)
+    calls = (predicted >= DECISION_THRESHOLD).astype(int)
     return ClassificationMetrics(
         roc_auc=float(roc_auc_score(outcomes, predicted)),
         pr_auc=float(average_precision_score(outcomes, predicted)),
         brier=float(brier_score_loss(outcomes, predicted)),
         log_loss=float(log_loss(outcomes, predicted, labels=[0, 1])),
         calibration=calibration_bins(outcomes, predicted),
+        accuracy=float(accuracy_score(outcomes, calls)),
+        f1=float(f1_score(outcomes, calls, zero_division=0.0)),
+        confusion=confusion_counts(outcomes, calls),
     )
 
 

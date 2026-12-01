@@ -2,6 +2,7 @@ import pytest
 
 from ordem_tpk.model.evaluation import (
     CalibrationBin,
+    ConfusionCounts,
     calibration_bins,
     evaluate_probabilities,
     reference_mean_absolute_error,
@@ -53,3 +54,11 @@ def test_reference_error_is_mean_absolute_difference() -> None:
 def test_reference_error_rejects_mismatched_lengths() -> None:
     with pytest.raises(ValueError, match=r"\(2,\) vs \(3,\)"):
         reference_mean_absolute_error([0.1, 0.2], [0.1, 0.2, 0.3])
+
+
+def test_threshold_metrics_call_the_label_at_one_half() -> None:
+    metrics = evaluate_probabilities([0, 0, 1, 1], [0.2, 0.5, 0.49, 0.9])
+    assert metrics.confusion == ConfusionCounts(
+        true_negative=1, false_positive=1, false_negative=1, true_positive=1
+    )
+    assert (metrics.accuracy, metrics.f1) == (0.5, 0.5)
