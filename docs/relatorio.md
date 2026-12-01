@@ -38,11 +38,19 @@ com todas as features; a random forest entra como alternativa de árvores.
 
 O split é 80/20 por encontro (linhas com o mesmo vetor de features ficam do mesmo lado),
 estratificado pelo rótulo. Os hiperparâmetros saem de uma busca em grade com validação cruzada
-agrupada de 5 dobras, pontuada por log loss, sobre `learning_rate` ∈ {0,05; 0,1},
-`max_leaf_nodes` ∈ {15; 31} e `max_iter` ∈ {100; 300}. Para os dois rótulos ganhou 0,05 / 31 /
-300 (`reports/metrics.json`), um canto da grade (menor passo, mais folhas, mais iterações). Não
-ampliamos a grade porque a curva de aprendizado já está plana (MAE 0,060 com 25.000 linhas, 0,059
-com 40.000).
+agrupada de 5 dobras, pontuada por log loss, sobre 27 combinações: `learning_rate` ∈ {0,025;
+0,05; 0,1}, `max_leaf_nodes` ∈ {7; 15; 31} e `max_iter` ∈ {300; 600; 1.200}. Nos dois rótulos e
+nos dois catálogos ganhou passo 0,025, 15 folhas e 1.200 árvores (a tabela da validação cruzada
+fica em `labels.<rótulo>.grid_search`, em `reports/metrics.json` e
+`reports/generic/metrics.json`).
+
+As 15 folhas ficaram no meio do que a grade testou. Passo e número de árvores ficaram na borda
+porque um compensa o outro: metade do passo com o dobro de árvores dá quase o mesmo log loss, e
+a busca anda por uma crista plana. Um teste fora da grade, passo 0,0125 com 2.400 árvores,
+melhorou o log loss em menos de um décimo de erro-padrão. As melhores combinações ficam a menos
+de um erro-padrão umas das outras, então o ganho sobre os parâmetros anteriores está dentro do
+ruído da validação cruzada. Mais dados também ajudariam pouco: o MAE vai de 0,060 com 25.000
+linhas a 0,058 com 40.000.
 
 Além do teste, comparamos cada previsão com a probabilidade estimada por 500 simulações em 300
 encontros de referência nunca vistos (MAE vs Monte Carlo) e por 1.000 simulações em dois
@@ -62,9 +70,9 @@ Teste com 10.000 encontros, rótulo TPK (`reports/metrics.json`):
 | Regra do livro (logística só na razão VD/NEX) | 0,764 | 0,358 | 0,125 | 0,189 |
 | Regressão logística, todas as features | 0,909 | 0,709 | 0,083 | 0,087 |
 | Random forest | 0,931 | 0,766 | 0,076 | 0,077 |
-| Boosting (final) | 0,935 | 0,778 | 0,072 | 0,060 |
+| Boosting (final) | 0,935 | 0,780 | 0,072 | 0,059 |
 
-Para P(morte), a regra do livro erra 0,234 contra o Monte Carlo e o modelo final 0,092. A
+Para P(morte), a regra do livro erra 0,234 contra o Monte Carlo e o modelo final 0,088. A
 versão atual do simulador é mais difícil de prever que as primeiras (mais acaso com cura,
 reações e o λ finito; a taxa de TPK do treino foi de 0,54 a 0,17 ao longo das versões), então
 estes números não se comparam com os das ADRs antigas.
@@ -73,11 +81,11 @@ Erro por regime (`reports/experiments/evaluation.md`), com IC 95% por bootstrap 
 
 | Conjunto Monte Carlo | n | MAE | Saturados (p ≤ 0,02 ou ≥ 0,98) | Faixa 0,1–0,9 [IC 95%] (n) |
 |---|---|---|---|---|
-| Referência | 300 | 0,060 | 0,025 (189) | 0,132 [0,109; 0,158] (67) |
-| VD 180–400, como sorteados | 200 | 0,057 | 0,030 (173) | 0,238 [0,155; 0,338] (15) |
-| VD 180–400 perto da fronteira | 1.000 | 0,081 | 0,043 (758) | 0,220 [0,193; 0,249] (154) |
+| Referência | 300 | 0,059 | 0,023 (189) | 0,140 [0,117; 0,167] (67) |
+| VD 180–400, como sorteados | 200 | 0,051 | 0,022 (173) | 0,240 [0,157; 0,336] (15) |
+| VD 180–400 perto da fronteira | 1.000 | 0,074 | 0,036 (758) | 0,219 [0,192; 0,248] (154) |
 
-O erro está no meio. Nos encontros saturados o modelo erra 2 a 4 pontos; na faixa 0,1–0,9, 13
+O erro está no meio. Nos encontros saturados o modelo erra 2 a 4 pontos; na faixa 0,1–0,9, 14
 pontos na referência e 22 a 24 no VD alto. O gabarito tem erro-padrão de no máximo 2,2 pontos,
 então quase todo esse erro é do modelo. As features resumem o encontro em médias, e o meio
 depende de quem cai primeiro e de um crítico na hora certa.
@@ -87,7 +95,7 @@ tirar, 0,013.
 
 O boosting é o melhor onde há dados, e a logística é a mais segura onde não há. Treinada só com
 VD ≤ 80, ela quase não piora no VD alto perto da fronteira (MAE 0,097 → 0,099), e o boosting vai
-a 0,263, porque árvores repetem a última folha fora do que viram. Ficamos com o boosting pelo
+a 0,266, porque árvores repetem a última folha fora do que viram. Ficamos com o boosting pelo
 menor erro na região de treino (que cobre o VD alto), pelas restrições monotônicas e pelo SHAP
 exato.
 
@@ -116,8 +124,8 @@ na ADR 0019.
 4. **O que o simulador deixa de fora.** Não há mapa (flanco, cobertura, caído), manobras, fuga
    nem poderes fora do combate; as habilidades das 22 ameaças de VD 180 a 400 são só aproximadas.
    Contra uma ameaça cuja força está no que falta, o risco sai **subestimado**.
-5. **Onde o erro se concentra.** MAE de 0,060 no geral, mas 0,132 na faixa 0,1–0,9 da referência
-   e 0,220 no VD alto perto da fronteira. Fora da região de treino o modelo extrapola; o detector
+5. **Onde o erro se concentra.** MAE de 0,059 no geral, mas 0,140 na faixa 0,1–0,9 da referência
+   e 0,219 no VD alto perto da fronteira. Fora da região de treino o modelo extrapola; o detector
    da ADR 0010 marca cerca de 1% dos encontros parecidos com o treino.
 6. **Parties canônicas.** Nos 112 pares de party canônica contra uma ou duas ameaças, o modelo
    erra 0,039 em média contra o Monte Carlo, mas 6 pares erram mais de 20 pontos (ADR 0018).
