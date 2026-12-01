@@ -44,13 +44,15 @@ REFERENCE_PROBABILITY_COLUMNS: Mapping[str, str] = {
     "tpk": "p_tpk_mc",
     "any_agent_death": "p_any_death_mc",
 }
-# Eight configurations: enough to avoid a bad learning rate, tree size or number of
-# rounds (early stopping is off, so max_iter sets capacity), cheap enough to retrain on a
-# demo machine if needed.
+# Three values per axis so the grouped-CV optimum can land inside each one (early stopping
+# is off, so max_iter sets capacity). Tree size brackets at 15 leaves; learning rate and
+# rounds trade off along a ridge whose log loss stays within CV noise as the rate falls
+# (0.0125 x 2400 rounds gained under a tenth of a standard error), so the grid stops at
+# 0.025 x 1200 instead of chasing it.
 DEFAULT_BOOSTING_GRID: HyperparameterGrid = {
-    "learning_rate": [0.05, 0.1],
-    "max_leaf_nodes": [15, 31],
-    "max_iter": [100, 300],
+    "learning_rate": [0.025, 0.05, 0.1],
+    "max_leaf_nodes": [7, 15, 31],
+    "max_iter": [300, 600, 1200],
 }
 
 
