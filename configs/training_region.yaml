@@ -17,7 +17,7 @@ bounds:
     low: 5.0
     high: 99.0
   nex_sum:
-    low: 15.0
+    low: 10.0
     high: 491.0
   n_combatant:
     low: 0.0
@@ -29,46 +29,46 @@ bounds:
     low: 0.0
     high: 4.0
   party_hit_points_total:
-    low: 28.0
-    high: 822.005
+    low: 22.0
+    high: 813.01
   party_hit_points_min:
     low: 13.0
-    high: 169.0
+    high: 178.0
   party_defense_mean:
     low: 11.0
-    high: 31.5005
+    high: 32.5
   party_damage_per_round_min:
     low: 0.0
-    high: 537.8009
+    high: 509.9314
   threat_count:
     low: 1.0
-    high: 10.0
+    high: 12.0
   challenge_value_sum:
     low: 10.0
-    high: 560.0
+    high: 900.05
   challenge_value_max:
     low: 10.0
-    high: 360.0
+    high: 400.0
   threat_hit_points_total:
     low: 8.0
-    high: 1339.005
+    high: 2403.025
   threat_defense_max:
     low: 12.0
-    high: 56.0
+    high: 60.0
   threat_damage_per_round:
-    low: 0.0
-    high: 262.7928
+    low: 0.3
+    high: 397.0001
   challenge_to_nex_ratio:
-    low: 0.0606
-    high: 1.4667
+    low: 0.0769
+    high: 2.4444
   rounds_for_threats_to_drop_party:
-    low: 1.313
+    low: 0.9001
     high: 100.0
   rounds_for_party_to_drop_threats:
-    low: 0.0632
+    low: 0.0792
     high: 100.0
   party_tactics:
-    low: 1.016
+    low: 1.0173
     high: 50.0
   gm_tactics:
     low: 0.0
@@ -78,7 +78,7 @@ bounds:
     high: 1.0
   party_trail_damage_per_round_min:
     low: 0.0
-    high: 330.0
+    high: 297.7557
   party_healing_per_scene:
     low: 0.0
     high: 330.0
@@ -87,7 +87,7 @@ bounds:
     high: 0.9984
   reaction_damage_saved_per_round_min:
     low: 0.0
-    high: 29.5919
+    high: 25.2542
   party_surprised:
     low: 0.0
     high: 1.0
@@ -102,25 +102,25 @@ maxima:
   n_combatant: 5.0
   n_specialist: 5.0
   n_occultist: 5.0
-  party_hit_points_total: 1041.0
-  party_hit_points_min: 229.0
+  party_hit_points_total: 1022.0
+  party_hit_points_min: 249.0
   party_defense_mean: 34.0
-  party_damage_per_round_min: 1070.045
+  party_damage_per_round_min: 1045.2272
   threat_count: 12.0
-  challenge_value_sum: 730.0
+  challenge_value_sum: 1200.0
   challenge_value_max: 400.0
-  threat_hit_points_total: 3535.0
+  threat_hit_points_total: 4650.0
   threat_defense_max: 69.0
-  threat_damage_per_round: 575.784
-  challenge_to_nex_ratio: 1.4943
+  threat_damage_per_round: 720.0139
+  challenge_to_nex_ratio: 2.4932
   rounds_for_threats_to_drop_party: 100.0
   rounds_for_party_to_drop_threats: 100.0
   party_tactics: 50.0
   gm_tactics: 50.0
-  gm_mercy: 0.9972
-  party_trail_damage_per_round_min: 664.0
+  gm_mercy: 0.9982
+  party_trail_damage_per_round_min: 618.2976
   party_healing_per_scene: 412.5
   party_first_aid_chance: 0.9997
-  reaction_damage_saved_per_round_min: 246.7275
+  reaction_damage_saved_per_round_min: 117.7526
   party_surprised: 1.0
   threats_surprised: 1.0

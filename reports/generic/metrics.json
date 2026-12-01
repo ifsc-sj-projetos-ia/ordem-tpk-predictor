@@ -1,318 +1,320 @@
 {
-  "train_encounters": 40000,
-  "test_encounters": 10000,
+  "train_encounters": 16000,
+  "test_encounters": 4000,
   "labels": {
     "tpk": {
       "test_metrics": {
         "rulebook": {
-          "roc_auc": 0.7453923655154823,
-          "pr_auc": 0.326630883409743,
-          "brier": 0.13190754763768675,
-          "log_loss": 0.41038617658390597,
+          "roc_auc": 0.7851905692899676,
+          "pr_auc": 0.6130195852660151,
+          "brier": 0.17854073986601451,
+          "log_loss": 0.5257993598903847,
           "calibration": [
             {
-              "mean_predicted": 0.052458419308916884,
-              "observed_rate": 0.041303737004776624,
-              "count": 3559
+              "mean_predicted": 0.06524694367959287,
+              "observed_rate": 0.023879310344827587,
+              "count": 11600
             },
             {
-              "mean_predicted": 0.1476885549934317,
-              "observed_rate": 0.16842501883948757,
-              "count": 2654
+              "mean_predicted": 0.14983480347917022,
+              "observed_rate": 0.1450887573964497,
+              "count": 16900
             },
             {
-              "mean_predicted": 0.24854556582859813,
-              "observed_rate": 0.272248243559719,
-              "count": 1708
+              "mean_predicted": 0.24786902924136078,
+              "observed_rate": 0.2808798646362098,
+              "count": 11820
             },
             {
-              "mean_predicted": 0.3469586990894125,
-              "observed_rate": 0.3388773388773389,
-              "count": 1443
+              "mean_predicted": 0.34941509198313614,
+              "observed_rate": 0.4211026615969582,
+              "count": 10520
             },
             {
-              "mean_predicted": 0.4318440498954644,
-              "observed_rate": 0.3789308176100629,
-              "count": 636
+              "mean_predicted": 0.4504224218731834,
+              "observed_rate": 0.5053908355795148,
+              "count": 7420
+            },
+            {
+              "mean_predicted": 0.5464359744810224,
+              "observed_rate": 0.5517241379310345,
+              "count": 5800
+            },
+            {
+              "mean_predicted": 0.6494008093580349,
+              "observed_rate": 0.5902644230769231,
+              "count": 8320
+            },
+            {
+              "mean_predicted": 0.7507468629787333,
+              "observed_rate": 0.713843648208469,
+              "count": 6140
+            },
+            {
+              "mean_predicted": 0.8179073370642657,
+              "observed_rate": 0.6959459459459459,
+              "count": 1480
             }
           ],
-          "accuracy": 0.8211,
-          "f1": 0.0,
+          "accuracy": 0.7194375,
+          "f1": 0.546501525468248,
           "confusion": {
-            "true_negative": 8211,
-            "false_positive": 0,
-            "false_negative": 1789,
-            "true_positive": 0
+            "true_negative": 44031,
+            "false_positive": 8216,
+            "false_negative": 14229,
+            "true_positive": 13524
           }
         },
         "logistic": {
-          "roc_auc": 0.9129745854158611,
-          "pr_auc": 0.7002473258393915,
-          "brier": 0.08630159397685339,
-          "log_loss": 0.27360451363625327,
+          "roc_auc": 0.9133399082628058,
+          "pr_auc": 0.8478195953093083,
+          "brier": 0.1131941354509134,
+          "log_loss": 0.3521182885462882,
           "calibration": [
             {
-              "mean_predicted": 0.021910387597995407,
-              "observed_rate": 0.016780283167278448,
-              "count": 5721
+              "mean_predicted": 0.02644196692482386,
+              "observed_rate": 0.020877565463552725,
+              "count": 28260
             },
             {
-              "mean_predicted": 0.1452623040878767,
-              "observed_rate": 0.13490725126475547,
-              "count": 1186
+              "mean_predicted": 0.14731949712972678,
+              "observed_rate": 0.11374133949191687,
+              "count": 8660
             },
             {
-              "mean_predicted": 0.24722049160710238,
-              "observed_rate": 0.22897800776196636,
-              "count": 773
+              "mean_predicted": 0.24964125373404916,
+              "observed_rate": 0.24578488372093024,
+              "count": 6880
             },
             {
-              "mean_predicted": 0.34582206184964465,
-              "observed_rate": 0.39451114922813035,
-              "count": 583
+              "mean_predicted": 0.3468420149123145,
+              "observed_rate": 0.3712890625,
+              "count": 5120
             },
             {
-              "mean_predicted": 0.4463912560119261,
-              "observed_rate": 0.4935897435897436,
-              "count": 468
+              "mean_predicted": 0.44695429221640115,
+              "observed_rate": 0.45964912280701753,
+              "count": 4560
             },
             {
-              "mean_predicted": 0.550491647305709,
-              "observed_rate": 0.5789473684210527,
-              "count": 399
+              "mean_predicted": 0.5496041339862322,
+              "observed_rate": 0.553717472118959,
+              "count": 5380
             },
             {
-              "mean_predicted": 0.6459802091538092,
-              "observed_rate": 0.6153846153846154,
-              "count": 325
+              "mean_predicted": 0.6478804389783266,
+              "observed_rate": 0.6284444444444445,
+              "count": 4500
             },
             {
-              "mean_predicted": 0.7476750757077272,
-              "observed_rate": 0.7717842323651453,
-              "count": 241
+              "mean_predicted": 0.7522361051191219,
+              "observed_rate": 0.7850409836065574,
+              "count": 4880
             },
             {
-              "mean_predicted": 0.8487111004734906,
-              "observed_rate": 0.9106145251396648,
-              "count": 179
+              "mean_predicted": 0.8521454389118621,
+              "observed_rate": 0.8856846473029045,
+              "count": 4820
             },
             {
-              "mean_predicted": 0.9402513646257301,
-              "observed_rate": 0.92,
-              "count": 125
+              "mean_predicted": 0.9608420351179997,
+              "observed_rate": 0.9485590778097983,
+              "count": 6940
             }
           ],
-          "accuracy": 0.8732,
-          "f1": 0.5853499018966645,
+          "accuracy": 0.8338375,
+          "f1": 0.7550715825548615,
           "confusion": {
-            "true_negative": 7837,
-            "false_positive": 374,
-            "false_negative": 894,
-            "true_positive": 895
+            "true_negative": 46217,
+            "false_positive": 6030,
+            "false_negative": 7263,
+            "true_positive": 20490
           }
         },
         "random_forest": {
-          "roc_auc": 0.9320122245315849,
-          "pr_auc": 0.7637007869118135,
-          "brier": 0.07826277328276825,
-          "log_loss": 0.2511442099067589,
+          "roc_auc": 0.9325860658252073,
+          "pr_auc": 0.8859969088410793,
+          "brier": 0.10094582717738895,
+          "log_loss": 0.3199610944505671,
           "calibration": [
             {
-              "mean_predicted": 0.024222949711806573,
-              "observed_rate": 0.010346057795219408,
-              "count": 5606
+              "mean_predicted": 0.03017164972948385,
+              "observed_rate": 0.011642335766423357,
+              "count": 27400
             },
             {
-              "mean_predicted": 0.14548826728790773,
-              "observed_rate": 0.09664536741214058,
-              "count": 1252
+              "mean_predicted": 0.1459628202617361,
+              "observed_rate": 0.09382845188284519,
+              "count": 9560
             },
             {
-              "mean_predicted": 0.24632384881164676,
-              "observed_rate": 0.2217997465145754,
-              "count": 789
+              "mean_predicted": 0.25013669102206815,
+              "observed_rate": 0.19954819277108435,
+              "count": 6640
             },
             {
-              "mean_predicted": 0.3497431867315569,
-              "observed_rate": 0.38287560581583197,
-              "count": 619
+              "mean_predicted": 0.3502790037977863,
+              "observed_rate": 0.3400990099009901,
+              "count": 6060
             },
             {
-              "mean_predicted": 0.4502521069222775,
-              "observed_rate": 0.48770491803278687,
-              "count": 488
+              "mean_predicted": 0.44666991017704366,
+              "observed_rate": 0.4714,
+              "count": 5000
             },
             {
-              "mean_predicted": 0.5508806413917505,
-              "observed_rate": 0.625,
-              "count": 376
+              "mean_predicted": 0.5497913464895907,
+              "observed_rate": 0.5903765690376569,
+              "count": 4780
             },
             {
-              "mean_predicted": 0.6457273710387622,
-              "observed_rate": 0.7125748502994012,
-              "count": 334
+              "mean_predicted": 0.6498957258740671,
+              "observed_rate": 0.7072961373390558,
+              "count": 4660
             },
             {
-              "mean_predicted": 0.7457960496571064,
-              "observed_rate": 0.8631578947368421,
-              "count": 285
+              "mean_predicted": 0.7515707340293111,
+              "observed_rate": 0.8135714285714286,
+              "count": 4200
             },
             {
-              "mean_predicted": 0.8468400864392029,
-              "observed_rate": 0.9516908212560387,
-              "count": 207
+              "mean_predicted": 0.8513604898785508,
+              "observed_rate": 0.9300380228136882,
+              "count": 5260
             },
             {
-              "mean_predicted": 0.9205913612371801,
-              "observed_rate": 1.0,
-              "count": 44
+              "mean_predicted": 0.9525040156101116,
+              "observed_rate": 0.988664596273292,
+              "count": 6440
             }
           ],
-          "accuracy": 0.8885,
-          "f1": 0.6326194398682042,
+          "accuracy": 0.8561875,
+          "f1": 0.7833047671067749,
           "confusion": {
-            "true_negative": 7925,
-            "false_positive": 286,
-            "false_negative": 829,
-            "true_positive": 960
+            "true_negative": 47701,
+            "false_positive": 4546,
+            "false_negative": 6959,
+            "true_positive": 20794
           }
         },
         "boosting_calibrated": {
-          "roc_auc": 0.935743874918913,
-          "pr_auc": 0.772436212672375,
-          "brier": 0.07482856118186039,
-          "log_loss": 0.23842111446118797,
+          "roc_auc": 0.9406126946385334,
+          "pr_auc": 0.8985418085006955,
+          "brier": 0.0934015038951689,
+          "log_loss": 0.29363186176837064,
           "calibration": [
             {
-              "mean_predicted": 0.019678191116465234,
-              "observed_rate": 0.017179447134155864,
-              "count": 6403
+              "mean_predicted": 0.023391354615384434,
+              "observed_rate": 0.022768107804604153,
+              "count": 35620
             },
             {
-              "mean_predicted": 0.14630617803498797,
-              "observed_rate": 0.16482164821648215,
-              "count": 813
+              "mean_predicted": 0.14959963645046606,
+              "observed_rate": 0.16763803680981595,
+              "count": 6520
             },
             {
-              "mean_predicted": 0.2452422174226337,
-              "observed_rate": 0.23119266055045873,
-              "count": 545
+              "mean_predicted": 0.2503733531605636,
+              "observed_rate": 0.27183673469387754,
+              "count": 4900
             },
             {
-              "mean_predicted": 0.34807175458089873,
-              "observed_rate": 0.38072289156626504,
-              "count": 415
+              "mean_predicted": 0.3478072391701145,
+              "observed_rate": 0.3867816091954023,
+              "count": 3480
             },
             {
-              "mean_predicted": 0.4481838082902349,
-              "observed_rate": 0.4646153846153846,
-              "count": 325
+              "mean_predicted": 0.4502568726192857,
+              "observed_rate": 0.47448275862068967,
+              "count": 2900
             },
             {
-              "mean_predicted": 0.5500169143810865,
-              "observed_rate": 0.5756457564575646,
-              "count": 271
+              "mean_predicted": 0.5537091400326036,
+              "observed_rate": 0.5521341463414634,
+              "count": 3280
             },
             {
-              "mean_predicted": 0.6487704687435479,
-              "observed_rate": 0.599290780141844,
-              "count": 282
+              "mean_predicted": 0.652926474207913,
+              "observed_rate": 0.6340136054421769,
+              "count": 2940
             },
             {
-              "mean_predicted": 0.747904003705284,
-              "observed_rate": 0.7189542483660131,
-              "count": 306
+              "mean_predicted": 0.7503486314199911,
+              "observed_rate": 0.7254716981132076,
+              "count": 3180
             },
             {
-              "mean_predicted": 0.8462680255778641,
-              "observed_rate": 0.801948051948052,
-              "count": 308
+              "mean_predicted": 0.8520527748266552,
+              "observed_rate": 0.8139004149377593,
+              "count": 4820
             },
             {
-              "mean_predicted": 0.9513535039491375,
-              "observed_rate": 0.9578313253012049,
-              "count": 332
+              "mean_predicted": 0.9644938260515551,
+              "observed_rate": 0.9619741100323624,
+              "count": 12360
             }
           ],
-          "accuracy": 0.8932,
-          "f1": 0.6751824817518248,
+          "accuracy": 0.8657125,
+          "f1": 0.8022748605819667,
           "confusion": {
-            "true_negative": 7822,
-            "false_positive": 389,
-            "false_negative": 679,
-            "true_positive": 1110
+            "true_negative": 47462,
+            "false_positive": 4785,
+            "false_negative": 5958,
+            "true_positive": 21795
           }
         }
       },
       "reference_error": {
-        "rulebook": 0.18869767084981062,
-        "logistic": 0.08449906369439325,
-        "random_forest": 0.06911666199481019,
-        "boosting_calibrated": 0.04972715225836668
+        "rulebook": 0.245645094939216,
+        "logistic": 0.1365913755662219,
+        "random_forest": 0.11209358392910355,
+        "boosting_calibrated": 0.07936662092287572
       },
       "best_params": {
-        "learning_rate": 0.025,
-        "max_iter": 1200,
-        "max_leaf_nodes": 15
+        "learning_rate": 0.05,
+        "max_iter": 600,
+        "max_leaf_nodes": 31
       },
       "global_importance": {
-        "rounds_for_threats_to_drop_party": 1.4479492671857226,
-        "rounds_for_party_to_drop_threats": 0.7256820384435847,
-        "challenge_value_max": 0.5090905848318261,
-        "party_damage_per_round_min": 0.4904445043810081,
-        "party_hit_points_total": 0.4700216629603373,
-        "threat_damage_per_round": 0.44813621133865217,
-        "challenge_to_nex_ratio": 0.36947327622061693,
-        "party_tactics": 0.3501637959876851,
-        "gm_mercy": 0.3332807291984983,
-        "party_hit_points_min": 0.25692603934376346,
-        "nex_mean": 0.23328555129414993,
-        "party_surprised": 0.23151516690314483,
-        "nex_sum": 0.1863211995298708,
-        "reaction_damage_saved_per_round_min": 0.17707676529890687,
-        "threats_surprised": 0.16693389656848484,
-        "party_trail_damage_per_round_min": 0.1616405488894173,
-        "nex_min": 0.13457164332180765,
-        "gm_tactics": 0.12962420129900584,
-        "threat_defense_max": 0.12872349202518052,
-        "threat_hit_points_total": 0.10750561619282148,
-        "n_occultist": 0.10095543530521864,
-        "n_combatant": 0.09885850024306678,
-        "party_first_aid_chance": 0.09112521166338475,
-        "party_defense_mean": 0.08660888994281006,
-        "party_healing_per_scene": 0.08356273113968321,
-        "threat_count": 0.054229986824434445,
-        "n_specialist": 0.050821974197784565,
-        "party_size": 0.04718416021213303,
-        "challenge_value_sum": 0.004845662807762544
+        "rounds_for_threats_to_drop_party": 1.4083700901084824,
+        "rounds_for_party_to_drop_threats": 0.7770749875814564,
+        "threat_damage_per_round": 0.6362683809532167,
+        "challenge_to_nex_ratio": 0.6083086598381026,
+        "party_damage_per_round_min": 0.588829125039535,
+        "party_hit_points_total": 0.45987242283791224,
+        "challenge_value_max": 0.4433391740085421,
+        "party_tactics": 0.3921518406805269,
+        "party_hit_points_min": 0.3806500731772793,
+        "gm_mercy": 0.35333101986052823,
+        "nex_mean": 0.26883006681465893,
+        "party_surprised": 0.22955012834227606,
+        "reaction_damage_saved_per_round_min": 0.20728301751426778,
+        "party_trail_damage_per_round_min": 0.16671066579875427,
+        "threats_surprised": 0.15697452943028883,
+        "party_healing_per_scene": 0.15682247397371635,
+        "threat_defense_max": 0.14838554085772834,
+        "gm_tactics": 0.1038553460017375,
+        "nex_sum": 0.10172545069636917,
+        "party_defense_mean": 0.08923493876162268,
+        "threat_count": 0.08573946200493987,
+        "n_combatant": 0.07738629736226559,
+        "party_first_aid_chance": 0.06165846124245546,
+        "threat_hit_points_total": 0.06065818071798269,
+        "party_size": 0.06038687459204521,
+        "n_occultist": 0.046043923248839935,
+        "n_specialist": 0.03334768944597008,
+        "challenge_value_sum": 0.01481811897675576,
+        "nex_min": 0.012350140389069906
       },
       "grid_search": [
         {
           "params": {
-            "learning_rate": 0.025,
-            "max_iter": 1200,
-            "max_leaf_nodes": 15
-          },
-          "mean_log_loss": 0.24168094769415144,
-          "std_log_loss": 0.0037463361593037914
-        },
-        {
-          "params": {
-            "learning_rate": 0.025,
+            "learning_rate": 0.05,
             "max_iter": 600,
             "max_leaf_nodes": 31
           },
-          "mean_log_loss": 0.24193551548245296,
-          "std_log_loss": 0.0038609138606808123
-        },
-        {
-          "params": {
-            "learning_rate": 0.05,
-            "max_iter": 300,
-            "max_leaf_nodes": 31
-          },
-          "mean_log_loss": 0.24219904959070188,
-          "std_log_loss": 0.0038544636626980135
+          "mean_log_loss": 0.294008114334921,
+          "std_log_loss": 0.003917978133740658
         },
         {
           "params": {
@@ -320,80 +322,8 @@
             "max_iter": 600,
             "max_leaf_nodes": 15
           },
-          "mean_log_loss": 0.24219994652252308,
-          "std_log_loss": 0.004199517144798815
-        },
-        {
-          "params": {
-            "learning_rate": 0.05,
-            "max_iter": 1200,
-            "max_leaf_nodes": 7
-          },
-          "mean_log_loss": 0.24229194836468762,
-          "std_log_loss": 0.004580957222096153
-        },
-        {
-          "params": {
-            "learning_rate": 0.1,
-            "max_iter": 600,
-            "max_leaf_nodes": 7
-          },
-          "mean_log_loss": 0.24241261128710914,
-          "std_log_loss": 0.004286061008678876
-        },
-        {
-          "params": {
-            "learning_rate": 0.05,
-            "max_iter": 600,
-            "max_leaf_nodes": 7
-          },
-          "mean_log_loss": 0.24244254760147532,
-          "std_log_loss": 0.004002089450023797
-        },
-        {
-          "params": {
-            "learning_rate": 0.1,
-            "max_iter": 300,
-            "max_leaf_nodes": 15
-          },
-          "mean_log_loss": 0.24253269676194514,
-          "std_log_loss": 0.0038306773311784217
-        },
-        {
-          "params": {
-            "learning_rate": 0.025,
-            "max_iter": 1200,
-            "max_leaf_nodes": 7
-          },
-          "mean_log_loss": 0.24262443746468576,
-          "std_log_loss": 0.003968478430326638
-        },
-        {
-          "params": {
-            "learning_rate": 0.1,
-            "max_iter": 300,
-            "max_leaf_nodes": 7
-          },
-          "mean_log_loss": 0.24279319424385787,
-          "std_log_loss": 0.00402750187978125
-        },
-        {
-          "params": {
-            "learning_rate": 0.05,
-            "max_iter": 300,
-            "max_leaf_nodes": 15
-          },
-          "mean_log_loss": 0.24329644065212253,
-          "std_log_loss": 0.0033126048942555674
-        },
-        {
-          "params": {
-            "learning_rate": 0.025,
-            "max_iter": 600,
-            "max_leaf_nodes": 15
-          },
-          "mean_log_loss": 0.24329824929778354,
-          "std_log_loss": 0.0032338382198873025
+          "mean_log_loss": 0.29408623091018116,
+          "std_log_loss": 0.0036678861028666917
         },
         {
           "params": {
@@ -401,17 +331,26 @@
             "max_iter": 1200,
             "max_leaf_nodes": 31
           },
-          "mean_log_loss": 0.24418210546564872,
-          "std_log_loss": 0.004043275103998482
+          "mean_log_loss": 0.29409151520300714,
+          "std_log_loss": 0.004205390335196309
         },
         {
           "params": {
-            "learning_rate": 0.05,
-            "max_iter": 600,
-            "max_leaf_nodes": 31
+            "learning_rate": 0.025,
+            "max_iter": 1200,
+            "max_leaf_nodes": 15
           },
-          "mean_log_loss": 0.2443124729193486,
-          "std_log_loss": 0.004620621227088814
+          "mean_log_loss": 0.2942461311121068,
+          "std_log_loss": 0.0034581265451479777
+        },
+        {
+          "params": {
+            "learning_rate": 0.1,
+            "max_iter": 300,
+            "max_leaf_nodes": 15
+          },
+          "mean_log_loss": 0.2945694866136394,
+          "std_log_loss": 0.0034141697658846564
         },
         {
           "params": {
@@ -419,8 +358,26 @@
             "max_iter": 300,
             "max_leaf_nodes": 31
           },
-          "mean_log_loss": 0.24560046891508605,
-          "std_log_loss": 0.00514203979783866
+          "mean_log_loss": 0.2946217596214297,
+          "std_log_loss": 0.004089520277064186
+        },
+        {
+          "params": {
+            "learning_rate": 0.05,
+            "max_iter": 1200,
+            "max_leaf_nodes": 7
+          },
+          "mean_log_loss": 0.2948272353708187,
+          "std_log_loss": 0.003438720000159223
+        },
+        {
+          "params": {
+            "learning_rate": 0.1,
+            "max_iter": 600,
+            "max_leaf_nodes": 7
+          },
+          "mean_log_loss": 0.2949971784189395,
+          "std_log_loss": 0.0034350856162822276
         },
         {
           "params": {
@@ -428,8 +385,116 @@
             "max_iter": 1200,
             "max_leaf_nodes": 15
           },
-          "mean_log_loss": 0.24690510089761167,
-          "std_log_loss": 0.004476838099045569
+          "mean_log_loss": 0.295318896212668,
+          "std_log_loss": 0.005038825142444222
+        },
+        {
+          "params": {
+            "learning_rate": 0.1,
+            "max_iter": 600,
+            "max_leaf_nodes": 15
+          },
+          "mean_log_loss": 0.29607950200978994,
+          "std_log_loss": 0.004914809313050095
+        },
+        {
+          "params": {
+            "learning_rate": 0.025,
+            "max_iter": 600,
+            "max_leaf_nodes": 31
+          },
+          "mean_log_loss": 0.29610039276488237,
+          "std_log_loss": 0.0029023257804430265
+        },
+        {
+          "params": {
+            "learning_rate": 0.05,
+            "max_iter": 300,
+            "max_leaf_nodes": 31
+          },
+          "mean_log_loss": 0.29615002733190854,
+          "std_log_loss": 0.002958060940151059
+        },
+        {
+          "params": {
+            "learning_rate": 0.1,
+            "max_iter": 1200,
+            "max_leaf_nodes": 7
+          },
+          "mean_log_loss": 0.2967805828826544,
+          "std_log_loss": 0.004405176236891361
+        },
+        {
+          "params": {
+            "learning_rate": 0.1,
+            "max_iter": 300,
+            "max_leaf_nodes": 7
+          },
+          "mean_log_loss": 0.2970192701706658,
+          "std_log_loss": 0.0027126810883892575
+        },
+        {
+          "params": {
+            "learning_rate": 0.025,
+            "max_iter": 1200,
+            "max_leaf_nodes": 7
+          },
+          "mean_log_loss": 0.29724540242937103,
+          "std_log_loss": 0.002920807887438376
+        },
+        {
+          "params": {
+            "learning_rate": 0.05,
+            "max_iter": 600,
+            "max_leaf_nodes": 7
+          },
+          "mean_log_loss": 0.29729582250136716,
+          "std_log_loss": 0.002899871586424894
+        },
+        {
+          "params": {
+            "learning_rate": 0.05,
+            "max_iter": 1200,
+            "max_leaf_nodes": 31
+          },
+          "mean_log_loss": 0.2981055463719802,
+          "std_log_loss": 0.00558928317848659
+        },
+        {
+          "params": {
+            "learning_rate": 0.1,
+            "max_iter": 600,
+            "max_leaf_nodes": 31
+          },
+          "mean_log_loss": 0.2989687200283258,
+          "std_log_loss": 0.005689577265031121
+        },
+        {
+          "params": {
+            "learning_rate": 0.05,
+            "max_iter": 300,
+            "max_leaf_nodes": 15
+          },
+          "mean_log_loss": 0.2990032347342683,
+          "std_log_loss": 0.002949995772142032
+        },
+        {
+          "params": {
+            "learning_rate": 0.025,
+            "max_iter": 600,
+            "max_leaf_nodes": 15
+          },
+          "mean_log_loss": 0.299030702944972,
+          "std_log_loss": 0.00276819145567548
+        },
+        {
+          "params": {
+            "learning_rate": 0.1,
+            "max_iter": 1200,
+            "max_leaf_nodes": 15
+          },
+          "mean_log_loss": 0.30119257328144405,
+          "std_log_loss": 0.00576890701813611
         },
         {
           "params": {
@@ -437,8 +502,8 @@
             "max_iter": 300,
             "max_leaf_nodes": 7
           },
-          "mean_log_loss": 0.2476833359795209,
-          "std_log_loss": 0.0037164936742362575
+          "mean_log_loss": 0.3056704122908971,
+          "std_log_loss": 0.002566260557000286
         },
         {
           "params": {
@@ -446,26 +511,17 @@
             "max_iter": 600,
             "max_leaf_nodes": 7
           },
-          "mean_log_loss": 0.24776980355731926,
-          "std_log_loss": 0.003449440135796022
+          "mean_log_loss": 0.30590298570968877,
+          "std_log_loss": 0.002680024608202292
         },
         {
           "params": {
             "learning_rate": 0.1,
             "max_iter": 1200,
-            "max_leaf_nodes": 7
+            "max_leaf_nodes": 31
           },
-          "mean_log_loss": 0.2478262755399868,
-          "std_log_loss": 0.004390069839963826
-        },
-        {
-          "params": {
-            "learning_rate": 0.1,
-            "max_iter": 600,
-            "max_leaf_nodes": 15
-          },
-          "mean_log_loss": 0.2486145525297288,
-          "std_log_loss": 0.004334313779783018
+          "mean_log_loss": 0.3073155274311894,
+          "std_log_loss": 0.007141299444224025
         },
         {
           "params": {
@@ -473,8 +529,8 @@
             "max_iter": 300,
             "max_leaf_nodes": 31
           },
-          "mean_log_loss": 0.24972278029473222,
-          "std_log_loss": 0.003072742775450511
+          "mean_log_loss": 0.31015467582703204,
+          "std_log_loss": 0.0027366684733774365
         },
         {
           "params": {
@@ -482,26 +538,8 @@
             "max_iter": 300,
             "max_leaf_nodes": 15
           },
-          "mean_log_loss": 0.2529702215832121,
-          "std_log_loss": 0.0029389364940741913
-        },
-        {
-          "params": {
-            "learning_rate": 0.05,
-            "max_iter": 1200,
-            "max_leaf_nodes": 31
-          },
-          "mean_log_loss": 0.2555752096682576,
-          "std_log_loss": 0.005037459329757244
-        },
-        {
-          "params": {
-            "learning_rate": 0.1,
-            "max_iter": 600,
-            "max_leaf_nodes": 31
-          },
-          "mean_log_loss": 0.25817753450143555,
-          "std_log_loss": 0.0056070250858411335
+          "mean_log_loss": 0.31492002246075607,
+          "std_log_loss": 0.0029206728469080077
         },
         {
           "params": {
@@ -509,386 +547,335 @@
             "max_iter": 300,
             "max_leaf_nodes": 7
           },
-          "mean_log_loss": 0.2599534331361772,
-          "std_log_loss": 0.0031508829266367402
-        },
-        {
-          "params": {
-            "learning_rate": 0.1,
-            "max_iter": 1200,
-            "max_leaf_nodes": 15
-          },
-          "mean_log_loss": 0.26258469483747726,
-          "std_log_loss": 0.004759840978091039
-        },
-        {
-          "params": {
-            "learning_rate": 0.1,
-            "max_iter": 1200,
-            "max_leaf_nodes": 31
-          },
-          "mean_log_loss": 0.28868377359190023,
-          "std_log_loss": 0.007100246393483568
+          "mean_log_loss": 0.32408770241980644,
+          "std_log_loss": 0.0029111648885819445
         }
-      ]
+      ],
+      "equivalent_simulations": {
+        "rulebook": 1.0,
+        "logistic": 1.4601697212672642,
+        "random_forest": 2.140433363366651,
+        "boosting_calibrated": 4.258543352873117
+      }
     },
     "any_agent_death": {
       "test_metrics": {
         "rulebook": {
-          "roc_auc": 0.7366444641631095,
-          "pr_auc": 0.4889406203907902,
-          "brier": 0.1834266993270046,
-          "log_loss": 0.5357005979508629,
+          "roc_auc": 0.7805427534707448,
+          "pr_auc": 0.7289179951662987,
+          "brier": 0.19155266273550348,
+          "log_loss": 0.5627231683079679,
           "calibration": [
             {
-              "mean_predicted": 0.06082156868959361,
-              "observed_rate": 0.020960108181203516,
-              "count": 1479
+              "mean_predicted": 0.07903476180463885,
+              "observed_rate": 0.0006211180124223603,
+              "count": 3220
             },
             {
-              "mean_predicted": 0.15105838932980983,
-              "observed_rate": 0.14812805208898536,
-              "count": 1843
+              "mean_predicted": 0.15317356124322717,
+              "observed_rate": 0.08472527472527472,
+              "count": 9100
             },
             {
-              "mean_predicted": 0.2456617058879671,
-              "observed_rate": 0.2826834862385321,
-              "count": 1744
+              "mean_predicted": 0.249172249558742,
+              "observed_rate": 0.2573556797020484,
+              "count": 10740
             },
             {
-              "mean_predicted": 0.34341535507882676,
-              "observed_rate": 0.3896260554885404,
-              "count": 1658
+              "mean_predicted": 0.347003797538782,
+              "observed_rate": 0.4005385996409336,
+              "count": 11140
             },
             {
-              "mean_predicted": 0.4503053347907863,
-              "observed_rate": 0.47455295735900965,
-              "count": 1454
+              "mean_predicted": 0.45141518042886225,
+              "observed_rate": 0.508609958506224,
+              "count": 9640
             },
             {
-              "mean_predicted": 0.5510243709083612,
-              "observed_rate": 0.5164353542731921,
-              "count": 1369
+              "mean_predicted": 0.5516916505358143,
+              "observed_rate": 0.5943438914027149,
+              "count": 8840
             },
             {
-              "mean_predicted": 0.6267715157241415,
-              "observed_rate": 0.5275938189845475,
-              "count": 453
+              "mean_predicted": 0.649235670969959,
+              "observed_rate": 0.6775184275184275,
+              "count": 8140
+            },
+            {
+              "mean_predicted": 0.7631286629026769,
+              "observed_rate": 0.7095785440613027,
+              "count": 10440
+            },
+            {
+              "mean_predicted": 0.853083797348898,
+              "observed_rate": 0.8145432692307693,
+              "count": 8320
+            },
+            {
+              "mean_predicted": 0.9048322170467166,
+              "observed_rate": 0.8976190476190476,
+              "count": 420
             }
           ],
-          "accuracy": 0.6991,
-          "f1": 0.3860436645582534,
+          "accuracy": 0.7033625,
+          "f1": 0.6810049332598497,
           "confusion": {
-            "true_negative": 6045,
-            "false_positive": 876,
-            "false_negative": 2133,
-            "true_positive": 946
+            "true_negative": 30938,
+            "false_positive": 10829,
+            "false_negative": 12902,
+            "true_positive": 25331
           }
         },
         "logistic": {
-          "roc_auc": 0.8793631124594137,
-          "pr_auc": 0.7627087941954719,
-          "brier": 0.12808103537217402,
-          "log_loss": 0.39452016644017357,
+          "roc_auc": 0.8886775084432248,
+          "pr_auc": 0.8759418742921817,
+          "brier": 0.13550562334828095,
+          "log_loss": 0.41754861440177377,
           "calibration": [
             {
-              "mean_predicted": 0.030534536715665996,
-              "observed_rate": 0.0273972602739726,
-              "count": 3431
+              "mean_predicted": 0.03290108830940577,
+              "observed_rate": 0.032542819499341236,
+              "count": 15180
             },
             {
-              "mean_predicted": 0.14690637647673055,
-              "observed_rate": 0.1278640059127864,
-              "count": 1353
+              "mean_predicted": 0.14721607641392856,
+              "observed_rate": 0.13013513513513514,
+              "count": 7400
             },
             {
-              "mean_predicted": 0.248250762779645,
-              "observed_rate": 0.2552581261950287,
-              "count": 1046
+              "mean_predicted": 0.24755558046896511,
+              "observed_rate": 0.206838905775076,
+              "count": 6580
             },
             {
-              "mean_predicted": 0.34789214126668505,
-              "observed_rate": 0.37544696066746125,
-              "count": 839
+              "mean_predicted": 0.3487648362641341,
+              "observed_rate": 0.3130872483221476,
+              "count": 5960
             },
             {
-              "mean_predicted": 0.4484931465737919,
-              "observed_rate": 0.46703296703296704,
-              "count": 728
+              "mean_predicted": 0.4485716166296101,
+              "observed_rate": 0.4836879432624113,
+              "count": 5640
             },
             {
-              "mean_predicted": 0.5488516317775559,
-              "observed_rate": 0.5498392282958199,
-              "count": 622
+              "mean_predicted": 0.5473561497516495,
+              "observed_rate": 0.5574603174603174,
+              "count": 6300
             },
             {
-              "mean_predicted": 0.6487989526477345,
-              "observed_rate": 0.6422628951747088,
-              "count": 601
+              "mean_predicted": 0.6527268858539422,
+              "observed_rate": 0.6674772036474164,
+              "count": 6580
             },
             {
-              "mean_predicted": 0.748749444588421,
-              "observed_rate": 0.7536496350364964,
-              "count": 548
+              "mean_predicted": 0.7517939477273609,
+              "observed_rate": 0.7361031518624642,
+              "count": 6980
             },
             {
-              "mean_predicted": 0.846430040848813,
-              "observed_rate": 0.867704280155642,
-              "count": 514
+              "mean_predicted": 0.8527081732657016,
+              "observed_rate": 0.8654522613065326,
+              "count": 7960
             },
             {
-              "mean_predicted": 0.9428355641370666,
-              "observed_rate": 0.9528301886792453,
-              "count": 318
+              "mean_predicted": 0.9577971610027718,
+              "observed_rate": 0.9535901926444834,
+              "count": 11420
             }
           ],
-          "accuracy": 0.8098,
-          "f1": 0.665258711721225,
+          "accuracy": 0.8021125,
+          "f1": 0.7956578420869206,
           "confusion": {
-            "true_negative": 6208,
-            "false_positive": 713,
-            "false_negative": 1189,
-            "true_positive": 1890
+            "true_negative": 33348,
+            "false_positive": 8419,
+            "false_negative": 7412,
+            "true_positive": 30821
           }
         },
         "random_forest": {
-          "roc_auc": 0.9019902571399329,
-          "pr_auc": 0.8009715685128098,
-          "brier": 0.11752520036941971,
-          "log_loss": 0.3658351061606909,
+          "roc_auc": 0.9123018722502539,
+          "pr_auc": 0.906621501851714,
+          "brier": 0.1216958141300929,
+          "log_loss": 0.37910470735785723,
           "calibration": [
             {
-              "mean_predicted": 0.03083499547630171,
-              "observed_rate": 0.0134886572654813,
-              "count": 3262
+              "mean_predicted": 0.03296313420679209,
+              "observed_rate": 0.011834733893557423,
+              "count": 14280
             },
             {
-              "mean_predicted": 0.1479475009226833,
-              "observed_rate": 0.10410557184750734,
-              "count": 1364
+              "mean_predicted": 0.14968232875385376,
+              "observed_rate": 0.09240837696335079,
+              "count": 7640
             },
             {
-              "mean_predicted": 0.24835031410740843,
-              "observed_rate": 0.21532846715328466,
-              "count": 1096
+              "mean_predicted": 0.24779234555468393,
+              "observed_rate": 0.20280898876404493,
+              "count": 7120
             },
             {
-              "mean_predicted": 0.3501322930396678,
-              "observed_rate": 0.31981981981981983,
-              "count": 888
+              "mean_predicted": 0.3497403210727877,
+              "observed_rate": 0.30610795454545453,
+              "count": 7040
             },
             {
-              "mean_predicted": 0.44947121561919984,
-              "observed_rate": 0.4512683578104139,
-              "count": 749
+              "mean_predicted": 0.4507049196880438,
+              "observed_rate": 0.4404109589041096,
+              "count": 5840
             },
             {
-              "mean_predicted": 0.5487097012454601,
-              "observed_rate": 0.6297335203366059,
-              "count": 713
+              "mean_predicted": 0.5505094102935844,
+              "observed_rate": 0.565979381443299,
+              "count": 5820
             },
             {
-              "mean_predicted": 0.6474456763704826,
-              "observed_rate": 0.7063621533442088,
-              "count": 613
+              "mean_predicted": 0.6502569682846111,
+              "observed_rate": 0.6636363636363637,
+              "count": 6380
             },
             {
-              "mean_predicted": 0.7481897657147698,
-              "observed_rate": 0.8110367892976589,
-              "count": 598
+              "mean_predicted": 0.7485308517514959,
+              "observed_rate": 0.8174626865671641,
+              "count": 6700
             },
             {
-              "mean_predicted": 0.8466050555036444,
-              "observed_rate": 0.9163424124513618,
-              "count": 514
+              "mean_predicted": 0.8543070837231898,
+              "observed_rate": 0.9032142857142857,
+              "count": 8400
             },
             {
-              "mean_predicted": 0.929473748546696,
-              "observed_rate": 0.9704433497536946,
-              "count": 203
+              "mean_predicted": 0.9547173483920975,
+              "observed_rate": 0.9828385899814471,
+              "count": 10780
             }
           ],
-          "accuracy": 0.835,
-          "f1": 0.7115384615384616,
+          "accuracy": 0.8257625,
+          "f1": 0.8173443581041238,
           "confusion": {
-            "true_negative": 6315,
-            "false_positive": 606,
-            "false_negative": 1044,
-            "true_positive": 2035
+            "true_negative": 34874,
+            "false_positive": 6893,
+            "false_negative": 7046,
+            "true_positive": 31187
           }
         },
         "boosting_calibrated": {
-          "roc_auc": 0.9097669053882776,
-          "pr_auc": 0.8180358899299979,
-          "brier": 0.11121778371877662,
-          "log_loss": 0.3456160160246338,
+          "roc_auc": 0.9222851789807468,
+          "pr_auc": 0.9175432124885469,
+          "brier": 0.11314767924568923,
+          "log_loss": 0.35173976325102424,
           "calibration": [
             {
-              "mean_predicted": 0.02588748482711985,
-              "observed_rate": 0.023994183228308288,
-              "count": 4126
+              "mean_predicted": 0.02779896661794148,
+              "observed_rate": 0.02792022792022792,
+              "count": 21060
             },
             {
-              "mean_predicted": 0.14544449854982117,
-              "observed_rate": 0.14620938628158844,
-              "count": 1108
+              "mean_predicted": 0.14351743165516243,
+              "observed_rate": 0.16169590643274853,
+              "count": 6840
             },
             {
-              "mean_predicted": 0.24870482891660065,
-              "observed_rate": 0.26861702127659576,
-              "count": 752
+              "mean_predicted": 0.24562278701670645,
+              "observed_rate": 0.28,
+              "count": 5400
             },
             {
-              "mean_predicted": 0.3478994914587064,
-              "observed_rate": 0.332312404287902,
-              "count": 653
+              "mean_predicted": 0.3474745503503243,
+              "observed_rate": 0.35373831775700937,
+              "count": 4280
             },
             {
-              "mean_predicted": 0.4501514631911987,
-              "observed_rate": 0.4522058823529412,
-              "count": 544
+              "mean_predicted": 0.4503751511042957,
+              "observed_rate": 0.4400921658986175,
+              "count": 4340
             },
             {
-              "mean_predicted": 0.5502261860423705,
-              "observed_rate": 0.5671641791044776,
-              "count": 469
+              "mean_predicted": 0.5490586542715774,
+              "observed_rate": 0.5071428571428571,
+              "count": 3360
             },
             {
-              "mean_predicted": 0.6491076625940441,
-              "observed_rate": 0.6402569593147751,
-              "count": 467
+              "mean_predicted": 0.6492715736104687,
+              "observed_rate": 0.6132352941176471,
+              "count": 4080
             },
             {
-              "mean_predicted": 0.7504546464389225,
-              "observed_rate": 0.7041984732824428,
-              "count": 524
+              "mean_predicted": 0.7536687069826146,
+              "observed_rate": 0.726078431372549,
+              "count": 5100
             },
             {
-              "mean_predicted": 0.8518847336066053,
-              "observed_rate": 0.8560126582278481,
-              "count": 632
+              "mean_predicted": 0.8533655011568332,
+              "observed_rate": 0.8340057636887608,
+              "count": 6940
             },
             {
-              "mean_predicted": 0.9477552908906348,
-              "observed_rate": 0.9351724137931035,
-              "count": 725
+              "mean_predicted": 0.9646264695373061,
+              "observed_rate": 0.9626881720430107,
+              "count": 18600
             }
           ],
-          "accuracy": 0.841,
-          "f1": 0.730325644504749,
+          "accuracy": 0.8361625,
+          "f1": 0.8282468255736244,
           "confusion": {
-            "true_negative": 6257,
-            "false_positive": 664,
-            "false_negative": 926,
-            "true_positive": 2153
+            "true_negative": 35290,
+            "false_positive": 6477,
+            "false_negative": 6630,
+            "true_positive": 31603
           }
         }
       },
       "reference_error": {
-        "rulebook": 0.2438406434929992,
-        "logistic": 0.12308247371845998,
-        "random_forest": 0.10568908192464037,
-        "boosting_calibrated": 0.07549400215206596
+        "rulebook": 0.2577017471030371,
+        "logistic": 0.14842747781226645,
+        "random_forest": 0.12461405419225355,
+        "boosting_calibrated": 0.08866379684068328
       },
       "best_params": {
-        "learning_rate": 0.025,
-        "max_iter": 1200,
-        "max_leaf_nodes": 15
+        "learning_rate": 0.05,
+        "max_iter": 600,
+        "max_leaf_nodes": 31
       },
       "global_importance": {
-        "rounds_for_party_to_drop_threats": 1.002417736224547,
-        "rounds_for_threats_to_drop_party": 0.6980807260246739,
-        "party_hit_points_min": 0.6412600319098283,
-        "threat_damage_per_round": 0.5948343002517832,
-        "gm_mercy": 0.46998737131748214,
-        "party_damage_per_round_min": 0.44483927164711695,
-        "party_tactics": 0.3368884228960003,
-        "party_hit_points_total": 0.3070374875096406,
-        "challenge_value_max": 0.30594941218676647,
-        "nex_mean": 0.24524465831493222,
-        "challenge_to_nex_ratio": 0.24472208724815678,
-        "party_surprised": 0.18195502061912158,
-        "reaction_damage_saved_per_round_min": 0.1781337517965982,
-        "gm_tactics": 0.16690576962615472,
-        "threats_surprised": 0.15537254458848773,
-        "threat_defense_max": 0.14377635550508272,
-        "n_occultist": 0.11266171509808166,
-        "threat_hit_points_total": 0.10170873380918247,
-        "party_first_aid_chance": 0.09110707391984575,
-        "party_trail_damage_per_round_min": 0.08693628388401826,
-        "nex_min": 0.08668763192658008,
-        "n_combatant": 0.08383196667800362,
-        "nex_sum": 0.07318007148270836,
-        "party_defense_mean": 0.055301771935896034,
-        "threat_count": 0.042572384081626856,
-        "n_specialist": 0.03469345932759022,
-        "party_healing_per_scene": 0.02811502302883382,
-        "party_size": 0.016637258105075978,
-        "challenge_value_sum": 0.005066719147892095
+        "rounds_for_party_to_drop_threats": 0.9192448066372777,
+        "rounds_for_threats_to_drop_party": 0.8394510035530236,
+        "party_hit_points_min": 0.6638180896943038,
+        "threat_damage_per_round": 0.6137222187048572,
+        "party_damage_per_round_min": 0.4887208694969877,
+        "gm_mercy": 0.48391553180673086,
+        "challenge_to_nex_ratio": 0.4789556135522039,
+        "party_hit_points_total": 0.341797532697462,
+        "challenge_value_max": 0.3217713234958358,
+        "party_tactics": 0.32104023757301103,
+        "party_surprised": 0.18384885972416484,
+        "reaction_damage_saved_per_round_min": 0.17570424526888265,
+        "nex_mean": 0.17203579939026376,
+        "threats_surprised": 0.1549602771056192,
+        "threat_defense_max": 0.13313582051851483,
+        "gm_tactics": 0.13269477987677084,
+        "n_combatant": 0.11463729523449188,
+        "threat_hit_points_total": 0.1104819059604135,
+        "party_trail_damage_per_round_min": 0.0905333418226049,
+        "party_first_aid_chance": 0.0807574168314409,
+        "threat_count": 0.08061940134123942,
+        "party_defense_mean": 0.0770345409211345,
+        "n_specialist": 0.0678099732462137,
+        "nex_sum": 0.06471637347461856,
+        "n_occultist": 0.05202456852602016,
+        "party_healing_per_scene": 0.041800163622650564,
+        "party_size": 0.02951993236846955,
+        "challenge_value_sum": 0.012651760275821848,
+        "nex_min": 0.008542731198828169
       },
       "grid_search": [
         {
           "params": {
-            "learning_rate": 0.025,
-            "max_iter": 1200,
-            "max_leaf_nodes": 15
-          },
-          "mean_log_loss": 0.349644098265783,
-          "std_log_loss": 0.00357755440101847
-        },
-        {
-          "params": {
             "learning_rate": 0.05,
-            "max_iter": 600,
-            "max_leaf_nodes": 15
-          },
-          "mean_log_loss": 0.34987777942261544,
-          "std_log_loss": 0.003969874701337873
-        },
-        {
-          "params": {
-            "learning_rate": 0.1,
-            "max_iter": 300,
-            "max_leaf_nodes": 15
-          },
-          "mean_log_loss": 0.3505885371145801,
-          "std_log_loss": 0.003278845273837627
-        },
-        {
-          "params": {
-            "learning_rate": 0.025,
             "max_iter": 600,
             "max_leaf_nodes": 31
           },
-          "mean_log_loss": 0.350786176814606,
-          "std_log_loss": 0.003506933356060775
-        },
-        {
-          "params": {
-            "learning_rate": 0.05,
-            "max_iter": 300,
-            "max_leaf_nodes": 31
-          },
-          "mean_log_loss": 0.3508067124371836,
-          "std_log_loss": 0.0037260542867812003
-        },
-        {
-          "params": {
-            "learning_rate": 0.05,
-            "max_iter": 1200,
-            "max_leaf_nodes": 7
-          },
-          "mean_log_loss": 0.350879127662081,
-          "std_log_loss": 0.003741190175094969
-        },
-        {
-          "params": {
-            "learning_rate": 0.1,
-            "max_iter": 600,
-            "max_leaf_nodes": 7
-          },
-          "mean_log_loss": 0.3515661882998479,
-          "std_log_loss": 0.0038780767661530362
+          "mean_log_loss": 0.3527805676547079,
+          "std_log_loss": 0.0012632067254572308
         },
         {
           "params": {
@@ -896,44 +883,8 @@
             "max_iter": 1200,
             "max_leaf_nodes": 31
           },
-          "mean_log_loss": 0.35176597804692944,
-          "std_log_loss": 0.00355726122112323
-        },
-        {
-          "params": {
-            "learning_rate": 0.05,
-            "max_iter": 600,
-            "max_leaf_nodes": 31
-          },
-          "mean_log_loss": 0.35206612184369257,
-          "std_log_loss": 0.0037698583657450394
-        },
-        {
-          "params": {
-            "learning_rate": 0.025,
-            "max_iter": 1200,
-            "max_leaf_nodes": 7
-          },
-          "mean_log_loss": 0.3526285678506629,
-          "std_log_loss": 0.003837916458375429
-        },
-        {
-          "params": {
-            "learning_rate": 0.05,
-            "max_iter": 600,
-            "max_leaf_nodes": 7
-          },
-          "mean_log_loss": 0.35277428579755343,
-          "std_log_loss": 0.0037796415697605953
-        },
-        {
-          "params": {
-            "learning_rate": 0.1,
-            "max_iter": 300,
-            "max_leaf_nodes": 7
-          },
-          "mean_log_loss": 0.3530139514939957,
-          "std_log_loss": 0.003983273477889311
+          "mean_log_loss": 0.35292048878330506,
+          "std_log_loss": 0.0016158952114432646
         },
         {
           "params": {
@@ -941,26 +892,35 @@
             "max_iter": 300,
             "max_leaf_nodes": 31
           },
-          "mean_log_loss": 0.3531445003663344,
-          "std_log_loss": 0.003721565721817572
+          "mean_log_loss": 0.35320231799822405,
+          "std_log_loss": 0.0013158746911067737
         },
         {
           "params": {
             "learning_rate": 0.025,
-            "max_iter": 600,
+            "max_iter": 1200,
             "max_leaf_nodes": 15
           },
-          "mean_log_loss": 0.353224950464978,
-          "std_log_loss": 0.003750562123414727
+          "mean_log_loss": 0.3533322752510231,
+          "std_log_loss": 0.0014319407274268133
         },
         {
           "params": {
             "learning_rate": 0.05,
+            "max_iter": 600,
+            "max_leaf_nodes": 15
+          },
+          "mean_log_loss": 0.3536707398267317,
+          "std_log_loss": 0.001541178023620088
+        },
+        {
+          "params": {
+            "learning_rate": 0.1,
             "max_iter": 300,
             "max_leaf_nodes": 15
           },
-          "mean_log_loss": 0.353371828793472,
-          "std_log_loss": 0.0036691621905997236
+          "mean_log_loss": 0.3537494264897151,
+          "std_log_loss": 0.0017357193284157405
         },
         {
           "params": {
@@ -968,8 +928,17 @@
             "max_iter": 1200,
             "max_leaf_nodes": 15
           },
-          "mean_log_loss": 0.35486505873764984,
-          "std_log_loss": 0.0042036966992554745
+          "mean_log_loss": 0.3540076805486686,
+          "std_log_loss": 0.001931253360839418
+        },
+        {
+          "params": {
+            "learning_rate": 0.05,
+            "max_iter": 1200,
+            "max_leaf_nodes": 7
+          },
+          "mean_log_loss": 0.3545301879988629,
+          "std_log_loss": 0.0015300834170469103
         },
         {
           "params": {
@@ -977,8 +946,35 @@
             "max_iter": 600,
             "max_leaf_nodes": 15
           },
-          "mean_log_loss": 0.35575149530264805,
-          "std_log_loss": 0.004100730651681392
+          "mean_log_loss": 0.35487318243665555,
+          "std_log_loss": 0.0020502312981093914
+        },
+        {
+          "params": {
+            "learning_rate": 0.1,
+            "max_iter": 600,
+            "max_leaf_nodes": 7
+          },
+          "mean_log_loss": 0.35499031086904753,
+          "std_log_loss": 0.00142060817953032
+        },
+        {
+          "params": {
+            "learning_rate": 0.05,
+            "max_iter": 300,
+            "max_leaf_nodes": 31
+          },
+          "mean_log_loss": 0.3559607910025396,
+          "std_log_loss": 0.0013911905219234726
+        },
+        {
+          "params": {
+            "learning_rate": 0.025,
+            "max_iter": 600,
+            "max_leaf_nodes": 31
+          },
+          "mean_log_loss": 0.356086489350749,
+          "std_log_loss": 0.0015825065882981333
         },
         {
           "params": {
@@ -986,35 +982,8 @@
             "max_iter": 1200,
             "max_leaf_nodes": 7
           },
-          "mean_log_loss": 0.357187955053071,
-          "std_log_loss": 0.004756109280904045
-        },
-        {
-          "params": {
-            "learning_rate": 0.025,
-            "max_iter": 600,
-            "max_leaf_nodes": 7
-          },
-          "mean_log_loss": 0.35958107114603977,
-          "std_log_loss": 0.0036937355678337974
-        },
-        {
-          "params": {
-            "learning_rate": 0.05,
-            "max_iter": 300,
-            "max_leaf_nodes": 7
-          },
-          "mean_log_loss": 0.3595884389982197,
-          "std_log_loss": 0.0035925436619609757
-        },
-        {
-          "params": {
-            "learning_rate": 0.025,
-            "max_iter": 300,
-            "max_leaf_nodes": 31
-          },
-          "mean_log_loss": 0.3612487675410133,
-          "std_log_loss": 0.003474826428552362
+          "mean_log_loss": 0.3561457883785844,
+          "std_log_loss": 0.0020024825651515053
         },
         {
           "params": {
@@ -1022,17 +991,8 @@
             "max_iter": 1200,
             "max_leaf_nodes": 31
           },
-          "mean_log_loss": 0.3652994577362271,
-          "std_log_loss": 0.004257936749793039
-        },
-        {
-          "params": {
-            "learning_rate": 0.025,
-            "max_iter": 300,
-            "max_leaf_nodes": 15
-          },
-          "mean_log_loss": 0.3660071835841676,
-          "std_log_loss": 0.0036415436033089784
+          "mean_log_loss": 0.3564291306362928,
+          "std_log_loss": 0.0016758757678847812
         },
         {
           "params": {
@@ -1040,8 +1000,53 @@
             "max_iter": 600,
             "max_leaf_nodes": 31
           },
-          "mean_log_loss": 0.3667441415630565,
-          "std_log_loss": 0.004119641662653268
+          "mean_log_loss": 0.357397631796559,
+          "std_log_loss": 0.0020610327336815877
+        },
+        {
+          "params": {
+            "learning_rate": 0.05,
+            "max_iter": 600,
+            "max_leaf_nodes": 7
+          },
+          "mean_log_loss": 0.3576800127844505,
+          "std_log_loss": 0.0012967605585088807
+        },
+        {
+          "params": {
+            "learning_rate": 0.025,
+            "max_iter": 1200,
+            "max_leaf_nodes": 7
+          },
+          "mean_log_loss": 0.35773085184913284,
+          "std_log_loss": 0.0013847015681225745
+        },
+        {
+          "params": {
+            "learning_rate": 0.1,
+            "max_iter": 300,
+            "max_leaf_nodes": 7
+          },
+          "mean_log_loss": 0.3578861520969204,
+          "std_log_loss": 0.001207250631643187
+        },
+        {
+          "params": {
+            "learning_rate": 0.025,
+            "max_iter": 600,
+            "max_leaf_nodes": 15
+          },
+          "mean_log_loss": 0.35932789597555836,
+          "std_log_loss": 0.0015609992952389583
+        },
+        {
+          "params": {
+            "learning_rate": 0.05,
+            "max_iter": 300,
+            "max_leaf_nodes": 15
+          },
+          "mean_log_loss": 0.3595189209907647,
+          "std_log_loss": 0.0016889421231088082
         },
         {
           "params": {
@@ -1049,17 +1054,8 @@
             "max_iter": 1200,
             "max_leaf_nodes": 15
           },
-          "mean_log_loss": 0.37149491127590084,
-          "std_log_loss": 0.004867530202336304
-        },
-        {
-          "params": {
-            "learning_rate": 0.025,
-            "max_iter": 300,
-            "max_leaf_nodes": 7
-          },
-          "mean_log_loss": 0.3758548394816307,
-          "std_log_loss": 0.0033504758752417245
+          "mean_log_loss": 0.3597754432621439,
+          "std_log_loss": 0.0024081693595777746
         },
         {
           "params": {
@@ -1067,10 +1063,61 @@
             "max_iter": 1200,
             "max_leaf_nodes": 31
           },
-          "mean_log_loss": 0.3987568820971785,
-          "std_log_loss": 0.004806026803776007
+          "mean_log_loss": 0.36626644726635804,
+          "std_log_loss": 0.002391649227471774
+        },
+        {
+          "params": {
+            "learning_rate": 0.05,
+            "max_iter": 300,
+            "max_leaf_nodes": 7
+          },
+          "mean_log_loss": 0.3674044502749275,
+          "std_log_loss": 0.001478856791939507
+        },
+        {
+          "params": {
+            "learning_rate": 0.025,
+            "max_iter": 600,
+            "max_leaf_nodes": 7
+          },
+          "mean_log_loss": 0.36756157614617946,
+          "std_log_loss": 0.0015854490882159986
+        },
+        {
+          "params": {
+            "learning_rate": 0.025,
+            "max_iter": 300,
+            "max_leaf_nodes": 31
+          },
+          "mean_log_loss": 0.37122434258225595,
+          "std_log_loss": 0.0016350288324041607
+        },
+        {
+          "params": {
+            "learning_rate": 0.025,
+            "max_iter": 300,
+            "max_leaf_nodes": 15
+          },
+          "mean_log_loss": 0.3764022737977646,
+          "std_log_loss": 0.0018097098586108496
+        },
+        {
+          "params": {
+            "learning_rate": 0.025,
+            "max_iter": 300,
+            "max_leaf_nodes": 7
+          },
+          "mean_log_loss": 0.3872263253704861,
+          "std_log_loss": 0.001897933277595521
         }
-      ]
+      ],
+      "equivalent_simulations": {
+        "rulebook": 1.0,
+        "logistic": 1.5195870917116776,
+        "random_forest": 2.119715141960163,
+        "boosting_calibrated": 4.395582494809123
+      }
     }
   },
   "reference_encounters": 300,
