@@ -112,7 +112,7 @@ class FixedProbabilityClassifier:
     def __init__(self, probability: float) -> None:
         self.probability = probability
 
-    def fit(self, features: pd.DataFrame, labels: pd.Series) -> object:
+    def fit(self, features: pd.DataFrame, labels: pd.Series, **fit_params: object) -> object:
         return self
 
     def predict_proba(self, features: pd.DataFrame) -> npt.NDArray[np.float64]:

@@ -6,6 +6,7 @@ from ordem_tpk.model.training import (
     MAIN_MODEL_NAME,
     REFERENCE_PROBABILITY_COLUMNS,
     TrainedSurrogate,
+    combat_counts,
     train_surrogate,
 )
 from tests.model.conftest import SMALL_CONFIG
@@ -98,3 +99,11 @@ def test_fully_seen_reference_reports_no_monte_carlo_error() -> None:
     report = train_surrogate(combats, SMALL_CONFIG, synthetic_reference(5, seed=58)[:0]).report
     assert report.labels["tpk"].reference_error == {}
     assert (report.reference_encounters, report.reference_dropped) == (0, 0)
+
+
+def test_repeated_combats_shrink_to_one_row_per_encounter_and_outcome() -> None:
+    combats = synthetic_dataset(n_encounters=30, combats_per_encounter=20, seed=61)
+    counted = combat_counts(combats, "tpk")
+    assert counted["combats"].sum() == len(combats)
+    assert len(counted) <= 2 * 30
+    assert counted.groupby(list(FEATURE_COLUMNS)).ngroups == 30

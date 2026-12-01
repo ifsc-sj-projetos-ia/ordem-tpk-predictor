@@ -11,9 +11,11 @@ from typing import Any, Protocol
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
+from sklearn import config_context
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import get_scorer
 from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -31,11 +33,24 @@ type HyperparameterGrid = Mapping[str, Sequence[float | int]]
 class ProbabilisticClassifier(Protocol):
     """The slice of the scikit-learn classifier interface this project relies on."""
 
-    def fit(self, features: pd.DataFrame, labels: pd.Series) -> object: ...
+    def fit(self, features: pd.DataFrame, labels: pd.Series, **fit_params: Any) -> object: ...
 
     def predict_proba(self, features: pd.DataFrame) -> npt.NDArray[np.float64]: ...
 
     def get_params(self, deep: bool = True) -> dict[str, object]: ...
+
+
+def fit_with_combats(
+    model: ProbabilisticClassifier, features: pd.DataFrame, labels: pd.Series, combats: pd.Series
+) -> None:
+    """Fit ``model`` with each row weighing as ``combats`` combats (docs/adr/0020).
+
+    A pipeline takes the weight in its last step, the classifier; the scaler stays unweighted.
+    >>> fit_with_combats(build_logistic(), features, labels, combats)  # doctest: +SKIP
+    """
+    steps = getattr(model, "steps", None)
+    weight_key = "sample_weight" if steps is None else f"{steps[-1][0]}__sample_weight"
+    model.fit(features, labels, **{weight_key: combats.to_numpy()})
 
 
 def positive_probability(
@@ -169,20 +184,29 @@ class MainModel:
 
 
 def fit_main_model(
-    features: pd.DataFrame, labels: pd.Series, folds: FoldIndices, search: MainModelSearch
+    features: pd.DataFrame,
+    labels: pd.Series,
+    folds: FoldIndices,
+    search: MainModelSearch,
+    combats: pd.Series | None = None,
 ) -> MainModel:
     """Pick hyperparameters by grouped-CV log loss, then fit one booster on all ``features``.
 
+    ``combats`` weighs each row as that many combats, in the fit and in the CV log loss alike;
+    scikit-learn only hands the weight to the scorer through metadata routing.
     >>> search = MainModelSearch(grid, TPK_RISK_DIRECTION, seed=0)  # doctest: +SKIP
-    >>> fit_main_model(features, labels, folds, search)  # doctest: +SKIP
+    >>> fit_main_model(features, labels, folds, search, combats)  # doctest: +SKIP
     """
-    grid_search = GridSearchCV(
-        build_boosting(search.seed, search.risk_direction),
-        dict(search.grid),
-        scoring="neg_log_loss",
-        cv=folds,
-        n_jobs=search.n_jobs,
-    ).fit(features, labels)
+    weights = None if combats is None else combats.to_numpy()
+    with config_context(enable_metadata_routing=True):
+        unfitted = build_boosting(search.seed, search.risk_direction)
+        grid_search = GridSearchCV(
+            unfitted.set_fit_request(sample_weight=True),
+            dict(search.grid),
+            scoring=get_scorer("neg_log_loss").set_score_request(sample_weight=True),
+            cv=folds,
+            n_jobs=search.n_jobs,
+        ).fit(features, labels, sample_weight=weights)
     booster: HistGradientBoostingClassifier = grid_search.best_estimator_
     return MainModel(
         calibrated=booster,

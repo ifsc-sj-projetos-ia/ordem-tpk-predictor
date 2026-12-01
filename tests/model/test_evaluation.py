@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 
 from ordem_tpk.model.evaluation import (
@@ -62,3 +63,17 @@ def test_threshold_metrics_call_the_label_at_one_half() -> None:
         true_negative=1, false_positive=1, false_negative=1, true_positive=1
     )
     assert (metrics.accuracy, metrics.f1) == (0.5, 0.5)
+
+
+def test_combat_counts_score_like_the_combats_written_out() -> None:
+    labels, predicted, combats = [0, 1, 0, 1], [0.1, 0.1, 0.6, 0.8], [3, 1, 2, 4]
+    written_out = (np.repeat(labels, combats), np.repeat(predicted, combats))
+    counted, expected = (
+        evaluate_probabilities(labels, predicted, combats),
+        evaluate_probabilities(*written_out),
+    )
+    scores = ("roc_auc", "pr_auc", "brier", "log_loss", "accuracy", "f1")
+    assert [getattr(counted, name) for name in scores] == pytest.approx(
+        [getattr(expected, name) for name in scores]
+    )
+    assert (counted.calibration, counted.confusion) == (expected.calibration, expected.confusion)

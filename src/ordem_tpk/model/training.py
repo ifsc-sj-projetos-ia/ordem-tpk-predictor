@@ -27,6 +27,7 @@ from ordem_tpk.model.estimators import (
     build_random_forest,
     build_rulebook_baseline,
     fit_main_model,
+    fit_with_combats,
     positive_probability,
 )
 from ordem_tpk.model.evaluation import (
@@ -115,21 +116,37 @@ class TrainedSurrogate:
 
 type ModelProbabilities = dict[str, npt.NDArray[np.float64]]
 
+COMBATS_COLUMN = "combats"
+
+
+def combat_counts(frame: pd.DataFrame, label: str) -> pd.DataFrame:
+    """One row per encounter and outcome of ``label``, ``combats`` counting how many.
+
+    An encounter fought 20 times becomes at most two rows, its TPKs and the rest, weighing
+    as the 20 combats in the log loss (docs/adr/0020). Rows keep their first-seen order.
+    >>> combat_counts(combats, "tpk")["combats"].sum() == len(combats)  # doctest: +SKIP
+    True
+    """
+    columns = [*FEATURE_COLUMNS, label]
+    grouped = frame.groupby(columns, sort=False, dropna=False)
+    return grouped.size().rename(COMBATS_COLUMN).reset_index()
+
 
 def fit_label_models(train: pd.DataFrame, label: str, config: TrainingConfig) -> LabelModels:
     """Fit the rulebook baseline, both references and the main model on ``train``.
 
     >>> fit_label_models(train, "tpk", TrainingConfig())  # doctest: +SKIP
     """
-    features, labels = feature_matrix(train), train[label]
-    folds = grouped_folds(train, label=label, n_folds=config.n_folds, seed=config.seed)
+    counted = combat_counts(train, label)
+    features, labels, combats = feature_matrix(counted), counted[label], counted[COMBATS_COLUMN]
+    folds = grouped_folds(counted, label=label, n_folds=config.n_folds, seed=config.seed)
     search = MainModelSearch(
         grid=config.boosting_grid,
         risk_direction=RISK_DIRECTION_BY_LABEL[label],
         seed=config.seed,
         n_jobs=config.n_jobs,
     )
-    main = fit_main_model(features, labels, folds, search)
+    main = fit_main_model(features, labels, folds, search, combats)
     candidates: dict[str, ProbabilisticClassifier] = {
         "rulebook": build_rulebook_baseline(),
         "logistic": build_logistic(),
@@ -138,7 +155,7 @@ def fit_label_models(train: pd.DataFrame, label: str, config: TrainingConfig) ->
         ),
     }
     for model in candidates.values():
-        model.fit(features, labels)
+        fit_with_combats(model, features, labels, combats)
     return LabelModels(main=main, candidates=candidates)
 
 
@@ -165,16 +182,17 @@ def score_on_test(
 
     >>> score_on_test(models, predictor, test, "tpk").test_metrics["rulebook"]  # doctest: +SKIP
     """
+    counted = combat_counts(test, label)
     metrics = {
-        name: evaluate_probabilities(test[label], probabilities)
-        for name, probabilities in model_probabilities(models, predictor, test, label).items()
+        name: evaluate_probabilities(counted[label], probabilities, counted[COMBATS_COLUMN])
+        for name, probabilities in model_probabilities(models, predictor, counted, label).items()
     }
     return LabelReport(
         test_metrics=metrics,
         reference_error={},
         best_params=dict(models.main.best_params),
         global_importance=global_importance(
-            BoostingExplainer(models.main.booster), feature_matrix(test)
+            BoostingExplainer(models.main.booster), feature_matrix(test).drop_duplicates()
         ),
         grid_search=models.main.grid,
     )

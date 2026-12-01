@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -18,6 +20,7 @@ from ordem_tpk.model.estimators import (
     build_random_forest,
     build_rulebook_baseline,
     fit_main_model,
+    fit_with_combats,
     monotonic_constraints,
     positive_probability,
 )
@@ -126,3 +129,38 @@ def test_main_model_never_lowers_risk_as_the_ratio_grows(main_model: MainModel) 
 def test_main_model_beats_chance_on_new_encounters(main_model: MainModel) -> None:
     risk = positive_probability(main_model.calibrated, feature_matrix(TEST))
     assert roc_auc_score(TEST["tpk"], risk) > 0.7
+
+
+def flipped_copies(frame: pd.DataFrame) -> pd.DataFrame:
+    """``frame`` plus each row again with its label flipped, the copies near weightless."""
+    flipped = frame.assign(tpk=1 - frame["tpk"], combats=1e-6)
+    return pd.concat([frame.assign(combats=1.0), flipped], ignore_index=True)
+
+
+def test_cross_validation_scores_each_row_by_its_combats() -> None:
+    # Unweighted, the flipped copies would drag every fold's log loss to about log 2.
+    noisy = flipped_copies(TRAIN)
+    folds = grouped_folds(noisy, label="tpk", n_folds=3, seed=0)
+    search = MainModelSearch({"max_iter": [40]}, TPK_RISK_DIRECTION, seed=0)
+    features, labels = feature_matrix(noisy), noisy["tpk"]
+    weighted = fit_main_model(features, labels, folds, search, noisy["combats"])
+    unweighted = fit_main_model(features, labels, folds, search)
+    assert weighted.grid[0].mean_log_loss < 0.8 * unweighted.grid[0].mean_log_loss
+
+
+@pytest.mark.parametrize(
+    "build",
+    [build_logistic, lambda: build_random_forest(n_trees=30, seed=0, n_jobs=None)],
+    ids=["pipeline", "forest"],
+)
+def test_candidates_fit_by_combats(build: Callable[[], ProbabilisticClassifier]) -> None:
+    # Unweighted, the flipped copies pull every probability toward one half.
+    noisy = flipped_copies(TRAIN)
+    weighted, unweighted = build(), build()
+    fit_with_combats(weighted, feature_matrix(noisy), noisy["tpk"], noisy["combats"])
+    unweighted.fit(feature_matrix(noisy), noisy["tpk"])
+
+    def distance_from_half(model: ProbabilisticClassifier) -> float:
+        return float(np.abs(positive_probability(model, feature_matrix(TEST)) - 0.5).mean())
+
+    assert distance_from_half(weighted) > 2 * distance_from_half(unweighted)

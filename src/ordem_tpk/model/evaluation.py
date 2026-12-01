@@ -24,6 +24,9 @@ from sklearn.metrics import (
 
 type Labels = npt.ArrayLike
 type Probabilities = npt.ArrayLike
+# Combats behind each row: one row can stand for every combat of an encounter that ended the
+# same way (docs/adr/0020). None counts each row once.
+type CombatCounts = npt.ArrayLike | None
 
 DEFAULT_CALIBRATION_BINS = 10
 DECISION_THRESHOLD = 0.5
@@ -63,40 +66,60 @@ class ClassificationMetrics:
 
 
 def calibration_bins(
-    labels: Labels, probabilities: Probabilities, n_bins: int = DEFAULT_CALIBRATION_BINS
+    labels: Labels,
+    probabilities: Probabilities,
+    n_bins: int = DEFAULT_CALIBRATION_BINS,
+    combats: CombatCounts = None,
 ) -> tuple[CalibrationBin, ...]:
-    """Group predictions into equal-width bins over [0, 1], skipping empty bins.
+    """Group predictions into equal-width bins over [0, 1], skipping empty bins; ``count``
+    counts combats.
 
     >>> calibration_bins([0, 1], [0.1, 0.9], n_bins=2)
     (CalibrationBin(mean_predicted=0.1, observed_rate=0.0, count=1), CalibrationBin(mean_predicted=0.9, observed_rate=1.0, count=1))
     """  # noqa: E501 - doctest output is one line
     outcomes = np.asarray(labels, dtype=float)
     predicted = np.asarray(probabilities, dtype=float)
+    weights = combat_weights(combats, len(predicted))
     inner_edges = np.linspace(0.0, 1.0, n_bins + 1)[1:-1]
     bin_of_row = np.digitize(predicted, inner_edges)
     return tuple(
         CalibrationBin(
-            mean_predicted=float(predicted[bin_of_row == index].mean()),
-            observed_rate=float(outcomes[bin_of_row == index].mean()),
-            count=int((bin_of_row == index).sum()),
+            mean_predicted=float(np.average(predicted[in_bin], weights=weights[in_bin])),
+            observed_rate=float(np.average(outcomes[in_bin], weights=weights[in_bin])),
+            count=int(weights[in_bin].sum()),
         )
-        for index in np.unique(bin_of_row)
+        for in_bin in (bin_of_row == index for index in np.unique(bin_of_row))
     )
 
 
-def confusion_counts(labels: Labels, calls: Labels) -> ConfusionCounts:
-    """Confusion counts of 0/1 ``calls`` against 0/1 ``labels``.
+def combat_weights(combats: CombatCounts, rows: int) -> npt.NDArray[np.float64]:
+    """Combats per row as floats, one each when ``combats`` is None.
+
+    >>> combat_weights(None, 2).tolist(), combat_weights([3, 17], 2).tolist()
+    ([1.0, 1.0], [3.0, 17.0])
+    """
+    return np.ones(rows) if combats is None else np.asarray(combats, dtype=float)
+
+
+def confusion_counts(
+    labels: Labels, calls: Labels, combats: CombatCounts = None
+) -> ConfusionCounts:
+    """Confusion counts of 0/1 ``calls`` against 0/1 ``labels``, in combats.
 
     >>> confusion_counts([0, 0, 1, 1], [0, 1, 1, 1])
     ConfusionCounts(true_negative=1, false_positive=1, false_negative=0, true_positive=2)
     """
-    counts = confusion_matrix(labels, calls, labels=[0, 1]).ravel()
-    return ConfusionCounts(*(int(count) for count in counts))
+    counts = confusion_matrix(labels, calls, labels=[0, 1], sample_weight=combats).ravel()
+    return ConfusionCounts(*(round(count) for count in counts))
 
 
-def evaluate_probabilities(labels: Labels, probabilities: Probabilities) -> ClassificationMetrics:
+def evaluate_probabilities(
+    labels: Labels, probabilities: Probabilities, combats: CombatCounts = None
+) -> ClassificationMetrics:
     """Score predicted probabilities of the positive class against 0/1 outcomes.
 
+    With ``combats``, a row weighs as that many combats, so the scores equal those of the
+    combats written out one per row.
     >>> evaluate_probabilities([0, 1, 1], [0.2, 0.7, 0.9]).roc_auc
     1.0
     """
@@ -106,14 +129,14 @@ def evaluate_probabilities(labels: Labels, probabilities: Probabilities) -> Clas
     predicted = np.asarray(probabilities, dtype=float)
     calls = (predicted >= DECISION_THRESHOLD).astype(int)
     return ClassificationMetrics(
-        roc_auc=float(roc_auc_score(outcomes, predicted)),
-        pr_auc=float(average_precision_score(outcomes, predicted)),
-        brier=float(brier_score_loss(outcomes, predicted)),
-        log_loss=float(log_loss(outcomes, predicted, labels=[0, 1])),
-        calibration=calibration_bins(outcomes, predicted),
-        accuracy=float(accuracy_score(outcomes, calls)),
-        f1=float(f1_score(outcomes, calls, zero_division=0.0)),
-        confusion=confusion_counts(outcomes, calls),
+        roc_auc=float(roc_auc_score(outcomes, predicted, sample_weight=combats)),
+        pr_auc=float(average_precision_score(outcomes, predicted, sample_weight=combats)),
+        brier=float(brier_score_loss(outcomes, predicted, sample_weight=combats)),
+        log_loss=float(log_loss(outcomes, predicted, labels=[0, 1], sample_weight=combats)),
+        calibration=calibration_bins(outcomes, predicted, combats=combats),
+        accuracy=float(accuracy_score(outcomes, calls, sample_weight=combats)),
+        f1=float(f1_score(outcomes, calls, zero_division=0.0, sample_weight=combats)),
+        confusion=confusion_counts(outcomes, calls, combats),
     )
 
 
