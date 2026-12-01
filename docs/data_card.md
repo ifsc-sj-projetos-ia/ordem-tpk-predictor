@@ -167,28 +167,22 @@ fora do sorteio) e o filtro pela região de treino.
 
 ## Vieses conhecidos
 
-- **Mecânicas ausentes.** O simulador tem um recorte dos poderes de classe, trilhas,
-  maldições, rituais, reações, cura e Sanidade (ADRs 0008, 0009 e 0012), mas não tem
-  posicionamento, cobertura, fuga nem a maior parte das habilidades especiais das criaturas
-  (`deferred` em `configs/rules.yaml`). Contra ameaças cuja força está numa habilidade não
-  modelada, o risco tende a sair subestimado.
-- **Ameaças aproximadas.** As 22 de VD 180 a 400 entram no sorteio com as habilidades
-  especiais que o simulador não tem anotadas (`approximated_threats`); para elas o número é de
-  uma simulação simplificada. Quase todo encontro com elas é TPK certo no simulador.
-- **Fichas variadas.** 40% das linhas de treino têm fichas que o livro não imprimiu (ADR
-  0011). É de propósito: o modelo aprende pela ficha, não pelo VD.
-- **Política de decisão.** Cada lado escolhe por softmax sobre as mesmas heurísticas (alvo com
-  menos PV, maior dano esperado), com um λ sorteado (ADR 0013). O mestre ainda tem uma piedade
-  (ADR 0019) que espalha os ataques, poupa quem está machucado e revida em quem feriu a ameaça;
-  esses pesos são uma escolha do projeto, não medidos em mesas. Ninguém recua nem protege quem
-  caiu.
-- **Catálogo real × genérico.** O dataset local usa as fichas reais (`livro/creatures.yaml`,
-  nunca versionado, ADR 0001). A versão pública e o `make reproduce-small` usam as ameaças
-  genéricas por VD (ADR 0004): uma por VD, sem imunidades nem o perfil "muitos ataques fracos"
-  × "um golpe enorme", e só até VD 140 (não há genérica para as ameaças aproximadas). Com o
-  mesmo sorteio, a taxa de TPK é 0,18 no geral com as genéricas, contra 0,17 com as reais.
-- **Distribuição sorteada, não observada.** As frequências de classe, arma e tamanho de
-  party são escolhas do sorteio, não estatísticas de mesas reais.
+A lista com os números fica na seção 4 de [docs/relatorio.md](relatorio.md#vieses). Em resumo:
+
+- **Circularidade.** O modelo aprende o simulador, não mesas reais.
+- **Sorteio.** Fichas com foco, patente suposta pelo NEX, fichas de ameaça variadas e encontros
+  guardados perto da fronteira (ADRs 0005 e 0011). O que fica pouco representado se vê em
+  "Tamanho e faixas", na tabela por NEX e no passo 9 do sorteio.
+- **Política de decisão.** Agentes e mestre decidem por softmax, com três estilos de mestre
+  inventados aqui (ADRs 0013 e 0019). O modelo ordena os estilos sempre do mesmo jeito, e o
+  Monte Carlo nem sempre.
+- **Mecânicas ausentes.** Sem mapa, manobras, fuga nem poderes fora do combate (`deferred` em
+  `configs/rules.yaml`), e as ameaças de VD 180 a 400 têm as habilidades só aproximadas
+  (`approximated_threats`). Contra elas o risco tende a sair subestimado.
+- **Erro concentrado** na faixa 0,1–0,9, no VD alto e fora da região de treino (ADR 0010).
+- **Parties canônicas.** Alguns pares erram mais de 20 pontos (ADR 0018).
+- **Catálogo público.** Só as ameaças genéricas por VD, sem imunidades nem habilidades (ADR
+  0004). Com elas a taxa de TPK é 0,18, contra 0,17 com as reais.
 
 ## O que este dado NÃO deve ser usado para
 
