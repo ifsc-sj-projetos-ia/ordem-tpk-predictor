@@ -15,8 +15,8 @@ make demo-model serve
 ```
 
 Abra <http://127.0.0.1:8000>. Na primeira vez, `make demo-model` treina um modelo pequeno com
-as ameaças genéricas, o que levou de 2 minutos (CPU de 12 núcleos livre) a 10 (a mesma CPU
-ocupada com outros testes); depois a demo sobe na hora.
+as ameaças genéricas, o que levou uns 3,5 minutos numa CPU de 12 núcleos, mais com ela ocupada;
+depois a demo sobe na hora.
 
 O mestre monta a party e as ameaças e recebe duas porcentagens: a chance de TPK e a de morrer
 pelo menos um agente, com o que mais pesou em cada uma. Um simulador das regras de combate
@@ -142,9 +142,8 @@ Gera 5.000 combates e 100 encontros de referência × 200 simulações com
 `configs/generic_threats.yaml`, imprime o SHA-256 dos dois arquivos, treina os quatro modelos e
 imprime a tabela de métricas. Saídas em `data/raw/small.parquet`,
 `data/reference/small.parquet`, `models/small/` e `reports/small/`, separadas do run completo.
-Levou uns 2 minutos numa CPU de 12 núcleos; conte com alguns minutos a mais numa máquina de laboratório. Rodado duas vezes, deu os mesmos hashes e
-as mesmas métricas. Resultado esperado (catálogo genérico, escala pequena, então os números
-não são os da tabela acima):
+Rodado duas vezes, deu os mesmos hashes e as mesmas métricas. Resultado esperado (catálogo
+genérico, escala pequena, então os números não são os da tabela acima):
 
 ```text
 469acb92daccd3086da79585c0c6b6e4219442e81da92f28f685810a6789c581 data/raw/small.parquet
@@ -154,11 +153,11 @@ label           model                ROC-AUC  PR-AUC   Brier log loss MAE vs MC
 tpk             rulebook               0.765   0.345   0.128    0.399     0.206
 tpk             logistic               0.914   0.697   0.086    0.273     0.101
 tpk             random_forest          0.924   0.720   0.083    0.269     0.097
-tpk             boosting_calibrated    0.926   0.732   0.081    0.254     0.067
+tpk             boosting_calibrated    0.928   0.743   0.079    0.251     0.064
 any_agent_death rulebook               0.744   0.523   0.181    0.532     0.251
 any_agent_death logistic               0.864   0.746   0.135    0.418     0.129
 any_agent_death random_forest          0.888   0.770   0.126    0.390     0.133
-any_agent_death boosting_calibrated    0.897   0.786   0.119    0.370     0.098
+any_agent_death boosting_calibrated    0.899   0.788   0.119    0.367     0.098
 ```
 
 Para os números da tabela acima: `make data reference train` com o catálogo real (local),
@@ -220,7 +219,7 @@ modelo do catálogo ativo; se só existir o do outro catálogo, tratam o modelo 
 seguem com o Monte Carlo, com um aviso. O modelo do catálogo real erra muito nas ameaças
 genéricas (num encontro, 16,5% contra 69,6% do Monte Carlo), por isso nunca é usado no lugar
 do outro. Os modelos não são versionados. `make demo-model` dá um modelo genérico pequeno em
-2 a 10 minutos; o modelo genérico completo, o de
+poucos minutos; o modelo genérico completo, o de
 [reports/generic/metrics.json](reports/generic/metrics.json), leva bem mais:
 
 ```sh
