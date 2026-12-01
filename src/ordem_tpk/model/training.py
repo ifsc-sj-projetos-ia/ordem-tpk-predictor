@@ -32,7 +32,9 @@ from ordem_tpk.model.estimators import (
 )
 from ordem_tpk.model.evaluation import (
     ClassificationMetrics,
+    equivalent_simulations,
     evaluate_probabilities,
+    monte_carlo_error_curve,
     reference_mean_absolute_error,
 )
 from ordem_tpk.model.explanation import BoostingExplainer, global_importance
@@ -72,13 +74,18 @@ class TrainingConfig:
 @dataclass(frozen=True)
 class LabelReport:
     """Results for one label: test metrics and Monte Carlo error per model, SHAP ranking,
-    and the main model's grid search table."""
+    and the main model's grid search table.
+
+    ``equivalent_simulations`` is the E2 measure per model: how many fresh Monte Carlo
+    combats per encounter land as close to the reference as the model does.
+    """
 
     test_metrics: dict[str, ClassificationMetrics]
     reference_error: dict[str, float]
     best_params: dict[str, float | int]
     global_importance: dict[str, float]
     grid_search: tuple[GridPoint, ...]
+    equivalent_simulations: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -117,6 +124,8 @@ class TrainedSurrogate:
 type ModelProbabilities = dict[str, npt.NDArray[np.float64]]
 
 COMBATS_COLUMN = "combats"
+# The binomial draws behind the E2 curve; fixed, so a retrain on the same data reports the same.
+EQUIVALENCE_SEED = 0
 
 
 def combat_counts(frame: pd.DataFrame, label: str) -> pd.DataFrame:
@@ -213,6 +222,22 @@ def reference_errors(
     }
 
 
+def simulations_equivalent(
+    errors: Mapping[str, float], reference: pd.DataFrame, label: str
+) -> dict[str, float]:
+    """Fresh Monte Carlo combats per encounter that match each model's reference error.
+
+    >>> simulations_equivalent({"rulebook": 0.1}, reference, "tpk")  # doctest: +SKIP
+    {'rulebook': 1.0}
+    """
+    curve = monte_carlo_error_curve(
+        reference[REFERENCE_PROBABILITY_COLUMNS[label]],
+        reference["simulations"],
+        np.random.default_rng(EQUIVALENCE_SEED),
+    )
+    return {name: equivalent_simulations(error, curve) for name, error in errors.items()}
+
+
 def unseen_reference(reference: pd.DataFrame, train: pd.DataFrame) -> pd.DataFrame:
     """Reference rows whose feature vector never appears on the training side.
 
@@ -234,7 +259,12 @@ def report_label(
     report = score_on_test(models, predictor, test, label)
     if reference is None or reference.empty:
         return report
-    return replace(report, reference_error=reference_errors(models, predictor, reference, label))
+    errors = reference_errors(models, predictor, reference, label)
+    return replace(
+        report,
+        reference_error=errors,
+        equivalent_simulations=simulations_equivalent(errors, reference, label),
+    )
 
 
 def train_surrogate(
@@ -243,14 +273,14 @@ def train_surrogate(
     """Split by feature vector, train and score every model per label, build the predictor.
 
     ``reference`` holds one row per encounter with the feature columns plus
-    ``p_tpk_mc`` and ``p_any_death_mc``.
+    ``p_tpk_mc``, ``p_any_death_mc`` and the ``simulations`` behind them.
 
     >>> trained = train_surrogate(combats, TrainingConfig(), reference)  # doctest: +SKIP
     >>> trained.predictor.save(Path("models/tpk_predictor.joblib"))  # doctest: +SKIP
     """
     require_columns(frame, [*FEATURE_COLUMNS, *LABEL_COLUMNS])
     if reference is not None:
-        require_columns(reference, list(REFERENCE_PROBABILITY_COLUMNS.values()))
+        require_columns(reference, [*REFERENCE_PROBABILITY_COLUMNS.values(), "simulations"])
     split = split_by_encounter(
         frame, label="tpk", test_fraction=config.test_fraction, seed=config.seed
     )

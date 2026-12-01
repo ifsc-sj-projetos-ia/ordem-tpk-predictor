@@ -14,6 +14,7 @@ def test_document_is_json_serialisable(small_training: TrainedSurrogate) -> None
         "best_params",
         "global_importance",
         "grid_search",
+        "equivalent_simulations",
     }
     assert tpk["grid_search"][0]["params"] == tpk["best_params"]
     assert tpk["test_metrics"]["rulebook"]["calibration"][0]["count"] > 0
@@ -33,6 +34,6 @@ def test_table_marks_missing_reference_error(small_training: TrainedSurrogate) -
     without_reference = TrainingReport(
         train_encounters=1,
         test_encounters=1,
-        labels={"tpk": replace(tpk, reference_error={})},
+        labels={"tpk": replace(tpk, reference_error={}, equivalent_simulations={})},
     )
     assert all(line.endswith("-") for line in metrics_table(without_reference).splitlines()[1:])

@@ -2,10 +2,13 @@ import numpy as np
 import pytest
 
 from ordem_tpk.model.evaluation import (
+    SIMULATION_GRID,
     CalibrationBin,
     ConfusionCounts,
     calibration_bins,
+    equivalent_simulations,
     evaluate_probabilities,
+    monte_carlo_error_curve,
     reference_mean_absolute_error,
 )
 
@@ -63,6 +66,27 @@ def test_threshold_metrics_call_the_label_at_one_half() -> None:
         true_negative=1, false_positive=1, false_negative=1, true_positive=1
     )
     assert (metrics.accuracy, metrics.f1) == (0.5, 0.5)
+
+
+def test_single_combat_error_is_twice_the_variance() -> None:
+    # E|X - p| for X ~ Bernoulli(p) is 2 p (1 - p); an exact reference adds nothing.
+    curve = monte_carlo_error_curve([0.2, 0.5], [10**9, 10**9], np.random.default_rng(1))
+    assert curve[0] == pytest.approx((0.32 + 0.5) / 2, abs=0.02)
+
+
+def test_error_falls_with_the_simulation_count_down_to_the_reference_noise() -> None:
+    curve = monte_carlo_error_curve([0.3] * 50, [100] * 50, np.random.default_rng(2))
+    assert len(curve) == len(SIMULATION_GRID)
+    assert all(np.diff(curve) <= 0)
+    # A 100-combat reference keeps about sqrt(2/pi * 0.21 / 100) of error at any count.
+    assert curve[-1] == pytest.approx(0.037, abs=0.005)
+
+
+def test_equivalent_count_interpolates_in_log_scale_and_clips_to_the_grid() -> None:
+    curve = 0.4 / np.sqrt(np.asarray(SIMULATION_GRID, dtype=float))
+    assert equivalent_simulations(0.4 / np.sqrt(30), curve) == pytest.approx(30, rel=0.05)
+    assert equivalent_simulations(0.9, curve) == 1.0
+    assert equivalent_simulations(0.0, curve) == SIMULATION_GRID[-1]
 
 
 def test_combat_counts_score_like_the_combats_written_out() -> None:

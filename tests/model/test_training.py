@@ -21,6 +21,22 @@ def test_every_label_reports_every_model(small_training: TrainedSurrogate) -> No
     for label_report in labels.values():
         assert set(label_report.test_metrics) == MODEL_NAMES
         assert set(label_report.reference_error) == MODEL_NAMES
+        assert set(label_report.equivalent_simulations) == MODEL_NAMES
+
+
+def test_a_closer_model_is_worth_more_simulations(small_training: TrainedSurrogate) -> None:
+    tpk = small_training.report.labels["tpk"]
+    ranked = sorted(tpk.reference_error, key=tpk.reference_error.__getitem__)
+    worth = [tpk.equivalent_simulations[name] for name in ranked]
+    assert worth == sorted(worth, reverse=True)
+    assert worth[0] > 1
+
+
+def test_reference_without_simulation_counts_is_rejected() -> None:
+    combats = synthetic_dataset(n_encounters=20, combats_per_encounter=2, seed=59)
+    reference = synthetic_reference(5, seed=60).drop(columns="simulations")
+    with pytest.raises(ValueError, match="simulations"):
+        train_surrogate(combats, SMALL_CONFIG, reference)
 
 
 def test_split_sizes_follow_the_test_fraction(small_training: TrainedSurrogate) -> None:

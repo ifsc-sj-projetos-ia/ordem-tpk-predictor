@@ -156,3 +156,49 @@ def reference_mean_absolute_error(
             f"{predicted.shape} vs {expected.shape}"
         )
     return float(np.abs(predicted - expected).mean())
+
+
+# Combats per encounter tried when matching a model's error to fresh Monte Carlo; above
+# 4096 the reference's own noise (M = 500 in `make reference`) hides any further gain.
+SIMULATION_GRID: tuple[int, ...] = tuple(2**power for power in range(13))
+MONTE_CARLO_REPLICATES = 200
+
+
+def monte_carlo_error_curve(
+    monte_carlo_probabilities: Probabilities,
+    reference_simulations: npt.ArrayLike,
+    rng: np.random.Generator,
+) -> npt.NDArray[np.float64]:
+    """Expected MAE vs the reference of a fresh n-combat Monte Carlo run, per n in the grid.
+
+    Each reference rate stands in for the true probability: the fresh run draws
+    Binomial(n, p) / n, the reference itself is redrawn as Binomial(M, p) / M, so the curve
+    carries the reference's own noise just as the model's error against it does. On the
+    reference of reports/experiments/generalization.md it lands within 0.005 of the measured
+    E2 rows, a little below them, so the matching count leans low (docs/adr/0020).
+
+    >>> curve = monte_carlo_error_curve([0.5], [10**6], np.random.default_rng(0))
+    >>> round(float(curve[0]), 2), bool(curve[-1] < 0.01)
+    (0.5, True)
+    """
+    probability = np.asarray(monte_carlo_probabilities, dtype=float)
+    reference_count = np.asarray(reference_simulations, dtype=np.int64)
+    shape = (MONTE_CARLO_REPLICATES, len(probability))
+    reference = rng.binomial(reference_count, probability, size=shape) / reference_count
+    errors = [
+        float(np.abs(rng.binomial(count, probability, size=shape) / count - reference).mean())
+        for count in SIMULATION_GRID
+    ]
+    # Draw noise must not let a bigger run look worse than a smaller one.
+    return np.minimum.accumulate(np.asarray(errors))
+
+
+def equivalent_simulations(error: float, curve: npt.NDArray[np.float64]) -> float:
+    """How many fresh Monte Carlo combats per encounter reach ``error``, interpolated in log n.
+
+    Clipped to the grid: 1 when the model is no better than a single combat.
+    >>> equivalent_simulations(0.3, np.array([0.4, 0.2] + [0.1] * 11))
+    1.414...
+    """
+    log_counts = np.log2(SIMULATION_GRID)
+    return float(2 ** np.interp(-error, -curve, log_counts))

@@ -89,6 +89,7 @@ def model_metrics(trained: TrainedSurrogate, name: str) -> dict[str, float]:
         }
         if name in report.reference_error:
             metrics[f"{label}.mae_vs_mc"] = report.reference_error[name]
+            metrics[f"{label}.equivalent_simulations"] = report.equivalent_simulations[name]
     return metrics
 
 

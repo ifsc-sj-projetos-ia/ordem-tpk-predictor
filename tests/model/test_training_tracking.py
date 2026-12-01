@@ -70,6 +70,7 @@ def test_each_model_logs_its_hyperparameters_and_scores_for_both_labels(
     expected = small_training.report.labels["tpk"]
     assert forest.metric("tpk.brier") == expected.test_metrics["random_forest"].brier
     assert forest.metric("any_agent_death.mae_vs_mc") > 0
+    assert forest.metric("tpk.equivalent_simulations") >= 1
     assert {"tpk.roc_auc", "tpk.pr_auc", "tpk.log_loss"} <= {key for key, _, _ in forest.metrics}
 
 

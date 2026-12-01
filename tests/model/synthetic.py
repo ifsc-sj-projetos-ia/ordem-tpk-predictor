@@ -68,15 +68,20 @@ def synthetic_dataset(n_encounters: int, combats_per_encounter: int, seed: int) 
     return rows
 
 
+# Exact probabilities read as a reference simulated so often that its own noise vanishes.
+EXACT_SIMULATIONS = 10**6
+
+
 def synthetic_reference(n_encounters: int, seed: int) -> pd.DataFrame:
     """Per-encounter features with the exact planted probabilities as the Monte Carlo columns.
 
-    >>> sorted(synthetic_reference(3, seed=0).columns)[-2:]
-    ['p_any_death_mc', 'p_tpk_mc']
+    >>> sorted(synthetic_reference(3, seed=0).columns)[-3:]
+    ['p_any_death_mc', 'p_tpk_mc', 'simulations']
     """
     reference = synthetic_encounter_features(n_encounters, seed)
     p_tpk = planted_probability(reference, 0.0)
     p_other_death = planted_probability(reference, DEATH_LOGIT_OFFSET)
     reference["p_tpk_mc"] = p_tpk
     reference["p_any_death_mc"] = p_tpk + (1.0 - p_tpk) * p_other_death
+    reference["simulations"] = EXACT_SIMULATIONS
     return reference
