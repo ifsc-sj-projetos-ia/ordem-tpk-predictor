@@ -1,5 +1,5 @@
-.PHONY: verify format hooks rulebook-text data reference demo train-check experiments reproduce-small \
-	high-vd evaluation generalization mlflow-ui policy-sensitivity notebooks \
+.PHONY: verify format hooks rulebook-text data reference train demo-check experiments \
+	reproduce-small high-vd evaluation generalization mlflow-ui policy-sensitivity notebooks \
 	data-generic reference-generic train-generic serve \
 	web-install web-dev web-build web-verify
 
