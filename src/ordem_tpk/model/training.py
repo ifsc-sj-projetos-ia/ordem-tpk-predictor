@@ -18,6 +18,7 @@ import pandas as pd
 from ordem_tpk.dataset.schema import FEATURE_COLUMNS, LABEL_COLUMNS, RISK_DIRECTION_BY_LABEL
 from ordem_tpk.model.columns import feature_matrix, require_columns
 from ordem_tpk.model.estimators import (
+    GridPoint,
     HyperparameterGrid,
     MainModel,
     MainModelSearch,
@@ -67,12 +68,14 @@ class TrainingConfig:
 
 @dataclass(frozen=True)
 class LabelReport:
-    """Results for one label: test metrics and Monte Carlo error per model, SHAP ranking."""
+    """Results for one label: test metrics and Monte Carlo error per model, SHAP ranking,
+    and the main model's grid search table."""
 
     test_metrics: dict[str, ClassificationMetrics]
     reference_error: dict[str, float]
     best_params: dict[str, float | int]
     global_importance: dict[str, float]
+    grid_search: tuple[GridPoint, ...]
 
 
 @dataclass(frozen=True)
@@ -171,6 +174,7 @@ def score_on_test(
         global_importance=global_importance(
             BoostingExplainer(models.main.booster), feature_matrix(test)
         ),
+        grid_search=models.main.grid,
     )
 
 

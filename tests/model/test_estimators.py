@@ -106,6 +106,13 @@ def test_main_model_picks_params_from_the_grid(main_model: MainModel) -> None:
     assert main_model.best_params["learning_rate"] in LEARNING_RATES
 
 
+def test_main_model_keeps_every_grid_point_best_first(main_model: MainModel) -> None:
+    losses = [point.mean_log_loss for point in main_model.grid]
+    assert len(losses) == len(LEARNING_RATES)
+    assert losses == sorted(losses)
+    assert main_model.grid[0].params == main_model.best_params
+
+
 def test_shipped_probabilities_come_from_the_explained_booster(main_model: MainModel) -> None:
     assert main_model.calibrated is main_model.booster
 

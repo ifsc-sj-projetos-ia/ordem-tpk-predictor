@@ -6,7 +6,7 @@ model sees features by name and none depends on column order.
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 import numpy as np
 import numpy.typing as npt
@@ -125,18 +125,47 @@ class MainModelSearch:
 
 
 @dataclass(frozen=True)
+class GridPoint:
+    """One grid configuration and its grouped-CV log loss across folds."""
+
+    params: Mapping[str, float | int]
+    mean_log_loss: float
+    std_log_loss: float
+
+
+def grid_points(cv_results: Mapping[str, Any]) -> tuple[GridPoint, ...]:
+    """Every configuration of a ``GridSearchCV.cv_results_``, best (lowest log loss) first.
+
+    >>> grid_points({"params": [{"a": 1}], "mean_test_score": [-0.3], "std_test_score": [0.01]})
+    (GridPoint(params={'a': 1}, mean_log_loss=0.3, std_log_loss=0.01),)
+    """
+    points = (
+        GridPoint(params=dict(params), mean_log_loss=-float(mean), std_log_loss=float(std))
+        for params, mean, std in zip(
+            cv_results["params"],
+            cv_results["mean_test_score"],
+            cv_results["std_test_score"],
+            strict=True,
+        )
+    )
+    return tuple(sorted(points, key=lambda point: point.mean_log_loss))
+
+
+@dataclass(frozen=True)
 class MainModel:
     """The product model for one label.
 
     ``calibrated`` gives the probabilities and is ``booster`` itself: an isotonic map on top
     changed no error against the Monte Carlo sets (docs/relatorio.md), so the booster's own
     probabilities ship and SHAP decomposes exactly what the GM reads. The name stays for
-    the callers and the report key ``boosting_calibrated``.
+    the callers and the report key ``boosting_calibrated``. ``grid`` is the whole CV table
+    behind ``best_params``; empty in predictors saved before it was kept.
     """
 
     calibrated: ProbabilisticClassifier
     booster: HistGradientBoostingClassifier
     best_params: Mapping[str, float | int]
+    grid: tuple[GridPoint, ...] = ()
 
 
 def fit_main_model(
@@ -156,5 +185,8 @@ def fit_main_model(
     ).fit(features, labels)
     booster: HistGradientBoostingClassifier = grid_search.best_estimator_
     return MainModel(
-        calibrated=booster, booster=booster, best_params=dict(grid_search.best_params_)
+        calibrated=booster,
+        booster=booster,
+        best_params=dict(grid_search.best_params_),
+        grid=grid_points(grid_search.cv_results_),
     )

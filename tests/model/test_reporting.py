@@ -8,7 +8,14 @@ from ordem_tpk.model.training import MAIN_MODEL_NAME, TrainedSurrogate, Training
 def test_document_is_json_serialisable(small_training: TrainedSurrogate) -> None:
     document = json.loads(json.dumps(report_document(small_training.report)))
     tpk = document["labels"]["tpk"]
-    assert set(tpk) == {"test_metrics", "reference_error", "best_params", "global_importance"}
+    assert set(tpk) == {
+        "test_metrics",
+        "reference_error",
+        "best_params",
+        "global_importance",
+        "grid_search",
+    }
+    assert tpk["grid_search"][0]["params"] == tpk["best_params"]
     assert tpk["test_metrics"]["rulebook"]["calibration"][0]["count"] > 0
 
 
