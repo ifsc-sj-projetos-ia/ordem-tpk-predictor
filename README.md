@@ -1,133 +1,110 @@
 # ordem-tpk-predictor
 
-Preditor da probabilidade de TPK em encontros de Ordem Paranormal RPG (1ª edição). O mestre
-informa a party e as ameaças e recebe a chance de o encontro derrubar todos os agentes, para
-balancear o combate antes da sessão. Projeto da disciplina de Inteligência Artificial do IFSC.
+Preditor da chance de TPK (a party inteira cair) em encontros de Ordem Paranormal RPG
+(1ª edição). Projeto da disciplina de Inteligência Artificial do IFSC.
 
-## Problema e motivação
+## Começo rápido
+
+Precisa só do [uv](https://docs.astral.sh/uv/) (instala sem administrador, veja
+[Rodar localmente](#rodar-localmente)) e do `make`. Não precisa do livro, de GPU nem de Node.
+
+```sh
+git clone https://github.com/ifsc-sj-projetos-ia/ordem-tpk-predictor && cd ordem-tpk-predictor
+uv sync
+make demo-model serve
+```
+
+Abra <http://127.0.0.1:8000>. Na primeira vez, `make demo-model` treina um modelo pequeno com
+as ameaças genéricas, o que leva alguns minutos; depois a demo sobe na hora.
+
+O mestre monta a party e as ameaças e recebe duas porcentagens: a chance de TPK e a de morrer
+pelo menos um agente, com o que mais pesou em cada uma. Um simulador das regras de combate
+jogou dezenas de milhares de lutas, e um modelo treinado nelas responde em milissegundos. Um
+botão confirma a previsão com 1.000 simulações ao vivo.
+
+## Problema e Motivação
 
 A única ferramenta que o livro dá ao mestre é uma conta: soma de VD das ameaças dividida pela
 soma de NEX dos agentes (livro p. 177), que classifica o combate como fácil, equilibrado ou
 difícil. Ela ignora quase tudo que decide uma luta: PV e Defesa de cada lado, quanto dano cada
-um causa no outro, quantos agentes existem para dividir os golpes. O resultado é que um
-encontro "equilibrado" pode ser um passeio ou um TPK.
+um causa no outro, quantos agentes existem para dividir os golpes. Um encontro "equilibrado"
+pode ser um passeio ou um TPK.
 
-Este projeto responde com um número: P(TPK) e P(pelo menos uma morte) para aquele encontro.
-Como não existe base de dados de mesas reais, um simulador Monte Carlo das regras de combate
-gera os encontros, e um modelo de aprendizado de máquina treinado nesses dados (um
-*surrogate* do simulador) responde na hora, sem precisar simular de novo.
+Em vez da etiqueta, o mestre recebe P(TPK) e P(pelo menos uma morte) para aquele encontro,
+antes da sessão. Não existe base de dados de mesas reais, então um simulador Monte Carlo das
+regras gera os combates, e um modelo de aprendizado de máquina treinado neles responde na hora,
+sem simular de novo.
 
 ## Dados
 
-Os dados são **simulados**, não coletados. Resumo (detalhes, vieses e usos proibidos no
-[data card](docs/data_card.md)):
+Os dados saem do simulador, não de mesas reais nem de pessoas. A "limpeza" vira validação
+(fichas legais pelas regras de criação, colunas e tipos conferidos) e o recorte da região de
+treino. Detalhes, vieses e usos proibidos no
+[data card](docs/data_card.md).
 
 - **Fonte**: o simulador de `src/ordem_tpk/rules`, com os números de regra em `configs/` (cada
   um com a página do livro). As ameaças vêm do catálogo local com as fichas reais
   (`livro/creatures.yaml`, nunca versionado) ou, na versão pública, de ameaças genéricas por VD
   derivadas delas (`configs/generic_threats.yaml`, ADR 0004).
-- **Sorteio**: party de 1 a 5 agentes, NEX 5% a 99%, fichas legais pelas regras de criação,
-  1 a 12 ameaças de VD 10 a 400. O encontro fica quando está perto da fronteira de decisão pela
-  física do combate (rodadas para cada lado derrubar o outro), com 30% de caudas; em 40% dos
-  encontros as fichas das ameaças variam em torno das impressas, para o modelo aprender pela
-  ficha e não pelo VD (ADR 0011). As 17 ameaças que um combate só de ataques não representa
-  ficam de fora (ADRs 0003 e 0007).
-- **Variáveis**: 29 features conhecidas antes do combate (party, ameaças, features cruzadas
-  como dano esperado por rodada e rodadas para cada lado derrubar o outro, o nível de jogo de
-  cada lado, ADR 0013, quanto o mestre poupa os agentes, ADR 0019, e resumos de trilhas, cura,
-  reações e surpresa, ADR 0014). Rótulos: `tpk` e
-  `any_agent_death`, eventos 0/1 de um combate.
-- **Tratamento**: 50.000 combates, taxa de TPK de 0,17 (0,12 em NEX 5–10%, 0,15 a 0,22 de NEX
-  15% em diante), balanceada no sorteio, sem pesos. Split treino/teste 80/20 **por encontro** (linhas com o mesmo vetor de
-  features ficam do mesmo lado), estratificado pelo rótulo. Um conjunto de referência separado
-  (300 encontros × 500 simulações) dá a probabilidade "verdadeira" do simulador.
+- **Sorteio**: party de 1 a 5 agentes, NEX 5% a 99%, 1 a 12 ameaças de VD 10 a 400. A maioria
+  dos encontros sorteados fica perto do ponto em que a luta pode virar para qualquer lado, que é
+  onde a pergunta importa; 30% ficam nos extremos. Em 40% dos encontros as fichas das ameaças
+  variam em torno das impressas, para o modelo aprender pela ficha e não só pelo VD. As 17
+  ameaças que um combate só de ataques não representa ficam de fora (ADRs 0003, 0007 e 0011).
+- **Variáveis**: 29 colunas conhecidas antes do combate: a party (tamanho, NEX, classes, PV,
+  Defesa), as ameaças (VD, PV, Defesa, dano), combinações dos dois lados (dano esperado por
+  rodada, rodadas para cada lado derrubar o outro), o quanto agentes e mestre jogam bem, o
+  quanto o mestre poupa os agentes, e resumos de trilhas, cura, reações e surpresa. Rótulos:
+  `tpk` e `any_agent_death`, 0 ou 1 para cada combate.
+- **Tratamento**: 50.000 combates, 17% com TPK, sem pesos. Treino e teste em 80/20 **por
+  encontro** (combates com as mesmas colunas ficam do mesmo lado), estratificado pelo rótulo.
+  Um conjunto de referência à parte, 300 encontros simulados 500 vezes cada, dá a
+  probabilidade "verdadeira" do simulador para comparar com o modelo.
 
-## Modelo e resultados
+## Modelo e Resultados
 
-Quatro modelos, o mesmo split e o mesmo teste (10.000 encontros nunca vistos), com o simulador
-completo (ADRs 0008 a 0013, 0016, 0017 e 0019) e as features das ADRs 0014, 0015 e 0018. O modelo final é um gradient boosting com restrições monotônicas
-(mais dano das ameaças nunca diminui o risco, e mais uma ameaça nunca alivia o encontro, ADR 0015), hiperparâmetros escolhidos por validação cruzada
-agrupada e as probabilidades do próprio boosting, limitadas a [0,005; 0,995].
+Quatro modelos com o mesmo treino e o mesmo teste (10.000 encontros nunca vistos). O final é
+um gradient boosting com restrições monotônicas: mais dano das ameaças nunca diminui o risco, e
+mais uma ameaça nunca alivia o encontro (ADR 0015).
 
-**TPK**
+**TPK, catálogo real** ([reports/metrics.json](reports/metrics.json))
 
-| Modelo | ROC-AUC | PR-AUC | Brier | MAE vs Monte Carlo |
-|---|---|---|---|---|
-| Regra do livro (só a razão VD/NEX, p. 177) | 0,764 | 0,358 | 0,125 | 0,189 |
-| Regressão logística | 0,909 | 0,709 | 0,083 | 0,087 |
-| Random forest | 0,931 | 0,766 | 0,076 | 0,077 |
-| **Boosting (final)** | **0,935** | **0,778** | **0,072** | **0,060** |
+| Modelo | ROC-AUC | PR-AUC | Brier | Log loss | MAE vs Monte Carlo |
+|---|---|---|---|---|---|
+| Regra do livro (só a razão VD/NEX, p. 177) | 0,764 | 0,358 | 0,125 | 0,393 | 0,189 |
+| Regressão logística | 0,909 | 0,709 | 0,083 | 0,277 | 0,087 |
+| Random forest | 0,931 | 0,766 | 0,076 | 0,245 | 0,077 |
+| **Boosting (final)** | **0,935** | **0,778** | **0,072** | **0,233** | **0,060** |
 
-**Pelo menos uma morte**
+Para pelo menos uma morte, o boosting fica em ROC-AUC 0,908, Brier 0,106 e MAE 0,092 (regra do
+livro: 0,758, 0,167 e 0,234). O modelo do catálogo genérico, o que a versão pública usa, chega
+a números parecidos ([reports/generic/metrics.json](reports/generic/metrics.json)).
 
-| Modelo | ROC-AUC | PR-AUC | Brier | MAE vs Monte Carlo |
-|---|---|---|---|---|
-| Regra do livro | 0,758 | 0,481 | 0,167 | 0,234 |
-| Regressão logística | 0,880 | 0,750 | 0,120 | 0,130 |
-| Random forest | 0,903 | 0,791 | 0,111 | 0,119 |
-| **Boosting (final)** | **0,908** | **0,803** | **0,106** | **0,092** |
+**Por que essas métricas e não acurácia.** O mestre quer saber se o risco é 5% ou 40%, e um
+sim ou não não responde isso. Brier e log loss medem se as porcentagens batem com
+o que acontece; ROC-AUC mede se o modelo ordena os encontros do mais seguro ao mais letal; e o
+MAE vs Monte Carlo compara a previsão com a probabilidade que o simulador dá rodando o mesmo
+encontro 500 vezes, o gabarito mais direto que temos. Com 17% de TPK, chutar "nunca tem TPK"
+já acerta 82,7% dos combates do teste. Cortando em 0,5, o boosting acerta 89,8% e tem F1 0,671
+no TPK.
 
-MAE vs Monte Carlo é o erro médio absoluto entre a probabilidade prevista e a estimada com 500
-simulações em cada um de 300 encontros de referência. Por regime
-([reports/experiments/evaluation.md](reports/experiments/evaluation.md)):
+**Hiperparâmetros.** Validação cruzada agrupada por encontro (5 dobras) numa grade de 8
+combinações: taxa de aprendizado {0,05; 0,1}, folhas por árvore {15; 31} e número de árvores
+{100; 300}. A escolhida foi 0,05, 31 e 300, um canto da grade, então uma grade maior talvez
+ganhasse um pouco. Mais dados ajudariam pouco, porque a curva de aprendizado está quase plana
+(MAE 0,060 com 25.000 linhas, 0,059 com 40.000; [summary.md](reports/experiments/summary.md)).
 
-| Conjunto Monte Carlo | n | MAE | Saturados (p ≤ 0,02 ou ≥ 0,98) | Meio, 0,1 ≤ p ≤ 0,9 [IC 95%] |
-|---|---|---|---|---|
-| Referência | 300 | 0,060 | 0,025 (189) | 0,132 [0,109; 0,158] (67) |
-| VD 180–400, como sorteados | 200 | 0,057 | 0,030 (173) | 0,238 [0,155; 0,338] (15) |
-| VD 180–400 perto da fronteira | 1.000 | 0,081 | 0,043 (758) | 0,220 [0,193; 0,249] (154) |
+Contra o simulador, o erro médio cai de 19 pontos percentuais na regra do livro para 6 no
+modelo. Onde esse erro se concentra está em [Limitações](#limitações-e-uso-responsável).
 
-Leitura honesta:
-
-- O aprendizado de máquina vence a regra do livro com folga: o erro médio contra o simulador
-  cai de 19 para 6 pontos percentuais.
-- O erro subiu em relação ao simulador sem cura e reações (MAE 0,068 antes). Cada combate agora
-  tem mais acaso (reações, cura, escolhas por softmax) e há mais encontros no meio. As seis
-  features da ADR 0014 (dano extra das trilhas, cura, primeiros socorros, dano evitado por
-  reação e o lado surpreendido) baixaram o MAE de 0,101 para 0,084 e o meio da referência de 17
-  para 15 pontos. Tomar as features de ameaça uma a uma (ADR 0015) levou o MAE a 0,078, com o
-  meio dentro do mesmo intervalo. As correções do simulador da ADR 0016 (contra-ataque sem
-  treino, Ataque Especial dividido, Corpo Fechado) mantiveram o MAE em 0,078, com ROC-AUC de
-  0,939 para 0,936 e o meio de 0,148 para 0,151, dentro do intervalo. Com os rituais de debuff e
-  Sangue de Ferro (ADR 0017), as rodadas com o turno prévio (ADR 0018) e o estilo do mestre (ADR
-  0019), o dataset e a referência mudaram: a taxa de TPK do treino caiu para 0,17 e só 22% da
-  referência fica no meio (eram 29%). O MAE foi a 0,060 e o meio a 0,132, mas parte disso é a
-  referência mais fácil, não o modelo melhor. O meio ainda fica muito acima do ruído do gabarito
-  (erro-padrão de até 2,2 pontos por encontro), e o meio do VD alto perto da fronteira está em
-  22 pontos.
-- Mais uma ameaça nunca baixa a P(TPK) do modelo: em 1.000 pares sorteados de um preset com e
-  sem uma ameaça a mais, nenhuma queda (antes da ADR 0015, 6 em 600).
-- A regressão logística fica atrás do boosting (0,087 contra 0,060), mas é a que melhor
-  extrapola: treinada só com VD ≤ 80, erra 0,099 nas ameaças de VD 180–400 perto da fronteira,
-  contra 0,263 do boosting e 0,362 da random forest (E1b). O boosting fica como final pelo menor
-  erro dentro da região de treino, pelas restrições monotônicas e pelo SHAP exato.
-- O nível de jogo pesa: no SHAP do boosting, `party_tactics` é a 7ª feature de 29,
-  `gm_mercy` a 11ª e `gm_tactics` a 14ª (ADRs 0013 e 0019). As duas rodadas para derrubar são
-  a 1ª e a 2ª, o VD máximo a 3ª.
-- O modelo imita o simulador. Nada aqui mostra quanto um encontro mata numa mesa real.
-
-Experimentos ([reports/experiments/summary.md](reports/experiments/summary.md) e
-[generalization.md](reports/experiments/generalization.md), `make experiments generalization`):
-
-- **Sem as features de VD** (soma, máximo e razão VD/NEX), o boosting piora pouco na referência
-  (0,060 para 0,063) e mais no VD alto perto da fronteira (0,081 para 0,094): elas ficam. Sem as
-  seis features de mecânica, de 0,059 para 0,070.
-- **Calibração isotônica** saiu numa rodada anterior: não mudava o Brier nem o MAE, e sem ela o
-  SHAP decompõe exatamente a probabilidade mostrada.
-- **Ameaças nunca vistas** (E1a, seis ameaças de VD 20 a 340 tiradas do treino): nos encontros
-  com elas o boosting perde pouco na referência (0,059 → 0,061) e mais no VD alto perto da
-  fronteira (0,102 → 0,118).
-- **Orçamento de simulação** (E2): o modelo (MAE 0,060) fica entre 1 simulação (0,100) e 5
-  (0,052), o equivalente a umas quatro simulações novas, em ~6 ms com SHAP. Uma simulação
-  custa de 2 a 6 ms, conforme a carga da máquina, então o Monte Carlo de 1.000 simulações segue sendo a confirmação.
-
-O relatório completo está em [docs/relatorio.md](docs/relatorio.md).
+A análise completa, com os experimentos de ablação, ameaças nunca vistas, VD alto e a história
+das decisões, está no [relatório](docs/relatorio.md).
 
 ![Curvas de calibração](docs/figures/calibration_curves.png)
 
 ![Importância SHAP para TPK](docs/figures/shap_importance_tpk.png)
 
-## Como executar
+## Instruções de Execução
 
 Requisitos: [uv](https://docs.astral.sh/uv/). Tudo roda em CPU, sem internet depois do
 `uv sync` e sem o livro.
@@ -145,6 +122,7 @@ make hooks       # ativa os hooks do git
 | `make train` | Treina os modelos e grava `models/tpk_predictor.joblib`, `reports/metrics.json` e as figuras |
 | `make experiments` | Curva de aprendizado, ablação e estabilidade (`reports/experiments/`); são 14 treinos completos do boosting, uns 20 s cada numa CPU de 12 núcleos livre |
 | `make reproduce-small` | Pipeline inteiro em escala pequena, só com as ameaças genéricas |
+| `make demo-model` | Copia o modelo de `reproduce-small` para `models/tpk_predictor_generic.joblib`, o que a demo carrega; não faz nada se esse arquivo já existe |
 | `make data-generic reference-generic train-generic` | O mesmo pipeline só com as ameaças genéricas: grava `models/tpk_predictor_generic.joblib` e `reports/generic/` |
 | `make serve` | Sobe a API e a interface React construída em <http://127.0.0.1:8000> |
 | `make demo-check` | Confere em menos de 60 s que a demo abre nesta máquina |
@@ -220,7 +198,7 @@ os modelos, os relatórios e o MLflow já gerados, sem retreinar. Depois de um r
 make notebooks   # executa os quatro e regrava as saídas (~1 min)
 ```
 
-## Demo
+### Demo
 
 O mestre monta a party (classe, NEX, atributos, arma, proteção e grau de ataque) e o
 encontro (ameaças e quantidades) e vê:
@@ -235,36 +213,27 @@ encontro (ameaças e quantidades) e vê:
 Atributos, arma e proteção são validados pelas regras de criação; os erros aparecem em
 português na tela. Tudo roda em CPU, num único núcleo.
 
-### Um modelo por catálogo
+#### Um modelo por catálogo
 
 Cada catálogo de ameaças tem o seu modelo: `models/tpk_predictor.joblib` (catálogo real, só
 local) e `models/tpk_predictor_generic.joblib` (catálogo genérico). A demo e a API carregam o
 modelo do catálogo ativo; se só existir o do outro catálogo, tratam o modelo como ausente e
 seguem com o Monte Carlo, com um aviso. O modelo do catálogo real erra muito nas ameaças
 genéricas (num encontro, 16,5% contra 69,6% do Monte Carlo), por isso nunca é usado no lugar
-do outro. Os modelos não são versionados; antes da demo, gere os dois:
+do outro. Os modelos não são versionados. `make demo-model` dá um modelo genérico pequeno em
+poucos minutos; o modelo genérico completo, o de
+[reports/generic/metrics.json](reports/generic/metrics.json), leva bem mais:
 
 ```sh
 make data reference train                            # catálogo real (precisa de livro/)
-make data-generic reference-generic train-generic    # catálogo genérico, ~1 min em 12 núcleos
+make data-generic reference-generic train-generic    # catálogo genérico: ~13 min de dataset e ~4,5 min de referência (data card), mais o treino
 make demo-check                                      # confere o modelo do catálogo ativo
 ```
 
-Métricas do modelo genérico (50.000 combates, 300 encontros de referência × 500 simulações):
+A tela de estatísticas mostra as métricas do catálogo ativo (`reports/generic/metrics.json` no
+genérico), que são as do modelo completo mesmo quando o carregado é o de `make demo-model`.
 
-```text
-label           model                ROC-AUC  PR-AUC   Brier log loss MAE vs MC
-tpk             rulebook               0.745   0.327   0.132    0.410     0.189
-tpk             logistic               0.913   0.700   0.086    0.274     0.084
-tpk             random_forest          0.932   0.764   0.078    0.251     0.069
-tpk             boosting_calibrated    0.936   0.773   0.075    0.238     0.051
-any_agent_death rulebook               0.737   0.489   0.183    0.536     0.244
-any_agent_death logistic               0.879   0.763   0.128    0.395     0.123
-any_agent_death random_forest          0.902   0.801   0.118    0.366     0.106
-any_agent_death boosting_calibrated    0.909   0.819   0.111    0.346     0.077
-```
-
-### API e interface React
+#### API e interface React
 
 `make serve` (ou `uv run python -m ordem_tpk.api`) sobe a API do [contrato](docs/api.md) e a
 interface já construída (`web/dist`) em <http://127.0.0.1:8000>; na máquina da demo basta o uv, sem
@@ -272,7 +241,7 @@ Node. Medido num único núcleo (`taskset -c 0`, WSL2, catálogo genérico, 2026
 local: `/api/encounter/predict` em ~15 ms (mediana; máximo 58 ms) e
 `/api/encounter/simulate` com 1.000 simulações em 0,15 a 0,26 s.
 
-### Rodar localmente
+#### Rodar localmente
 
 Não precisa de permissão de administrador: o uv instala no diretório do usuário e baixa o
 Python certo sozinho.
@@ -280,15 +249,13 @@ Python certo sozinho.
 ```sh
 # Linux/macOS (no Windows: powershell -c "irm https://astral.sh/uv/install.ps1 | iex")
 curl -LsSf https://astral.sh/uv/install.sh | sh
-uv sync
-make serve       # ou: uv run python -m ordem_tpk.api
 ```
 
-Abra <http://127.0.0.1:8000>. Sem o modelo do catálogo ativo (veja acima), a interface avisa e
-segue só com a simulação Monte Carlo. O catálogo de ameaças ativo é `livro/creatures.yaml` se
-existir na máquina, senão `configs/generic_threats.yaml`.
+Depois, os comandos do [começo rápido](#começo-rápido). Sem o modelo do catálogo ativo, a
+interface avisa e segue só com a simulação Monte Carlo. O catálogo ativo é
+`livro/creatures.yaml` se existir na máquina, senão `configs/generic_threats.yaml`.
 
-### Interface web (React)
+#### Interface web (React)
 
 A interface nova fica em `web/` (Vite, React, TypeScript, Tailwind) e abre na tela de previsão
 em `/`. Ela fala com o backend só pelos endpoints de `docs/api.md`.
@@ -307,13 +274,13 @@ make web-build     # gera web/dist (faça commit dele depois de mudar a interfac
 Sem backend rodando, `make web-dev` usa dados de exemplo e mostra o selo "dados de exemplo";
 `VITE_API=mock` força isso também num build. O tema claro abre com `?tema=claro`.
 
-### Plano B: Google Colab
+#### Plano B: Google Colab
 
 Se a máquina não deixar instalar nada, abra um notebook no Colab e rode:
 
 ```sh
 !pip install -q uv
-!git clone <url-do-repositório> && cd ordem-tpk-predictor && uv sync
+!git clone https://github.com/ifsc-sj-projetos-ia/ordem-tpk-predictor && cd ordem-tpk-predictor && uv sync && make demo-model
 !cd ordem-tpk-predictor && nohup uv run python -m ordem_tpk.api &
 ```
 
@@ -322,21 +289,35 @@ falhar, as funções de `ordem_tpk.demo` rodam direto numa célula do notebook.
 
 ## Limitações e uso responsável
 
-- **O número é do simulador.** O modelo foi validado contra o mesmo simulador que gerou os
-  dados; não houve validação com mesas reais.
-- **Mecânicas que faltam.** O simulador tem um recorte dos poderes, trilhas, maldições,
-  rituais, reações, cura e Sanidade (ADRs 0008, 0009 e 0012), mas não tem posicionamento,
-  cobertura, fuga nem a maior parte das habilidades especiais das ameaças: contra ameaças cuja
-  força está numa habilidade não modelada, o risco tende a sair baixo demais.
-- **Ameaças aproximadas.** As 22 ameaças de VD 180 a 400 estão no treino, mas as habilidades
-  especiais delas (regeneração, auras, ações extras) o simulador só aproxima
-  (`approximated_threats`, ADR 0011).
-- **Fora do treino.** O modelo só viu NEX 5% a 99%, 1 a 5 agentes e as 50 ameaças sorteáveis.
-  Fora disso, confie no Monte Carlo, não na previsão.
-- **Apoio, não veredito.** O número não substitui a conversa da mesa nem o combinado da sessão
-  zero sobre letalidade. Use para proteger a party, não para garantir mortes.
+**Vieses.** O modelo herda tudo o que o simulador assume:
 
-Detalhes em [docs/relatorio.md](docs/relatorio.md) e no [data card](docs/data_card.md).
+- **Aprende o simulador, não a mesa.** Foi treinado e validado com combates simulados; não
+  houve comparação com mesas reais.
+- **Jogadores e mestre de mentira.** No simulador, agentes e mestre escolhem alvos e ações por
+  uma regra tática com um pouco de acaso, e o quanto o mestre poupa a party é sorteado. Gente
+  de verdade erra, combina, foge e muda de ideia de um jeito que essa regra não cobre. O sorteio
+  dos encontros também escolhe que lutas o modelo vê mais (as equilibradas).
+- **O que o simulador deixa de fora.** Não há mapa, posicionamento, cobertura, manobras, fuga
+  nem poderes sociais, e as habilidades das 22 ameaças de VD 180 a 400 (regeneração, auras,
+  ações extras) são só aproximadas. Contra uma ameaça cuja força está numa habilidade não
+  modelada, o risco tende a sair baixo demais.
+- **Erro no meio e fora do treino.** Nos encontros com risco entre 10% e 90% o erro médio
+  passa do dobro do geral (13 contra 6 pontos,
+  [evaluation.md](reports/experiments/evaluation.md)). Fora da região de treino (NEX 5% a 99%,
+  1 a 5 agentes, as ameaças sorteáveis) a previsão não tem garantia. Nesses casos, confie no
+  botão de Monte Carlo.
+- **Catálogo público pequeno.** A versão pública usa 8 ameaças genéricas, de VD 10 a 140,
+  derivadas das reais; elas não representam a variedade do livro.
+
+A versão detalhada, com os números, está no [relatório, seção 4](docs/relatorio.md#4-análise-ética).
+
+**Privacidade.** Os dados são sintéticos, gerados pelo simulador, sem nenhum dado pessoal de
+jogador ou de mesa. A API não guarda estado nem registra os encontros enviados. As fichas
+reais do livro ficam só na máquina local (`livro/`, fora do git); o que é publicado usa as
+ameaças genéricas.
+
+**Apoio, não veredito.** O número não substitui a conversa da mesa nem o combinado da sessão
+zero sobre letalidade. Use para proteger a party, não para garantir mortes.
 
 ## Estrutura
 
@@ -363,6 +344,6 @@ semente fixa.
 
 ## Licença
 
-MIT, só para o código. Ordem Paranormal é propriedade de Rafael Lange (Cellbit) e da Jambô
+[MIT](LICENSE), só para o código. Ordem Paranormal é propriedade de Rafael Lange (Cellbit) e da Jambô
 Editora. Este repositório contém apenas código e números de regra com referência de página,
 não o conteúdo do livro nem as fichas das criaturas (ADR 0001).
