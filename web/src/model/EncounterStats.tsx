@@ -28,12 +28,12 @@ export const SWEEP_MAX = 8;
 // The sweep chart's plot plus its title and legend rows, so the placeholder holds its place.
 const SWEEP_HEIGHT = 276;
 
+// What the simulator still leaves out (docs/adr/0009, "Fica de fora"; README, ameaças aproximadas).
 const NOT_SIMULATED = [
-  "Rituais e Sanidade",
-  "Poderes de classe e trilhas",
   "Posicionamento, cobertura e flanco",
-  "Reações: bloqueio, contra-ataque e esquiva",
-  "Surpresa",
+  "Manobras: derrubar, empurrar, desarmar",
+  "Poderes sociais e de investigação",
+  "Habilidades especiais das ameaças de VD 180+ (aproximadas)",
 ];
 
 interface EncounterStatsProps {
