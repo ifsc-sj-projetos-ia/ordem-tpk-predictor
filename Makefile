@@ -7,8 +7,11 @@
 # (a pytest stalled for 25+ minutes on 2026-11-29); two threads each keeps them moving.
 export OMP_NUM_THREADS ?= 2
 
-# Dataset sizes; override on the command line, e.g. `make data N=10000`.
-N ?= 50000
+# Dataset sizes; override on the command line, e.g. `make data N=10000`. N encounters, each
+# fought SIMS times (docs/adr/0021): drawing an encounter costs more than fighting it, so 20
+# combats each take about the time one combat of 2.3x as many encounters took.
+N ?= 20000
+SIMS ?= 20
 REFERENCE_K ?= 300
 REFERENCE_M ?= 500
 
@@ -32,7 +35,8 @@ rulebook-text:
 
 # Simulated training set. Uses livro/creatures.yaml when present, else the generic threats.
 data:
-	uv run python scripts/generate_dataset.py --n $(N) --seed 0 --out data/raw/encounters.parquet
+	uv run python scripts/generate_dataset.py --n $(N) --simulations $(SIMS) --seed 0 \
+		--out data/raw/encounters.parquet
 
 # Monte Carlo reference set: new encounters (another seed), M simulations each.
 reference:
@@ -69,8 +73,8 @@ GENERIC_DATA := data/raw/encounters_generic.parquet
 GENERIC_REFERENCE := data/reference/reference_generic.parquet
 
 data-generic:
-	uv run python scripts/generate_dataset.py --threats $(GENERIC_THREATS) --n $(N) --seed 0 \
-		--out $(GENERIC_DATA)
+	uv run python scripts/generate_dataset.py --threats $(GENERIC_THREATS) --n $(N) \
+		--simulations $(SIMS) --seed 0 --out $(GENERIC_DATA)
 
 reference-generic:
 	uv run python scripts/generate_dataset.py --threats $(GENERIC_THREATS) --reference \
@@ -144,7 +148,7 @@ SMALL_REFERENCE := data/reference/small.parquet
 
 reproduce-small:
 	uv run python scripts/generate_dataset.py --threats $(SMALL_THREATS) --n $(SMALL_N) \
-		--seed 0 --out $(SMALL_DATA)
+		--simulations $(SIMS) --seed 0 --out $(SMALL_DATA)
 	uv run python scripts/generate_dataset.py --threats $(SMALL_THREATS) --reference \
 		--encounters-count 100 --simulations 200 --seed 1 --out $(SMALL_REFERENCE)
 	uv run python -c "import hashlib, sys; [print(hashlib.sha256(open(p, 'rb').read()).hexdigest(), p) for p in sys.argv[1:]]" \

@@ -116,7 +116,7 @@ make hooks       # ativa os hooks do git
 | Comando | O que faz |
 |---|---|
 | `make verify` | Lint, tipos, testes e cobertura de 100% (o mesmo que o CI roda) |
-| `make data` | Gera o dataset de treino (`N=50000` combates, semente 0) |
+| `make data` | Gera o dataset de treino (`N=20000` encontros × `SIMS=20` combates, semente 0; [ADR 0021](docs/adr/0021-vinte-combates-por-encontro.md)) |
 | `make reference` | Gera o conjunto de referência Monte Carlo (300 encontros × 500 simulações) |
 | `make train` | Treina os modelos e grava `models/tpk_predictor.joblib`, `reports/metrics.json` e as figuras |
 | `make experiments` | Curva de aprendizado, ablação e estabilidade (`reports/experiments/`); são 14 treinos completos do boosting, uns 20 s cada numa CPU de 12 núcleos livre |
@@ -138,26 +138,26 @@ Numa máquina limpa, sem o livro:
 make reproduce-small
 ```
 
-Gera 5.000 combates e 100 encontros de referência × 200 simulações com
+Gera 5.000 encontros × 20 combates e 100 encontros de referência × 200 simulações com
 `configs/generic_threats.yaml`, imprime o SHA-256 dos dois arquivos, treina os quatro modelos e
 imprime a tabela de métricas. Saídas em `data/raw/small.parquet`,
 `data/reference/small.parquet`, `models/small/` e `reports/small/`, separadas do run completo.
-Rodado duas vezes, deu os mesmos hashes e as mesmas métricas. Resultado esperado (catálogo
+Com as mesmas sementes, saem os mesmos hashes e as mesmas métricas. Resultado esperado (catálogo
 genérico, escala pequena, então os números não são os da tabela acima):
 
 ```text
-469acb92daccd3086da79585c0c6b6e4219442e81da92f28f685810a6789c581 data/raw/small.parquet
+6827043788e8b6645a9e49363016c71a1261be4e459d2cc5b6a9b96308a321b2 data/raw/small.parquet
 670ba7d2508a95740d22e017925b7377f23af02e678a2518ed3b0970707ecec1 data/reference/small.parquet
 
-label           model                ROC-AUC  PR-AUC   Brier log loss MAE vs MC
-tpk             rulebook               0.765   0.345   0.128    0.399     0.206
-tpk             logistic               0.914   0.697   0.086    0.273     0.101
-tpk             random_forest          0.924   0.720   0.083    0.269     0.097
-tpk             boosting_calibrated    0.928   0.743   0.079    0.251     0.064
-any_agent_death rulebook               0.744   0.523   0.181    0.532     0.251
-any_agent_death logistic               0.864   0.746   0.135    0.418     0.129
-any_agent_death random_forest          0.888   0.770   0.126    0.390     0.133
-any_agent_death boosting_calibrated    0.899   0.788   0.119    0.367     0.098
+label           model                ROC-AUC  PR-AUC   Brier log loss MAE vs MC MC sims
+tpk             rulebook               0.742   0.325   0.132    0.412     0.205     1.0
+tpk             logistic               0.908   0.703   0.087    0.277     0.095     1.5
+tpk             random_forest          0.919   0.728   0.085    0.270     0.096     1.5
+tpk             boosting_calibrated    0.933   0.773   0.075    0.240     0.059     4.3
+any_agent_death rulebook               0.743   0.501   0.183    0.534     0.252     1.0
+any_agent_death logistic               0.880   0.772   0.128    0.395     0.128     2.1
+any_agent_death random_forest          0.897   0.793   0.122    0.376     0.128     2.1
+any_agent_death boosting_calibrated    0.910   0.824   0.112    0.345     0.088     4.5
 ```
 
 Para os números da tabela acima: `make data reference train` com o catálogo real (local),
