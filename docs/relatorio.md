@@ -125,8 +125,11 @@ na ADR 0019.
    nem poderes fora do combate; as habilidades das 22 ameaças de VD 180 a 400 são só aproximadas.
    Contra uma ameaça cuja força está no que falta, o risco sai **subestimado**.
 5. **Onde o erro se concentra.** MAE de 0,059 no geral, mas 0,140 na faixa 0,1–0,9 da referência
-   e 0,219 no VD alto perto da fronteira. Fora da região de treino o modelo extrapola; o detector
-   da ADR 0010 marca cerca de 1% dos encontros parecidos com o treino.
+   e 0,219 no VD alto perto da fronteira. O detector de fora do treino (ADR 0010) mede distância
+   aos dados de treino, não o tamanho do erro: marca 1,3% da referência (n = 300) e todos os 66
+   encontros com ameaças de habilidades aproximadas, mas a correlação de Spearman entre o escore e
+   o erro absoluto fica em −0,10, e a AUROC para erro acima de 10 pontos, perto de 0,5
+   (`scripts/evaluate_ood.py`, `reports/figures/ood_vs_error.png`).
 6. **Parties canônicas.** Nos 112 pares de party canônica contra uma ou duas ameaças, o modelo
    erra 0,039 em média contra o Monte Carlo, mas 6 pares erram mais de 20 pontos (ADR 0018).
 7. **Catálogo público.** A versão pública só tem 8 ameaças genéricas sorteáveis, uma por VD de 10
