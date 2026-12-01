@@ -310,7 +310,7 @@ falhar, as funções de `ordem_tpk.demo` rodam direto numa célula do notebook.
 - **Catálogo público pequeno.** A versão pública usa 8 ameaças genéricas, de VD 10 a 140,
   derivadas das reais; elas não representam a variedade do livro.
 
-A versão detalhada, com os números, está no [relatório, seção 4](docs/relatorio.md#4-análise-ética).
+A versão detalhada, com os números, está no [relatório, seção Vieses](docs/relatorio.md#vieses).
 
 **Privacidade.** Os dados são sintéticos, gerados pelo simulador, sem nenhum dado pessoal de
 jogador ou de mesa. A API não guarda estado nem registra os encontros enviados. As fichas
