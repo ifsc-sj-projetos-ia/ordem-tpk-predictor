@@ -145,6 +145,26 @@ já vêm com ele. Os percentis 0,5% e 99,5% de cada feature em `configs/training
 0 (o mestre aleatório), e a piedade fica com a faixa inteira de 0 a 1, porque o sorteio a cobre
 de propósito; os percentis cortariam só as pontas finas da Beta(2, 2). Uma ameaça excluída continua fora.
 
+## Como sabemos que o simulador está certo
+
+Cada número de regra fica em `configs/` com a página do livro ao lado (`# rulebook p. 87`), e
+cada um foi conferido contra a página do PDF. A suíte tem 1.666 testes. Os de `tests/rules`
+cobrem as regras uma a uma, alguns com os exemplos do próprio livro (a rolagem da p. 10, a margem
+de ameaça da p. 146, a RD da p. 180).
+
+Dois testes olham o combate inteiro. Em 1.000 pares de encontro com e sem uma ameaça a mais,
+nenhuma feature anda para o lado seguro e o modelo nunca baixa a P(TPK), e em 600 desses pares o
+simulador nunca ficou mais fácil além do ruído (ADR 0015). Nos 112 pares de party canônica contra
+uma ou duas ameaças, comparamos o modelo com o Monte Carlo em casos que quem conhece a série
+reconhece, e foi assim que apareceram os descompassos das features de rodadas (ADR 0018). Esse
+segundo teste confere o modelo contra o simulador, não o simulador contra o livro.
+
+Nenhum combate inteiro foi conferido à mão contra um exemplo do livro. Os testes checam as regras
+isoladas e propriedades do todo.
+
+Como o dado é sintético, "limpeza" aqui quer dizer validação (fichas legais, ameaças excluídas
+fora do sorteio) e o filtro pela região de treino.
+
 ## Vieses conhecidos
 
 - **Mecânicas ausentes.** O simulador tem um recorte dos poderes de classe, trilhas,
