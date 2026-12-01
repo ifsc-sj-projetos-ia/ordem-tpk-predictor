@@ -5,7 +5,8 @@ Threats default to the local real catalog (livro/creatures.yaml, docs/adr/0001) 
 exists, otherwise to the versioned generic table (configs/generic_threats.yaml, ADR 0004).
 
 Usage:
-    uv run python scripts/generate_dataset.py --n 50000 --out data/raw/encounters.parquet
+    uv run python scripts/generate_dataset.py --n 2500 --simulations 20 \
+        --out data/raw/encounters.parquet
     uv run python scripts/generate_dataset.py --reference --encounters-count 300 \
         --simulations 500 --seed 1 --out data/reference/reference.parquet
     uv run python scripts/generate_dataset.py --reference --high-vd --no-boundary \
@@ -65,7 +66,7 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--threats", type=Path, default=default_threats_path())
     parser.add_argument("--rules", type=Path, default=REPO / "configs" / "rules.yaml")
     parser.add_argument("--encounters", type=Path, default=REPO / "configs" / "encounters.yaml")
-    parser.add_argument("--n", type=int, default=50_000, help="combats in the training set")
+    parser.add_argument("--n", type=int, default=50_000, help="encounters in the training set")
     parser.add_argument("--seed", type=int, default=0, help="base seed of the encounters")
     parser.add_argument("--workers", type=int, help="CPU processes; default all cores")
     parser.add_argument("--out", type=Path, default=Path("data/raw/encounters.parquet"))
@@ -73,7 +74,11 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
         "--reference", action="store_true", help="write the Monte Carlo reference set instead"
     )
     parser.add_argument("--encounters-count", type=int, default=300, help="reference: K")
-    parser.add_argument("--simulations", type=int, default=500, help="reference: M per encounter")
+    parser.add_argument(
+        "--simulations",
+        type=int,
+        help="combats per encounter: training default 1 (docs/adr/0020), reference default 500",
+    )
     parser.add_argument(
         "--high-vd",
         action="store_true",
@@ -102,9 +107,9 @@ def simulate(arguments: argparse.Namespace, job: GenerationJob) -> list[DatasetR
     """
     if arguments.reference:
         return generate_reference_rows(
-            job, arguments.encounters_count, arguments.simulations, arguments.workers
+            job, arguments.encounters_count, arguments.simulations or 500, arguments.workers
         )
-    return generate_rows(job, arguments.n, arguments.workers)
+    return generate_rows(job, arguments.n, arguments.simulations or 1, arguments.workers)
 
 
 def run_name(arguments: argparse.Namespace) -> str:

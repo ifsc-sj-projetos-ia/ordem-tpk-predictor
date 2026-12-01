@@ -2,7 +2,7 @@ import pytest
 
 from ordem_tpk.dataset.generate import (
     GenerationJob,
-    encounter_row,
+    encounter_rows,
     generate_reference_rows,
     reference_row,
 )
@@ -28,7 +28,7 @@ def test_reference_rows_carry_exactly_the_reference_columns() -> None:
 def test_reference_features_match_the_training_row_of_the_same_encounter() -> None:
     # Same (base_seed, index) samples the same encounter in both sets.
     reference = reference_row(job(), 5, 2)
-    training = encounter_row(job(), 2)
+    training = encounter_rows(job(), 1, 2)[0]
     assert {c: reference[c] for c in FEATURE_COLUMNS} == {c: training[c] for c in FEATURE_COLUMNS}
 
 

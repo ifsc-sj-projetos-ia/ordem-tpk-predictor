@@ -11,7 +11,7 @@ from ordem_tpk.dataset.generate import (
     balance_log_ratio,
     build_encounter,
     draw_encounter,
-    encounter_row,
+    encounter_rows,
     encounter_seed,
     generate_rows,
     run_indexed,
@@ -30,12 +30,12 @@ def job(base_seed: int = 11) -> GenerationJob:
 
 
 def test_rows_carry_exactly_the_schema_columns() -> None:
-    row = encounter_row(job(), 0)
+    row = encounter_rows(job(), 1, 0)[0]
     assert list(row) == [*FEATURE_COLUMNS, *LABEL_COLUMNS, *METADATA_COLUMNS]
 
 
 def test_row_metadata_matches_its_index_and_seed() -> None:
-    row = encounter_row(job(), 5)
+    row = encounter_rows(job(), 1, 5)[0]
     assert row["encounter_id"] == 5
     assert row["seed"] == encounter_seed(11, 5)
     assert row["tpk"] in {0, 1}
@@ -49,8 +49,8 @@ def test_seeds_differ_by_base_and_index() -> None:
 
 
 def test_row_is_reproducible_from_its_index() -> None:
-    assert encounter_row(job(), 3) == encounter_row(job(), 3)
-    assert encounter_row(job(), 3) != encounter_row(job(base_seed=12), 3)
+    assert encounter_rows(job(), 1, 3)[0] == encounter_rows(job(), 1, 3)[0]
+    assert encounter_rows(job(), 1, 3)[0] != encounter_rows(job(base_seed=12), 1, 3)[0]
 
 
 def test_one_and_two_workers_give_identical_rows() -> None:
@@ -74,9 +74,32 @@ def test_zero_encounters_give_no_rows() -> None:
     assert generate_rows(job(), 0, workers=1) == []
 
 
+def test_repeated_simulations_share_the_encounter_and_vary_the_outcome() -> None:
+    rows = encounter_rows(job(), 30, 4)
+    features = {tuple(row[column] for column in FEATURE_COLUMNS) for row in rows}
+    assert len(rows) == 30
+    assert len(features) == 1
+    assert {(row["encounter_id"], row["seed"]) for row in rows} == {(4, encounter_seed(11, 4))}
+    assert len({row["rounds"] for row in rows}) > 1
+
+
+def test_first_of_several_simulations_is_the_single_combat_row() -> None:
+    assert encounter_rows(job(), 3, 2)[0] == encounter_rows(job(), 1, 2)[0]
+
+
+def test_dataset_holds_simulations_rows_per_encounter() -> None:
+    rows = generate_rows(job(), 5, simulations=4, workers=1)
+    assert [row["encounter_id"] for row in rows] == [index for index in range(5) for _ in range(4)]
+
+
+def test_training_set_needs_at_least_one_simulation() -> None:
+    with pytest.raises(ValueError, match="got 0"):
+        generate_rows(job(), 5, simulations=0, workers=1)
+
+
 def test_negative_count_is_rejected() -> None:
     with pytest.raises(ValueError, match="got -1"):
-        run_indexed(partial(encounter_row, job()), -1, workers=1)
+        run_indexed(partial(encounter_rows, job(), 1), -1, workers=1)
 
 
 def test_repeated_threats_get_numbered_copies() -> None:
@@ -130,8 +153,8 @@ def test_boundary_sampling_gives_up_after_bounded_draws() -> None:
 def test_training_rows_use_the_varied_stat_blocks() -> None:
     always = StatPerturbation(1.0, (1.6, 1.6), 0, 0, (1.0, 1.0), 0)
     varied = GenerationJob(tiny_catalog(), tiny_settings(perturbation=always), 11)
-    printed_hp = encounter_row(job(), 0)["threat_hit_points_total"]
-    assert encounter_row(varied, 0)["threat_hit_points_total"] > printed_hp
+    printed_hp = encounter_rows(job(), 1, 0)[0]["threat_hit_points_total"]
+    assert encounter_rows(varied, 1, 0)[0]["threat_hit_points_total"] > printed_hp
 
 
 def test_rows_record_each_side_tactics_with_optimal_at_the_cap() -> None:

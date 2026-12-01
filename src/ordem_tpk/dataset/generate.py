@@ -171,23 +171,30 @@ def draw_encounter(rng: Random, job: GenerationJob) -> DrawnEncounter:
     )
 
 
-def encounter_row(job: GenerationJob, index: int) -> DatasetRow:
-    """One dataset row: FEATURE_COLUMNS + LABEL_COLUMNS + METADATA_COLUMNS.
+def encounter_rows(job: GenerationJob, simulations: int, index: int) -> list[DatasetRow]:
+    """One encounter fought ``simulations`` times: one row per combat, the same features.
 
-    ``encounter_row(GenerationJob(catalog, settings, base_seed=7), index=0)["tpk"]``
+    The combats run one after another on the encounter's own generator, so one simulation
+    gives exactly the single-combat row. Several give the model the encounter's TPK rate
+    instead of one 0/1 draw (docs/adr/0020); the splits keep them together by feature vector.
+    ``encounter_rows(GenerationJob(catalog, settings, base_seed=7), 20, index=0)[0]["tpk"]``
     """
     seed = encounter_seed(job.base_seed, index)
     rng = Random(seed)
     drawn = draw_encounter(rng, job)
-    result = fight(rng, drawn.catalog, drawn.spec)
-    return drawn.features | {
-        "tpk": int(result.tpk),
-        "any_agent_death": int(result.any_agent_death),
-        "encounter_id": index,
-        "seed": seed,
-        "rounds": result.rounds,
-        "stalemate": int(result.stalemate),
-    }
+    results = [fight(rng, drawn.catalog, drawn.spec) for _ in range(simulations)]
+    return [
+        drawn.features
+        | {
+            "tpk": int(result.tpk),
+            "any_agent_death": int(result.any_agent_death),
+            "encounter_id": index,
+            "seed": seed,
+            "rounds": result.rounds,
+            "stalemate": int(result.stalemate),
+        }
+        for result in results
+    ]
 
 
 def reference_row(job: GenerationJob, simulations: int, index: int) -> DatasetRow:
@@ -211,15 +218,18 @@ def reference_row(job: GenerationJob, simulations: int, index: int) -> DatasetRo
 
 
 def generate_rows(
-    job: GenerationJob, n_encounters: int, workers: int | None = None
+    job: GenerationJob, n_encounters: int, simulations: int = 1, workers: int | None = None
 ) -> list[DatasetRow]:
-    """``n_encounters`` simulated combats, one row each, in encounter index order.
+    """``n_encounters`` encounters x ``simulations`` combats, one row per combat, in
+    encounter index order.
 
     ``workers`` defaults to every CPU; 1 runs inline without starting processes. Callers
     using more than one worker need an ``if __name__ == "__main__":`` guard (spawn).
-    ``generate_rows(GenerationJob(catalog, settings, base_seed=1), 10_000, workers=4)``
+    ``generate_rows(GenerationJob(catalog, settings, base_seed=1), 2_500, 20, workers=4)``
     """
-    return run_indexed(partial(encounter_row, job), n_encounters, workers)
+    _require_simulations(simulations)
+    encounters = run_indexed(partial(encounter_rows, job, simulations), n_encounters, workers)
+    return [row for rows in encounters for row in rows]
 
 
 def generate_reference_rows(
@@ -231,19 +241,16 @@ def generate_reference_rows(
     Stat blocks stay as printed: the reference measures the model on real threats.
     ``generate_reference_rows(GenerationJob(catalog, settings, base_seed=2), 200, 1000)``
     """
-    if simulations < 1:
-        raise ValueError(f"simulations must be an int >= 1, got {simulations!r}")
+    _require_simulations(simulations)
     printed = replace(job, settings=replace(job.settings, perturbation=None))
     return run_indexed(partial(reference_row, printed, simulations), n_encounters, workers)
 
 
-def run_indexed(
-    task: Callable[[int], DatasetRow], count: int, workers: int | None = None
-) -> list[DatasetRow]:
+def run_indexed[T](task: Callable[[int], T], count: int, workers: int | None = None) -> list[T]:
     """``[task(0), ..., task(count - 1)]``, split in chunks over a process pool.
 
     ``task`` must pickle (a module-level function or a ``partial`` of one).
-    ``run_indexed(partial(encounter_row, job), 100, workers=2)``
+    ``run_indexed(partial(encounter_rows, job, 1), 100, workers=2)``
     """
     if count < 0:
         raise ValueError(f"count must be an int >= 0, got {count!r}")
@@ -256,5 +263,10 @@ def run_indexed(
         return [row for rows in pool.map(_run_chunk, repeat(task), chunks) for row in rows]
 
 
-def _run_chunk(task: Callable[[int], DatasetRow], indices: range) -> list[DatasetRow]:
+def _require_simulations(simulations: int) -> None:
+    if simulations < 1:
+        raise ValueError(f"simulations must be an int >= 1, got {simulations!r}")
+
+
+def _run_chunk[T](task: Callable[[int], T], indices: range) -> list[T]:
     return [task(index) for index in indices]
