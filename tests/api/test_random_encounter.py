@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from ordem_tpk.api import schemas
+from ordem_tpk.api.random_encounter import capped_ratio
 from ordem_tpk.api.sheets import to_sheet
 from ordem_tpk.sheets.legality import sheet_field_problems
 from ordem_tpk.sheets.presets import parse_party_presets
@@ -129,3 +130,10 @@ def test_unaffordable_portrait_threats_fall_back_to_the_whole_catalog(tmp_path: 
     ).json()
     for body in (drawn, kept):
         assert "titan" not in {pick["id"] for pick in body["threats"]}
+
+
+def test_random_draws_stay_at_or_below_the_rulebook_hard_ratio() -> None:
+    # The dataset samples past the hard step (docs/adr/0020); the table button must not.
+    capped = capped_ratio(DEMO.settings, 1.5)
+    assert all(high <= 1.5 for _, (_, high) in capped.challenge_ratio_by_nex)
+    assert capped_ratio(capped, 9.0) == capped
