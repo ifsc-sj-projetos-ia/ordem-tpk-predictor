@@ -211,30 +211,33 @@
   --chart-grid: #241a18;
 }
 
-/* Light theme: the same book on parchment. */
+/* Light theme: the Conhecimento element's colours — pale gold paper, ink, and the element's
+   gold as the accent (stepped down to 4.5:1 for words, full gold only for filled buttons). */
 :root[data-theme="light"] {
   color-scheme: light;
-  --p-bg: #efe7d8;
-  --p-surface: #e4dac7;
-  --p-ink: #1a1210;
-  --p-muted: #645850;
-  --p-accent: #8c1520;
-  --p-accent-ink: #efe7d8;
-  --p-action: #8c1520;
-  --p-action-ink: #efe7d8;
-  --p-inv-bg: #1a1210;
-  --p-inv-surface: #261b18;
-  --p-inv-ink: #efe7d8;
-  --p-inv-muted: #a89c90;
-  --danger-text: #a3141f;
-  --hairline: #d6cab5;
+  --p-bg: #f4eedb;
+  --p-surface: #ebe2c6;
+  --p-ink: #1c160a;
+  --p-muted: #65593c;
+  --p-accent: #7d5800;
+  --p-accent-ink: #f4eedb;
+  --p-action: #c9971c;
+  --p-action-ink: #1c160a;
+  --p-inv-bg: #1c160a;
+  --p-inv-surface: #2a2110;
+  --p-inv-ink: #f4eedb;
+  --p-inv-muted: #b0a280;
+  --p-inv-accent: #d4a72c;
+  --p-inv-accent-ink: #1c160a;
+  --danger-text: #7d5800;
+  --hairline: #ddd0aa;
   --el-blood: #a3141f;
   --el-death: #5f5852;
   --el-knowledge: #8f6a00;
   --el-energy: #6e33c4;
   --el-fear: #1a1210;
   --el-none: #8a7d70;
-  --haze: color-mix(in oklab, var(--p-accent) 12%, transparent);
+  --haze: color-mix(in oklab, #d4a72c 22%, transparent);
   --fibre-alpha: 0.22;
   /* the same entities stepped for the parchment surface (validator, all pairs) */
   --chart-model: #a3141f;
