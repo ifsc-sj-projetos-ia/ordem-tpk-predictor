@@ -1,4 +1,4 @@
-.PHONY: verify format hooks rulebook-text data reference train demo-check demo-model experiments \
+.PHONY: deploy verify format hooks rulebook-text data reference train demo-check demo-model experiments \
 	reproduce-small high-vd evaluation generalization mlflow-ui policy-sensitivity notebooks \
 	data-generic reference-generic train-generic serve \
 	web-install web-dev web-build web-verify
@@ -86,6 +86,14 @@ train-generic:
 # The API and the built React interface (web/dist) on http://127.0.0.1:8000.
 serve:
 	uv run python -m ordem_tpk.api
+
+# Public HTTPS through a Cloudflare named tunnel. One-time setup on the host machine:
+# `cloudflared tunnel login`, `cloudflared tunnel create $(TUNNEL)` and
+# `cloudflared tunnel route dns $(TUNNEL) <your hostname>`. Stopping make stops both.
+TUNNEL ?= tpk
+deploy:
+	uv run python -m ordem_tpk.api & trap "kill $$!" EXIT; \
+	cloudflared tunnel --no-autoupdate run --url http://localhost:8000 $(TUNNEL)
 
 # Pre-flight before a demo (RF04.a): imports, catalog, model + one prediction, a small
 # Monte Carlo and the trained model's reports, in under 60 s; prints OK/FALHA per item.
