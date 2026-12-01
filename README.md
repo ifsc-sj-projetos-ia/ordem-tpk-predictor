@@ -15,7 +15,8 @@ make demo-model serve
 ```
 
 Abra <http://127.0.0.1:8000>. Na primeira vez, `make demo-model` treina um modelo pequeno com
-as ameaças genéricas, o que leva alguns minutos; depois a demo sobe na hora.
+as ameaças genéricas, o que levou de 2 minutos (CPU de 12 núcleos livre) a 10 (a mesma CPU
+ocupada com outros testes); depois a demo sobe na hora.
 
 O mestre monta a party e as ameaças e recebe duas porcentagens: a chance de TPK e a de morrer
 pelo menos um agente, com o que mais pesou em cada uma. Um simulador das regras de combate
@@ -221,7 +222,7 @@ modelo do catálogo ativo; se só existir o do outro catálogo, tratam o modelo 
 seguem com o Monte Carlo, com um aviso. O modelo do catálogo real erra muito nas ameaças
 genéricas (num encontro, 16,5% contra 69,6% do Monte Carlo), por isso nunca é usado no lugar
 do outro. Os modelos não são versionados. `make demo-model` dá um modelo genérico pequeno em
-poucos minutos; o modelo genérico completo, o de
+2 a 10 minutos; o modelo genérico completo, o de
 [reports/generic/metrics.json](reports/generic/metrics.json), leva bem mais:
 
 ```sh
