@@ -1,6 +1,6 @@
 # 0011 — Sorteio pela fronteira, fichas variadas e ameaças aproximadas
 
-**Status:** proposta
+**Status:** proposta; faixa de razão substituída pela ADR 0020
 
 ## Contexto
 

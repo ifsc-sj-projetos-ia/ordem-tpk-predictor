@@ -70,7 +70,8 @@ Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições 
    precisa dela. Os graus sobem no NEX 35% e 70% enquanto couberem. A partir do NEX 30% entram
    as maldições de arma e do acessório que cabem no limite de itens da patente, e os poderes de
    classe seguem uma ordem fixa de prioridade, um por escolha alcançada, sem sorteio.
-6. **Orçamento de VD**: uma razão VD/NEX sorteada uniforme em [0,05; 1,5], para qualquer NEX.
+6. **Orçamento de VD**: uma razão VD/NEX sorteada uniforme em [0,05; 2,5], para qualquer NEX
+   (ADR 0020).
 7. **Ameaças**: sorteadas com reposição entre as que cabem no orçamento restante, até 12. Ficam
    de fora as 17 ameaças que um combate só de ataques não representa (`excluded_threats`, ADRs
    0003 e 0007). Sobram 50, de VD 10 a 400; 22 delas (VD 180 a 400, `approximated_threats`)
@@ -100,7 +101,11 @@ Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições 
 - Tamanho da party: 1 (7%), 2 (16%), 3 (32%), 4 (31%), 5 (15%).
 - Ameaças por encontro: 1 a 12 (mediana 3). VD da maior ameaça: 10 a 400, 89% entre 20 e 200;
   12,7% dos encontros têm uma ameaça de VD ≥ 180.
-- Razão VD/NEX realizada: 0,03 a 1,49 (mediana 0,95).
+- Razão VD/NEX realizada: 0,03 a 1,49 (mediana 0,95). TODO: atualizar quando o dataset for
+  gerado de novo com a faixa da ADR 0020, que vai até 2,5.
+- A tabela de encontros por NEX médio × VD da maior ameaça sai de `scripts/audit_coverage.py`
+  (ADR 0020). A coluna de VD 141 a 160 fica vazia: as duas ameaças desse VD estão fora do
+  sorteio (ADR 0003).
 - Rodadas por combate: 1 a 100 (mediana 3).
 
 ## Balanceamento das classes por faixa de NEX
