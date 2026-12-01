@@ -3,99 +3,99 @@
     "shipped": {
       "reference": {
         "n": 300,
-        "mae": 0.06004050593589329,
+        "mae": 0.059396922776220884,
         "n_saturated": 189,
-        "mae_saturated": 0.02485472245092669,
+        "mae_saturated": 0.022737008080308596,
         "n_mid": 111,
-        "mae_mid": 0.11995143457245806,
+        "mae_mid": 0.12181785860980127,
         "n_mid_band": 67,
-        "mae_mid_band": 0.1317053533214502,
-        "mae_mid_band_ci_low": 0.10948502966789335,
-        "mae_mid_band_ci_high": 0.15785499971712205,
+        "mae_mid_band": 0.13983686970525333,
+        "mae_mid_band_ci_low": 0.11731491178897037,
+        "mae_mid_band_ci_high": 0.1670377675445237,
         "noise_floor": 0.047878519999999994,
-        "excess_brier": 0.01292769650968224
+        "excess_brier": 0.012834833576273666
       },
       "high_vd": {
         "n": 200,
-        "mae": 0.05736943514961741,
+        "mae": 0.051382903641185855,
         "n_saturated": 173,
-        "mae_saturated": 0.029693320103451888,
+        "mae_saturated": 0.022270491459077665,
         "n_mid": 27,
-        "mae_mid": 0.23470157970467795,
+        "mae_mid": 0.2379179891043235,
         "n_mid_band": 15,
-        "mae_mid_band": 0.23820775099043312,
-        "mae_mid_band_ci_low": 0.15502863090558605,
-        "mae_mid_band_ci_high": 0.33821562662180016,
+        "mae_mid_band": 0.23980109690229154,
+        "mae_mid_band_ci_low": 0.1565775211628536,
+        "mae_mid_band_ci_high": 0.3360287801554666,
         "noise_floor": 0.018498755,
-        "excess_brier": 0.01694334819280143
+        "excess_brier": 0.01635603114315274
       },
       "high_vd_boundary": {
         "n": 1000,
-        "mae": 0.08133676869085257,
+        "mae": 0.07441692852445433,
         "n_saturated": 758,
-        "mae_saturated": 0.04331017813211803,
+        "mae_saturated": 0.03572054949492185,
         "n_mid": 242,
-        "mae_mid": 0.20044484986242614,
+        "mae_mid": 0.1956229421789404,
         "n_mid_band": 154,
-        "mae_mid_band": 0.22042908958506277,
-        "mae_mid_band_ci_low": 0.19345000913017849,
-        "mae_mid_band_ci_high": 0.24850420357823885,
+        "mae_mid_band": 0.21867089238690912,
+        "mae_mid_band_ci_low": 0.19163490683466136,
+        "mae_mid_band_ci_high": 0.2476231085477284,
         "noise_floor": 0.034346435999999994,
-        "excess_brier": 0.02460808519562358
+        "excess_brier": 0.02321388916728383
       },
       "test": {
-        "brier": 0.07230792832748544,
-        "log_loss": 0.23289243473195093,
-        "roc_auc": 0.9353948666066705
+        "brier": 0.07203037843323902,
+        "log_loss": 0.23261448497356224,
+        "roc_auc": 0.9352113350648739
       }
     },
     "raw": {
       "reference": {
         "n": 300,
-        "mae": 0.06004050593589329,
+        "mae": 0.059396922776220884,
         "n_saturated": 189,
-        "mae_saturated": 0.02485472245092669,
+        "mae_saturated": 0.022737008080308596,
         "n_mid": 111,
-        "mae_mid": 0.11995143457245806,
+        "mae_mid": 0.12181785860980127,
         "n_mid_band": 67,
-        "mae_mid_band": 0.1317053533214502,
-        "mae_mid_band_ci_low": 0.10948502966789335,
-        "mae_mid_band_ci_high": 0.15785499971712205,
+        "mae_mid_band": 0.13983686970525333,
+        "mae_mid_band_ci_low": 0.11731491178897037,
+        "mae_mid_band_ci_high": 0.1670377675445237,
         "noise_floor": 0.047878519999999994,
-        "excess_brier": 0.01292769650968224
+        "excess_brier": 0.012834833576273666
       },
       "high_vd": {
         "n": 200,
-        "mae": 0.05736943514961741,
+        "mae": 0.051382903641185855,
         "n_saturated": 173,
-        "mae_saturated": 0.029693320103451888,
+        "mae_saturated": 0.022270491459077665,
         "n_mid": 27,
-        "mae_mid": 0.23470157970467795,
+        "mae_mid": 0.2379179891043235,
         "n_mid_band": 15,
-        "mae_mid_band": 0.23820775099043312,
-        "mae_mid_band_ci_low": 0.15502863090558605,
-        "mae_mid_band_ci_high": 0.33821562662180016,
+        "mae_mid_band": 0.23980109690229154,
+        "mae_mid_band_ci_low": 0.1565775211628536,
+        "mae_mid_band_ci_high": 0.3360287801554666,
         "noise_floor": 0.018498755,
-        "excess_brier": 0.01694334819280143
+        "excess_brier": 0.01635603114315274
       },
       "high_vd_boundary": {
         "n": 1000,
-        "mae": 0.08133676869085257,
+        "mae": 0.07441692852445433,
         "n_saturated": 758,
-        "mae_saturated": 0.04331017813211803,
+        "mae_saturated": 0.03572054949492185,
         "n_mid": 242,
-        "mae_mid": 0.20044484986242614,
+        "mae_mid": 0.1956229421789404,
         "n_mid_band": 154,
-        "mae_mid_band": 0.22042908958506277,
-        "mae_mid_band_ci_low": 0.19345000913017849,
-        "mae_mid_band_ci_high": 0.24850420357823885,
+        "mae_mid_band": 0.21867089238690912,
+        "mae_mid_band_ci_low": 0.19163490683466136,
+        "mae_mid_band_ci_high": 0.2476231085477284,
         "noise_floor": 0.034346435999999994,
-        "excess_brier": 0.02460808519562358
+        "excess_brier": 0.02321388916728383
       },
       "test": {
-        "brier": 0.07230792832748544,
-        "log_loss": 0.23289243473195093,
-        "roc_auc": 0.9353948666066705
+        "brier": 0.07203037843323902,
+        "log_loss": 0.23261448497356224,
+        "roc_auc": 0.9352113350648739
       }
     }
   }
