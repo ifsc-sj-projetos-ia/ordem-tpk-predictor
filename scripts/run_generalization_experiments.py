@@ -219,8 +219,13 @@ def run_budget(job: GenerationJob, reference: pd.DataFrame, model: Path) -> dict
 
 
 def with_threat_ids(frame: pd.DataFrame, job: GenerationJob) -> pd.DataFrame:
-    seeds = [int(seed) for seed in frame["seed"]]
-    return frame.assign(threat_ids=parallel_map(partial(threat_ids_of, job), seeds))
+    # The combats of one encounter share its seed (docs/adr/0021): redraw each encounter once.
+    seeds = frame["seed"].astype(int)
+    distinct = [int(seed) for seed in seeds.unique()]
+    threat_ids = dict(
+        zip(distinct, parallel_map(partial(threat_ids_of, job), distinct), strict=True)
+    )
+    return frame.assign(threat_ids=seeds.map(threat_ids))
 
 
 SCORE_COLUMNS = (
