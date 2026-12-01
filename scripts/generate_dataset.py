@@ -21,6 +21,7 @@ from pathlib import Path
 import yaml
 
 from ordem_tpk.catalog.files import load_catalog
+from ordem_tpk.dataset.coverage import coverage_report
 from ordem_tpk.dataset.generate import (
     DatasetRow,
     GenerationJob,
@@ -139,6 +140,7 @@ def main(argv: list[str] | None = None) -> None:
     print(f"threats: {arguments.threats}")
     print(f"rows:    {len(rows)} in {elapsed:.1f}s with {workers} workers")
     print(f"written: {arguments.out}")
+    print(coverage_report(rows))
 
 
 if __name__ == "__main__":
