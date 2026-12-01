@@ -75,9 +75,9 @@ mais uma ameaça nunca alivia o encontro (ADR 0015).
 | Regra do livro (só a razão VD/NEX, p. 177) | 0,764 | 0,358 | 0,125 | 0,393 | 0,189 |
 | Regressão logística | 0,909 | 0,709 | 0,083 | 0,277 | 0,087 |
 | Random forest | 0,931 | 0,766 | 0,076 | 0,245 | 0,077 |
-| **Boosting (final)** | **0,935** | **0,778** | **0,072** | **0,233** | **0,060** |
+| **Boosting (final)** | **0,935** | **0,780** | **0,072** | **0,233** | **0,059** |
 
-Para pelo menos uma morte, o boosting fica em ROC-AUC 0,908, Brier 0,106 e MAE 0,092 (regra do
+Para pelo menos uma morte, o boosting fica em ROC-AUC 0,908, Brier 0,105 e MAE 0,088 (regra do
 livro: 0,758, 0,167 e 0,234). O modelo do catálogo genérico, o que a versão pública usa, chega
 a números parecidos ([reports/generic/metrics.json](reports/generic/metrics.json)).
 
@@ -89,11 +89,9 @@ encontro 500 vezes, o gabarito mais direto que temos. Com 17% de TPK, chutar "nu
 já acerta 82,7% dos combates do teste. Cortando em 0,5, o boosting acerta 89,8% e tem F1 0,671
 no TPK.
 
-**Hiperparâmetros.** Validação cruzada agrupada por encontro (5 dobras) numa grade de 8
-combinações: taxa de aprendizado {0,05; 0,1}, folhas por árvore {15; 31} e número de árvores
-{100; 300}. A escolhida foi 0,05, 31 e 300, um canto da grade, então uma grade maior talvez
-ganhasse um pouco. Mais dados ajudariam pouco, porque a curva de aprendizado está quase plana
-(MAE 0,060 com 25.000 linhas, 0,059 com 40.000; [summary.md](reports/experiments/summary.md)).
+**Hiperparâmetros.** Escolhidos por validação cruzada agrupada por encontro numa grade de 27
+combinações. Qual ganhou, e por que a escolha pesa pouco, está no
+[relatório](docs/relatorio.md#2-abordagem).
 
 Contra o simulador, o erro médio cai de 19 pontos percentuais na regra do livro para 6 no
 modelo. Onde esse erro se concentra está em [Limitações](#limitações-e-uso-responsável).
@@ -303,7 +301,7 @@ falhar, as funções de `ordem_tpk.demo` rodam direto numa célula do notebook.
   ações extras) são só aproximadas. Contra uma ameaça cuja força está numa habilidade não
   modelada, o risco tende a sair baixo demais.
 - **Erro no meio e fora do treino.** Nos encontros com risco entre 10% e 90% o erro médio
-  passa do dobro do geral (13 contra 6 pontos,
+  passa do dobro do geral (14 contra 6 pontos,
   [evaluation.md](reports/experiments/evaluation.md)). Fora da região de treino (NEX 5% a 99%,
   1 a 5 agentes, as ameaças sorteáveis) a previsão não tem garantia. Nesses casos, confie no
   botão de Monte Carlo.
