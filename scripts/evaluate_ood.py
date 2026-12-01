@@ -10,6 +10,7 @@ Usage (after ``make train``; the real catalog needs livro/creatures.yaml):
 """
 
 import argparse
+from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 from random import Random
@@ -24,7 +25,7 @@ from ordem_tpk.dataset.generate import encounter_seed, spec_features
 from ordem_tpk.dataset.sampling import EncounterSpec, sample_encounter
 from ordem_tpk.demo.files import load_demo_context
 from ordem_tpk.demo.simulation import estimate_by_simulation
-from ordem_tpk.demo.sources import DemoContext, catalog_source
+from ordem_tpk.demo.sources import REAL_THREATS, DemoContext, catalog_source
 from ordem_tpk.model.predictor import TpkPredictor
 from ordem_tpk.model.report_figures import save_figure
 from ordem_tpk.sheets.approximated_threats import parse_approximated_threats
@@ -64,11 +65,24 @@ def high_nex_parties(arguments: argparse.Namespace, demo: DemoContext) -> list[E
     raise ValueError(f"no {arguments.parties} parties with NEX >= {arguments.min_nex}")
 
 
+def approximated_threat_ids(available: Iterable[str]) -> list[str]:
+    """The approximated threats among ``available``; none means the generic catalog is active.
+
+    >>> approximated_threat_ids({"angel", "not_a_threat"})
+    ['angel']
+    """
+    found = sorted(parse_approximated_threats(read_yaml(ENCOUNTERS)) & set(available))
+    if not found:
+        # Without this, an empty frame reached the model and failed as "lacks columns".
+        raise ValueError(f"no approximated threat in this catalog; this needs {REAL_THREATS}")
+    return found
+
+
 def approximated_rows(arguments: argparse.Namespace) -> pd.DataFrame:
     """Features and Monte Carlo TPK of each approximated threat against each high-NEX party."""
     demo = load_demo_context(catalog_source(REPO))
     catalog = demo.catalog
-    threat_ids = sorted(parse_approximated_threats(read_yaml(ENCOUNTERS)) & catalog.threats.keys())
+    threat_ids = approximated_threat_ids(catalog.threats)
     rows = []
     for party in high_nex_parties(arguments, demo):
         for threat_id in threat_ids:
