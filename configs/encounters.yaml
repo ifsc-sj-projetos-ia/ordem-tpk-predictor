@@ -64,9 +64,11 @@ sampling:
   # Target summed VD / summed NEX (the rulebook p. 177 measure), drawn uniformly from the range
   # of the step at or below the party's mean NEX. One broad range: the boundary sampling below,
   # not the VD ratio, decides which encounters stay (docs/adr/0011; the per-NEX bands it
-  # replaces are in docs/adr/0005).
+  # replaces are in docs/adr/0005). Past the rulebook's "hard" 1.5 (configs/rules.yaml
+  # encounter_balance) up to 2.5, where the kept massacre tail (x < -1.5 below) still matches
+  # the easy one; at 3.0 massacres outnumber easy fights almost two to one (docs/adr/0020).
   challenge_ratio_by_nex:
-    5: [0.05, 1.5]
+    5: [0.05, 2.5]
   # Keeps encounters near the decision boundary by physics, not VD (docs/adr/0011): always
   # when |log(rounds for the threats to drop the party / rounds for the party to drop the
   # threats)| <= the band, else with outside_acceptance_probability (the tails, 10-20% of rows).

@@ -153,7 +153,12 @@ def test_optimal_tactics_reproduce_the_greedy_simulator_exactly() -> None:
     )
     sampling = yaml.safe_load((CONFIGS / "encounters.yaml").read_text(encoding="utf-8"))
     rules = yaml.safe_load((CONFIGS / "rules.yaml").read_text(encoding="utf-8"))
-    settings = parse_sampling_settings(sampling["sampling"], rules)
+    # The ratio range the digest was recorded with, so a sampling change (docs/adr/0020)
+    # does not move a fingerprint of the simulator.
+    settings = replace(
+        parse_sampling_settings(sampling["sampling"], rules),
+        challenge_ratio_by_nex=((5, (0.05, 1.5)),),
+    )
     outcomes = []
     for seed in range(60):
         spec = sample_encounter(Random(seed), catalog, settings)

@@ -27,9 +27,17 @@ def sampling_section(**overrides: Any) -> dict[str, Any]:
     return section | overrides
 
 
+def test_sampled_ratio_goes_past_the_rulebook_hard_step() -> None:
+    # docs/adr/0020: the budget fills from below, so a cap at "hard" itself left hard fights
+    # barely sampled.
+    settings = parse_sampling_settings(sampling_section(), load_config("rules.yaml"))
+    hard = load_config("rules.yaml")["encounter_balance"]["hard"]
+    assert max(high for _, (_, high) in settings.challenge_ratio_by_nex) > hard
+
+
 def test_repo_configs_parse() -> None:
     settings = parse_sampling_settings(sampling_section(), load_config("rules.yaml"))
-    assert settings.challenge_ratio_by_nex[0] == (5, (0.05, 1.5))
+    assert settings.challenge_ratio_by_nex[0] == (5, (0.05, 2.5))
     assert settings.party_size_weights[3] == 4.0
     assert settings.excluded_weapons == frozenset({"unarmed"})
     assert settings.attack_training_probability["combatant"] == 1.0
