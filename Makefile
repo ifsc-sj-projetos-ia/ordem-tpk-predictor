@@ -1,4 +1,4 @@
-.PHONY: verify format hooks rulebook-text data reference train demo-check experiments \
+.PHONY: verify format hooks rulebook-text data reference train demo-check demo-model experiments \
 	reproduce-small high-vd evaluation generalization mlflow-ui policy-sensitivity notebooks \
 	data-generic reference-generic train-generic serve \
 	web-install web-dev web-build web-verify
@@ -143,6 +143,14 @@ reproduce-small:
 		$(SMALL_DATA) $(SMALL_REFERENCE)
 	uv run python scripts/train_model.py --data $(SMALL_DATA) --reference $(SMALL_REFERENCE) \
 		--catalog-source $(SMALL_THREATS) --out models/small --reports reports/small
+
+# A generic-catalog model for the demo on a fresh clone, from the small run above (a few
+# minutes). A file target, so it never overwrites the full model of `make train-generic`.
+demo-model: models/tpk_predictor_generic.joblib
+
+models/tpk_predictor_generic.joblib:
+	$(MAKE) reproduce-small
+	cp models/small/tpk_predictor.joblib $@
 
 # Every dataset, training and experiment run the scripts above recorded (mlflow.db, mlruns/),
 # on http://127.0.0.1:5000. MLFLOW_TRACKING_URI, when set, points the scripts elsewhere.
