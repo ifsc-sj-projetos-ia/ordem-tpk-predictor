@@ -43,7 +43,7 @@ class ProbabilisticClassifier(Protocol):
 def fit_with_combats(
     model: ProbabilisticClassifier, features: pd.DataFrame, labels: pd.Series, combats: pd.Series
 ) -> None:
-    """Fit ``model`` with each row weighing as ``combats`` combats (docs/adr/0020).
+    """Fit ``model`` with each row weighing as ``combats`` combats (docs/adr/0021).
 
     A pipeline takes the weight in its last step, the classifier; the scaler stays unweighted.
     >>> fit_with_combats(build_logistic(), features, labels, combats)  # doctest: +SKIP

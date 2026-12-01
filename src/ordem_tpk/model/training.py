@@ -132,7 +132,7 @@ def combat_counts(frame: pd.DataFrame, label: str) -> pd.DataFrame:
     """One row per encounter and outcome of ``label``, ``combats`` counting how many.
 
     An encounter fought 20 times becomes at most two rows, its TPKs and the rest, weighing
-    as the 20 combats in the log loss (docs/adr/0020). Rows keep their first-seen order.
+    as the 20 combats in the log loss (docs/adr/0021). Rows keep their first-seen order.
     >>> combat_counts(combats, "tpk")["combats"].sum() == len(combats)  # doctest: +SKIP
     True
     """

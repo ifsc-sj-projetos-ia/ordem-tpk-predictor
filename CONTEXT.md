@@ -191,4 +191,6 @@ Cada feature que olha as ameaças só pode piorar quando entra mais uma ameaça 
 | Run | `run` | Uma execução registrada no MLflow: geração de dataset, treino ou experimento |
 | Run filho | child run | Run aberto dentro de outro: um por modelo no treino, um por experimento |
 | Versão do simulador | `simulator_version` | SHA-256 de `configs/` e `src/ordem_tpk/rules`; muda quando uma regra muda |
+| Combates por encontro | `simulations`, `combats` | Quantas vezes o treino luta o mesmo encontro (`SIMS`); `combats` conta os de mesmo desfecho numa linha compactada (ADR 0021) |
+| Simulações equivalentes | `equivalent_simulations` | Quantos combates novos de Monte Carlo erram o mesmo que o modelo contra a referência (E2, ADR 0021) |
 | Faixa de NEX | `nex_band` | NEX médio da party em faixas de 20 (`nex_00_19` ... `nex_80_99`), para a taxa de TPK do dataset |

@@ -176,7 +176,7 @@ def encounter_rows(job: GenerationJob, simulations: int, index: int) -> list[Dat
 
     The combats run one after another on the encounter's own generator, so one simulation
     gives exactly the single-combat row. Several give the model the encounter's TPK rate
-    instead of one 0/1 draw (docs/adr/0020); the splits keep them together by feature vector.
+    instead of one 0/1 draw (docs/adr/0021); the splits keep them together by feature vector.
     ``encounter_rows(GenerationJob(catalog, settings, base_seed=7), 20, index=0)[0]["tpk"]``
     """
     seed = encounter_seed(job.base_seed, index)

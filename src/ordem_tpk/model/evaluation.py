@@ -25,7 +25,7 @@ from sklearn.metrics import (
 type Labels = npt.ArrayLike
 type Probabilities = npt.ArrayLike
 # Combats behind each row: one row can stand for every combat of an encounter that ended the
-# same way (docs/adr/0020). None counts each row once.
+# same way (docs/adr/0021). None counts each row once.
 type CombatCounts = npt.ArrayLike | None
 
 DEFAULT_CALIBRATION_BINS = 10
@@ -175,7 +175,7 @@ def monte_carlo_error_curve(
     Binomial(n, p) / n, the reference itself is redrawn as Binomial(M, p) / M, so the curve
     carries the reference's own noise just as the model's error against it does. On the
     reference of reports/experiments/generalization.md it lands within 0.005 of the measured
-    E2 rows, a little below them, so the matching count leans low (docs/adr/0020).
+    E2 rows, a little below them, so the matching count leans low (docs/adr/0021).
 
     >>> curve = monte_carlo_error_curve([0.5], [10**6], np.random.default_rng(0))
     >>> round(float(curve[0]), 2), bool(curve[-1] < 0.01)

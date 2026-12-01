@@ -5,7 +5,7 @@ Threats default to the local real catalog (livro/creatures.yaml, docs/adr/0001) 
 exists, otherwise to the versioned generic table (configs/generic_threats.yaml, ADR 0004).
 
 Usage:
-    uv run python scripts/generate_dataset.py --n 2500 --simulations 20 \
+    uv run python scripts/generate_dataset.py --n 20000 --simulations 20 \
         --out data/raw/encounters.parquet
     uv run python scripts/generate_dataset.py --reference --encounters-count 300 \
         --simulations 500 --seed 1 --out data/reference/reference.parquet
@@ -77,7 +77,7 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--simulations",
         type=int,
-        help="combats per encounter: training default 1 (docs/adr/0020), reference default 500",
+        help="combats per encounter: training default 1 (docs/adr/0021), reference default 500",
     )
     parser.add_argument(
         "--high-vd",
