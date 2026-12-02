@@ -20,7 +20,7 @@ depois a demo sobe na hora.
 
 O mestre monta a party e as ameaças e recebe duas porcentagens: a chance de TPK e a de morrer
 pelo menos um agente, com o que mais pesou em cada uma. Um simulador das regras de combate
-jogou dezenas de milhares de lutas, e um modelo treinado nelas responde em milissegundos. Um
+jogou centenas de milhares de lutas, e um modelo treinado nelas responde em milissegundos. Um
 botão confirma a previsão com 1.000 simulações ao vivo.
 
 ## Problema e Motivação
@@ -49,7 +49,8 @@ treino. Detalhes, vieses e usos proibidos no
   derivadas delas (`configs/generic_threats.yaml`, ADR 0004).
 - **Sorteio**: party de 1 a 5 agentes, NEX 5% a 99%, 1 a 12 ameaças de VD 10 a 400. A maioria
   dos encontros sorteados fica perto do ponto em que a luta pode virar para qualquer lado, que é
-  onde a pergunta importa; 30% ficam nos extremos. Em 40% dos encontros as fichas das ameaças
+  onde a pergunta importa; 32% ficam nos extremos. A razão VD/NEX vai até 2,5, além do "difícil"
+  do livro (ADR 0020). Em 40% dos encontros as fichas das ameaças
   variam em torno das impressas, para o modelo aprender pela ficha e não só pelo VD. As 17
   ameaças que um combate só de ataques não representa ficam de fora (ADRs 0003, 0007 e 0011).
 - **Variáveis**: 29 colunas conhecidas antes do combate: a party (tamanho, NEX, classes, PV,
@@ -57,44 +58,52 @@ treino. Detalhes, vieses e usos proibidos no
   rodada, rodadas para cada lado derrubar o outro), o quanto agentes e mestre jogam bem, o
   quanto o mestre poupa os agentes, e resumos de trilhas, cura, reações e surpresa. Rótulos:
   `tpk` e `any_agent_death`, 0 ou 1 para cada combate.
-- **Tratamento**: 50.000 combates, 17% com TPK, sem pesos. Treino e teste em 80/20 **por
-  encontro** (combates com as mesmas colunas ficam do mesmo lado), estratificado pelo rótulo.
+- **Tratamento**: 20.000 encontros lutados 20 vezes cada, 400.000 combates, 35% com TPK, sem
+  rebalancear as classes. O treino conta os TPKs de cada encontro em vez de repetir linhas (ADR
+  0021). Treino e teste em 80/20 **por encontro** (combates com as mesmas colunas ficam do mesmo
+  lado), estratificado pelo rótulo.
   Um conjunto de referência à parte, 300 encontros simulados 500 vezes cada, dá a
   probabilidade "verdadeira" do simulador para comparar com o modelo.
 
 ## Modelo e Resultados
 
-Quatro modelos com o mesmo treino e o mesmo teste (10.000 encontros nunca vistos). O final é
+Quatro modelos com o mesmo treino e o mesmo teste (4.000 encontros nunca vistos, 80.000
+combates). O final é
 um gradient boosting com restrições monotônicas: mais dano das ameaças nunca diminui o risco, e
 mais uma ameaça nunca alivia o encontro (ADR 0015).
 
 **TPK, catálogo real** ([reports/metrics.json](reports/metrics.json))
 
-| Modelo | ROC-AUC | PR-AUC | Brier | Log loss | MAE vs Monte Carlo |
-|---|---|---|---|---|---|
-| Regra do livro (só a razão VD/NEX, p. 177) | 0,764 | 0,358 | 0,125 | 0,393 | 0,189 |
-| Regressão logística | 0,909 | 0,709 | 0,083 | 0,277 | 0,087 |
-| Random forest | 0,931 | 0,766 | 0,076 | 0,245 | 0,077 |
-| **Boosting (final)** | **0,935** | **0,780** | **0,072** | **0,233** | **0,059** |
+| Modelo | ROC-AUC | PR-AUC | Brier | Log loss | MAE vs Monte Carlo | Simulações equivalentes |
+|---|---|---|---|---|---|---|
+| Regra do livro (só a razão VD/NEX, p. 177) | 0,817 | 0,682 | 0,165 | 0,495 | 0,245 | 1,0 |
+| Regressão logística | 0,921 | 0,874 | 0,107 | 0,344 | 0,122 | 1,7 |
+| Random forest | 0,939 | 0,903 | 0,096 | 0,306 | 0,105 | 2,2 |
+| **Boosting (final)** | **0,946** | **0,913** | **0,089** | **0,280** | **0,078** | **4,1** |
 
-Para pelo menos uma morte, o boosting fica em ROC-AUC 0,908, Brier 0,105 e MAE 0,088 (regra do
-livro: 0,758, 0,167 e 0,234). O modelo do catálogo genérico, o que a versão pública usa, chega
-a números parecidos ([reports/generic/metrics.json](reports/generic/metrics.json)).
+Para pelo menos uma morte, o boosting fica em ROC-AUC 0,926, Brier 0,110, MAE 0,084 e 5,1
+simulações equivalentes (regra do livro: 0,802, 0,182, 0,257 e 1,0). O modelo do catálogo
+genérico, o que a versão pública usa, chega a números parecidos
+([reports/generic/metrics.json](reports/generic/metrics.json)). Nenhum desses números se compara
+com os de versões anteriores: o sorteio agora vai até lutas difíceis, e a referência também.
 
 **Por que essas métricas e não acurácia.** O mestre quer saber se o risco é 5% ou 40%, e um
 sim ou não não responde isso. Brier e log loss medem se as porcentagens batem com
 o que acontece; ROC-AUC mede se o modelo ordena os encontros do mais seguro ao mais letal; e o
 MAE vs Monte Carlo compara a previsão com a probabilidade que o simulador dá rodando o mesmo
-encontro 500 vezes, o gabarito mais direto que temos. Com 17% de TPK, chutar "nunca tem TPK"
-já acerta 82,7% dos combates do teste. Cortando em 0,5, o boosting acerta 89,8% e tem F1 0,671
-no TPK.
+encontro 500 vezes, o gabarito mais direto que temos. As simulações equivalentes traduzem esse
+erro em quantas simulações novas do encontro errariam o mesmo (ADR 0021). Com 35% de TPK no
+teste, chutar "nunca tem TPK" já acerta 65% dos combates.
 
 **Hiperparâmetros.** Escolhidos por validação cruzada agrupada por encontro numa grade de 27
 combinações. Qual ganhou, e por que a escolha pesa pouco, está no
 [relatório](docs/relatorio.md#2-abordagem).
 
-Contra o simulador, o erro médio cai de 19 pontos percentuais na regra do livro para 6 no
-modelo. Onde esse erro se concentra está em [Limitações](#limitações-e-uso-responsável).
+Contra o simulador, o erro médio cai de 25 pontos percentuais na regra do livro para 8 no
+modelo. O modelo vale umas 4 simulações novas, e o botão de 1.000 simulações continua sendo a
+resposta de referência. O que ele traz é a explicação de cada número, as restrições monotônicas
+e a resposta a muitas variações do encontro de uma vez ([relatório](docs/relatorio.md#3-resultados)).
+Onde o erro se concentra está em [Limitações](#limitações-e-uso-responsável).
 
 A análise completa, com os experimentos de ablação, ameaças nunca vistas, VD alto e a história
 das decisões, está no [relatório](docs/relatorio.md).
@@ -224,7 +233,7 @@ poucos minutos; o modelo genérico completo, o de
 
 ```sh
 make data reference train                            # catálogo real (precisa de livro/)
-make data-generic reference-generic train-generic    # catálogo genérico: ~13 min de dataset e ~4,5 min de referência (data card), mais o treino
+make data-generic reference-generic train-generic    # catálogo genérico: tempos no data card, mais o treino
 make demo-check                                      # confere o modelo do catálogo ativo
 ```
 
@@ -300,10 +309,10 @@ falhar, as funções de `ordem_tpk.demo` rodam direto numa célula do notebook.
   ações extras) são só aproximadas. Contra uma ameaça cuja força está numa habilidade não
   modelada, o risco tende a sair baixo demais.
 - **Erro no meio e fora do treino.** Nos encontros com risco entre 10% e 90% o erro médio
-  passa do dobro do geral (14 contra 6 pontos,
-  [evaluation.md](reports/experiments/evaluation.md)). Fora da região de treino (NEX 5% a 99%,
-  1 a 5 agentes, as ameaças sorteáveis) a previsão não tem garantia. Nesses casos, confie no
-  botão de Monte Carlo.
+  passava do dobro do geral no modelo anterior (14 contra 6 pontos,
+  [evaluation.md](reports/experiments/evaluation.md), ainda não refeito). Fora da região de
+  treino (NEX 5% a 99%, 1 a 5 agentes, as ameaças sorteáveis) a previsão não tem garantia.
+  Nesses casos, confie no botão de Monte Carlo.
 - **Catálogo público pequeno.** A versão pública usa 8 ameaças genéricas, de VD 10 a 140,
   derivadas das reais; elas não representam a variedade do livro.
 
