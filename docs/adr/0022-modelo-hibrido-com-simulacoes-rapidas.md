@@ -78,8 +78,9 @@ k · w / (1 − w) fica em 4,1, 3,9, 3,6, 3,7 e 3,9 no TPK. A mistura é a médi
 4 combates com k combates observados, e a equivalência sai perto de k + 4 (5,0, 7,6, 13,8, 22,2).
 Não apareceu correção pela ordem das quedas: o que p̂_k carrega a mais é a contagem binomial.
 
-**Por milissegundo, o modelo puro continua na frente.** Ele entrega 0,42 simulação por ms, contra
-0,08 do Monte Carlo e 0,11 a 0,22 da mistura. A vantagem da mistura sobre o Monte Carlo puro é
+**Por milissegundo, o modelo puro saiu na frente nesta medição.** Ele entregou 0,42 simulação por
+ms, contra 0,08 do Monte Carlo e 0,11 a 0,22 da mistura, com o combate médio a 12,5 ms. Num
+encontro pequeno a conta vira, porque o combate custa bem menos (ver Limites). A vantagem da mistura sobre o Monte Carlo puro é
 fixa, os 4 combates do prior, uns 50 ms nesta máquina carregada ou 25 ms com ela livre. Em k = 16
 isso dá 22 simulações em 210 ms, onde o Monte Carlo puro gastaria uns 275 ms.
 
@@ -106,6 +107,10 @@ uns 200 ms. Este registro não liga nada disso à API.
 - O híbrido não teve grade própria. Mais folhas poderiam passar p̂_k com degraus mais finos, mas
   para chegar à mistura a árvore teria de reaprender uma soma que a mistura já faz exata.
 - A latência foi medida com a máquina dividida.
+- O custo de um combate depende do tamanho do encontro. Num núcleo, sobre 60 encontros genéricos
+  sorteados com 20 combates cada, ficou em 0,8 ms no p10, 4,8 ms na mediana e 17,9 ms no p90. Num
+  encontro pequeno o Monte Carlo ganha do modelo por ms, e a comparação por ms só vale para
+  encontros médios e grandes.
 
 Para repetir:
 
