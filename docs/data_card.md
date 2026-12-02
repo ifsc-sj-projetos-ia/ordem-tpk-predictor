@@ -2,27 +2,29 @@
 
 Dataset de treino do ordem-tpk-predictor (RF16). Não existe dado de mesa real: cada linha é
 um combate jogado pelo simulador de regras de `src/ordem_tpk/rules`, sorteado por
-`src/ordem_tpk/dataset`. Os números abaixo vêm do dataset de 50.000 combates gerado com o
-catálogo real de ameaças (`make data`, semente 0) e do conjunto de referência Monte Carlo
-(`make reference`, semente 1), com o simulador completo das ADRs 0008 a 0019: poderes, trilhas,
-maldições, rituais (os de debuff também), reações, surpresa, Sanidade, cura, a política de
-decisão por softmax e o estilo do mestre.
+`src/ordem_tpk/dataset`. Os números abaixo vêm do dataset de 20.000 encontros × 20 combates
+gerado com o catálogo real de ameaças (`make data`, semente 0) e do conjunto de referência Monte
+Carlo (`make reference`, semente 1), com o simulador completo das ADRs 0008 a 0019: poderes,
+trilhas, maldições, rituais (os de debuff também), reações, surpresa, Sanidade, cura, a política
+de decisão por softmax e o estilo do mestre. A razão VD/NEX vai até 2,5 (ADR 0020) e cada
+encontro é lutado 20 vezes (ADR 0021).
 
-Tamanhos e tempos desta rodada (12 núcleos, catálogo real):
+Tamanhos e tempos desta rodada (12 núcleos, tempos do experimento `dataset` no MLflow):
 
 | Conjunto | Alvo | Tamanho | Tempo |
 |---|---|---|---|
-| Treino | `make data` | 50.000 combates | 10 min |
-| Referência | `make reference` | 300 encontros × 500 simulações | 3,5 min |
+| Treino | `make data` | 20.000 encontros × 20 combates | 11 min |
+| Referência | `make reference` | 300 encontros × 500 simulações | 3 min |
 | VD alto | `make high-vd` | 200 + 1.000 encontros × 1.000 simulações | 24 min |
-| Treino genérico | `make data-generic` | 50.000 combates | 13 min |
-| Referência genérica | `make reference-generic` | 300 × 500 | 4,5 min |
+| Treino genérico | `make data-generic` | 20.000 × 20 | 19 min |
+| Referência genérica | `make reference-generic` | 300 × 500 | 6,5 min |
 
 ## O que é cada linha
 
 Um combate entre uma party de 1 a 5 agentes e de 1 a 12 ameaças, do primeiro turno até um
-lado inteiro cair ou 100 rodadas passarem. O limite pegou 19 dos 50.000 combates, todos com
-agentes de NEX 55% a 99% que não conseguiam derrubar a última ameaça (gravados como não TPK).
+lado inteiro cair ou 100 rodadas passarem. As 20 linhas de um encontro têm as mesmas features e
+diferem só no desfecho. O limite de rodadas pegou 282 dos 400.000 combates, em 39 encontros,
+todos com agentes de NEX 30% a 99% (gravados como não TPK).
 As 29 features são calculadas **antes** do combate (`src/ordem_tpk/dataset/schema.py`); nada
 medido durante a luta vira feature.
 
@@ -41,7 +43,9 @@ medido durante a luta vira feature.
 - `any_agent_death`: pelo menos um agente morreu (um TPK conta como morte). Também 0/1.
 
 O modelo aprende a probabilidade a partir desses eventos 0/1, então cada rótulo isolado é
-ruidoso. Para medir o erro contra a probabilidade "verdadeira" do simulador existe o conjunto
+ruidoso. Com 20 combates por encontro, a fração de TPK do encontro anda em passos de 5%; o treino
+junta as 20 linhas em duas por rótulo, uma com os TPKs e outra com o resto, e usa a contagem
+como peso (ADR 0021). Para medir o erro contra a probabilidade "verdadeira" do simulador existe o conjunto
 de referência: 300 encontros novos (outra semente), cada um simulado 500 vezes, com
 `p_tpk_mc` e `p_any_death_mc`. O erro-padrão binomial de cada probabilidade de referência é
 no máximo √(0,25/500) ≈ 0,022. O RF14 pede N ≥ 5.000 por encontro; com 500 o gabarito
@@ -82,8 +86,8 @@ Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições 
 9. **Sorteio pela fronteira**: com x = log(rodadas para as ameaças derrubarem o grupo ÷ rodadas
    para o grupo derrubar as ameaças), calculado com o dano esperado por rodada das features, o
    encontro fica sempre que |x| ≤ 1,5 e com probabilidade 0,2 fora disso; senão sorteia de novo
-   (ADR 0011). 30% das linhas ficam fora da faixa, para o modelo ver as caudas: com as rodadas
-   do turno prévio (ADR 0018) a razão ficou mais espalhada, e a faixa não mudou.
+   (ADR 0011). 32% dos encontros ficam fora da faixa (16% do lado das ameaças, 15% do lado do
+   grupo), para o modelo ver as caudas.
 10. **Surpresa**: 5% dos encontros começam com a party surpreendida e 5% com as ameaças
     (ADR 0009). O lado surpreendido é feature (`party_surprised`, `threats_surprised`, ADR 0014).
 11. **Nível de jogo**: λ dos agentes e λ do mestre sorteados separados, log-uniformes em
@@ -96,39 +100,39 @@ Configuração em `configs/encounters.yaml` (seção `sampling:`), suposições 
 
 ## Tamanho e faixas
 
-- 50.000 combates, nenhum com vetor de features repetido. O split agrupa linhas iguais
-  para não vazar (RNF09).
-- Tamanho da party: 1 (7%), 2 (16%), 3 (32%), 4 (31%), 5 (15%).
-- Ameaças por encontro: 1 a 12 (mediana 3). VD da maior ameaça: 10 a 400, 89% entre 20 e 200;
-  12,7% dos encontros têm uma ameaça de VD ≥ 180.
-- Razão VD/NEX realizada: 0,03 a 1,49 (mediana 0,95). TODO: atualizar quando o dataset for
-  gerado de novo com a faixa da ADR 0020, que vai até 2,5.
+- 400.000 combates em 20.000 encontros, nenhum par de encontros com o mesmo vetor de features.
+  O split agrupa linhas iguais, então os 20 combates de um encontro ficam do mesmo lado (RNF09).
+- Tamanho da party: 1 (10%), 2 (18%), 3 (31%), 4 (28%), 5 (13%).
+- Ameaças por encontro: 1 a 12 (mediana 4). VD da maior ameaça: 10 a 400, 85% entre 20 e 200;
+  18,8% dos encontros têm uma ameaça de VD ≥ 180.
+- Razão VD/NEX realizada: 0,03 a 2,49 (mediana 1,26). 35% dos encontros passam do "difícil" do
+  livro (1,5) e 11% passam de 2.
 - A tabela de encontros por NEX médio × VD da maior ameaça sai de `scripts/audit_coverage.py`
   (ADR 0020). A coluna de VD 141 a 160 fica vazia: as duas ameaças desse VD estão fora do
   sorteio (ADR 0003).
-- Rodadas por combate: 1 a 100 (mediana 3).
+- Rodadas por combate: 1 a 100 (mediana 4).
 
 ## Balanceamento das classes por faixa de NEX
 
 | NEX médio | Combates | Taxa de TPK | Taxa de morte | Razão (mín.–mediana–máx.) |
 |---|---|---|---|---|
-| 5–10% | 3.000 | 0,12 | 0,23 | 0,17–1,00–1,45 |
-| 15–20% | 5.595 | 0,20 | 0,33 | 0,10–1,00–1,47 |
-| 25–30% | 5.843 | 0,22 | 0,35 | 0,06–0,95–1,48 |
-| 35–40% | 5.946 | 0,19 | 0,30 | 0,05–0,95–1,49 |
-| 45–50% | 5.600 | 0,19 | 0,30 | 0,04–0,93–1,49 |
-| 55–60% | 4.967 | 0,15 | 0,26 | 0,03–0,95–1,49 |
-| 65–70% | 4.860 | 0,15 | 0,25 | 0,03–0,92–1,49 |
-| 75–80% | 4.934 | 0,16 | 0,24 | 0,03–0,92–1,49 |
-| 85–90% | 4.538 | 0,16 | 0,20 | 0,03–0,93–1,49 |
-| 95–99% | 4.717 | 0,16 | 0,20 | 0,03–0,94–1,49 |
-| Total | 50.000 | 0,17 | 0,27 | |
+| 5–10% | 34.260 | 0,28 | 0,43 | 0,20–1,50–2,40 |
+| 15–20% | 51.320 | 0,38 | 0,51 | 0,10–1,33–2,46 |
+| 25–30% | 45.560 | 0,42 | 0,53 | 0,07–1,24–2,47 |
+| 35–40% | 44.120 | 0,37 | 0,47 | 0,06–1,20–2,48 |
+| 45–50% | 40.900 | 0,37 | 0,47 | 0,04–1,20–2,49 |
+| 55–60% | 38.420 | 0,33 | 0,44 | 0,04–1,27–2,49 |
+| 65–70% | 36.740 | 0,33 | 0,42 | 0,04–1,19–2,47 |
+| 75–80% | 36.360 | 0,32 | 0,41 | 0,03–1,14–2,49 |
+| 85–90% | 34.200 | 0,34 | 0,39 | 0,03–1,22–2,49 |
+| 95–99% | 38.120 | 0,35 | 0,38 | 0,03–1,21–2,49 |
+| Total | 400.000 | 0,35 | 0,45 | |
 
-O desbalanceamento é tratado no sorteio, não com pesos: o sorteio pela fronteira mantém a
+O desbalanceamento é tratado no sorteio, não com pesos de classe: o sorteio pela fronteira mantém a
 maior parte dos encontros onde o desfecho está em jogo. NEX 5–10% tem menos combates e menos
 TPK porque um grupo pequeno de NEX baixo raramente tem orçamento para uma ameaça e é sorteado
 de novo. O split treino/teste e as dobras da validação cruzada são estratificados pelo rótulo.
-No conjunto de referência, 59% dos encontros têm P(TPK) ≤ 0,02, 4% têm P(TPK) ≥ 0,98 e 22%
+No conjunto de referência, 36% dos encontros têm P(TPK) ≤ 0,02, 12% têm P(TPK) ≥ 0,98 e 37%
 ficam entre 0,1 e 0,9.
 
 A taxa de TPK caiu de 0,54 (simulador da ADR 0008) para 0,28 com cura, reações e trilhas: os
@@ -138,7 +142,9 @@ por ameaça (ADR 0015) o sorteio pela fronteira julga um pouco diferente, e a ta
 As correções da ADR 0016 (contra-ataque, Ataque Especial e Corpo Fechado) deixaram a taxa no
 mesmo 0,26, porque o sorteio pela fronteira guarda os encontros em que o desfecho está em jogo.
 Sangue de Ferro (ADR 0017), as rodadas com o turno prévio (ADR 0018) e o mestre que poupa os
-agentes (ADR 0019) levaram a taxa a 0,17, e o meio da referência a 22%.
+agentes (ADR 0019) levaram a taxa a 0,17, e o meio da referência a 22%. A razão até 2,5 (ADR
+0020) pôs no sorteio as lutas difíceis e as que passam delas: a taxa foi a 0,35 e o meio da
+referência a 37%.
 
 ## Região de treino
 
@@ -153,7 +159,7 @@ de propósito; os percentis cortariam só as pontas finas da Beta(2, 2). Uma ame
 ## Como sabemos que o simulador está certo
 
 Cada número de regra fica em `configs/` com a página do livro ao lado (`# rulebook p. 87`), e
-cada um foi conferido contra a página do PDF. A suíte tem 1.666 testes. Os de `tests/rules`
+cada um foi conferido contra a página do PDF. A suíte tem 1.698 testes. Os de `tests/rules`
 cobrem as regras uma a uma, alguns com os exemplos do próprio livro (a rolagem da p. 10, a margem
 de ameaça da p. 146, a RD da p. 180).
 
@@ -187,7 +193,7 @@ A lista com os números fica na seção 4 de [docs/relatorio.md](relatorio.md#vi
 - **Erro concentrado** na faixa 0,1–0,9, no VD alto e fora da região de treino (ADR 0010).
 - **Parties canônicas.** Alguns pares erram mais de 20 pontos (ADR 0018).
 - **Catálogo público.** Só as ameaças genéricas por VD, sem imunidades nem habilidades (ADR
-  0004). Com elas a taxa de TPK é 0,18, contra 0,17 com as reais.
+  0004). Com elas a taxa de TPK fica em 0,35, a mesma das reais.
 
 ## O que este dado NÃO deve ser usado para
 
